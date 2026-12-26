@@ -38,7 +38,8 @@ public class UserController {
   }
 
   @GetMapping("/active")
-  public List<User> listActive() {
+  public List<User> listActive(Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "users", "view");
     return userService.listActive();
   }
 
