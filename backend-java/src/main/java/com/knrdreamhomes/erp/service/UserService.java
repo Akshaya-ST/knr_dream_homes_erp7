@@ -15,17 +15,14 @@ public class UserService {
 
   private final UserRepository users;
   private final PasswordEncoder encoder;
-  private final EmailService emailService;
   private final AuditService audit;
 
   public UserService(
       UserRepository users,
       PasswordEncoder encoder,
-      EmailService emailService,
       AuditService audit) {
     this.users = users;
     this.encoder = encoder;
-    this.emailService = emailService;
     this.audit = audit;
   }
 
@@ -88,7 +85,6 @@ public class UserService {
     user.setCreatedBy(actorId);
 
     User saved = users.save(user);
-    emailService.sendWelcomeEmail(saved.getEmail(), saved.getFullName(), saved.getUsername(), rawPassword);
     audit.log(actorId, actorId, "userCreated", "Created user " + saved.getUsername() + " (" + saved.getRole() + ")");
     return saved;
   }
