@@ -114,4 +114,105 @@ class ApiClient {
   Future<Map<String, dynamic>> setUserActive(String id, bool active) =>
       _request('PATCH', '${ApiConfig.usersEndpoint}/$id/active',
           authenticated: true, body: {'active': active});
+
+  // ---- Project management -------------------------------------------------
+  Future<List<Map<String, dynamic>>> listProjects() async =>
+      (await _request('GET', '/projects'))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> getProject(String id) => _request('GET', '/projects/$id');
+  Future<Map<String, dynamic>> createProject(Map<String, dynamic> data) =>
+      _request('POST', '/projects', body: data, authenticated: true);
+  Future<Map<String, dynamic>> updateProject(String id, Map<String, dynamic> data) =>
+      _request('PUT', '/projects/$id', body: data, authenticated: true);
+  Future<List<Map<String, dynamic>>> listProjectStages(String id) async =>
+      (await _request('GET', '/projects/$id/stages'))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> updateProjectStage(String id, int stage, Map<String, dynamic> data) =>
+      _request('PUT', '/projects/$id/stages/$stage', body: data, authenticated: true);
+  Future<Map<String, dynamic>> assignProjectUser(String id, String userId) =>
+      _request('POST', '/projects/$id/assignments', body: {'userId': userId}, authenticated: true);
+
+  // ---- Tasks --------------------------------------------------------------
+  Future<List<Map<String, dynamic>>> listTasks() async =>
+      (await _request('GET', '/tasks', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> createTask(Map<String, dynamic> data) =>
+      _request('POST', '/tasks', body: data, authenticated: true);
+  Future<Map<String, dynamic>> setTaskDone(int id, bool done) =>
+      _request('PATCH', '/tasks/$id/done', body: {'done': done}, authenticated: true);
+
+  // ---- Finance ------------------------------------------------------------
+  Future<List<Map<String, dynamic>>> listFinanceTransactions({String? projectId}) async =>
+      (await _request('GET', '/finance/transactions',
+        query: projectId == null ? null : {'projectId': projectId}, authenticated: true))
+        ['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> createFinanceTransaction(Map<String, dynamic> data) =>
+      _request('POST', '/finance/transactions', body: data, authenticated: true);
+  Future<List<Map<String, dynamic>>> listProjectCostItems(String id) async =>
+      (await _request('GET', '/finance/projects/$id/cost-items', authenticated: true))
+        ['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> saveProjectCostItem(String id, Map<String, dynamic> data) =>
+      _request('POST', '/finance/projects/$id/cost-items', body: data, authenticated: true);
+  Future<List<Map<String, dynamic>>> listProjectVariations(String id) async =>
+      (await _request('GET', '/finance/projects/$id/variations', authenticated: true))
+        ['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> saveProjectVariation(String id, Map<String, dynamic> data) =>
+      _request('POST', '/finance/projects/$id/variations', body: data, authenticated: true);
+  Future<Map<String, dynamic>> getProjectFinancialClosure(String id) =>
+      _request('GET', '/finance/projects/$id/closure', authenticated: true);
+  Future<Map<String, dynamic>> saveProjectFinancialClosure(String id, Map<String, dynamic> data) =>
+      _request('PUT', '/finance/projects/$id/closure', body: data, authenticated: true);
+
+  // ---- Materials, inventory and labour -----------------------------------
+  Future<List<Map<String, dynamic>>> _projectCollection(String path) async =>
+      (await _request('GET', path, authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> _saveProjectCollection(String path, Map<String, dynamic> data) =>
+      _request('POST', path, body: data, authenticated: true);
+  Future<List<Map<String, dynamic>>> listMaterialPlans(String id) =>
+      _projectCollection('/materials/projects/$id/plans');
+  Future<Map<String, dynamic>> saveMaterialPlan(String id, Map<String, dynamic> data) =>
+      _saveProjectCollection('/materials/projects/$id/plans', data);
+  Future<List<Map<String, dynamic>>> listGoodsReceipts(String id) =>
+      _projectCollection('/materials/projects/$id/grns');
+  Future<Map<String, dynamic>> saveGoodsReceipt(String id, Map<String, dynamic> data) =>
+      _saveProjectCollection('/materials/projects/$id/grns', data);
+  Future<List<Map<String, dynamic>>> listMaterialIssues(String id) =>
+      _projectCollection('/materials/projects/$id/issues');
+  Future<Map<String, dynamic>> saveMaterialIssue(String id, Map<String, dynamic> data) =>
+      _saveProjectCollection('/materials/projects/$id/issues', data);
+  Future<List<Map<String, dynamic>>> listLabourRecords(String id) =>
+      _projectCollection('/materials/projects/$id/labour');
+  Future<Map<String, dynamic>> saveLabourRecord(String id, Map<String, dynamic> data) =>
+      _saveProjectCollection('/materials/projects/$id/labour', data);
+
+  // ---- Approvals ----------------------------------------------------------
+  Future<List<Map<String, dynamic>>> listApprovals({String? status}) async =>
+      (await _request('GET', '/approvals',
+        query: status == null ? null : {'status': status}, authenticated: true))
+        ['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> createApproval(Map<String, dynamic> data) =>
+      _request('POST', '/approvals', body: data, authenticated: true);
+  Future<Map<String, dynamic>> respondToApproval(String id, String status, String reason) =>
+      _request('PATCH', '/approvals/$id',
+        body: {'status': status, 'reason': reason}, authenticated: true);
+
+  // ---- Quality and site records ------------------------------------------
+  Future<List<Map<String, dynamic>>> listQualityRecords(String projectId, String kind) =>
+      _projectCollection('/quality/projects/$projectId/$kind');
+  Future<Map<String, dynamic>> saveQualityRecord(
+      String projectId, String kind, Map<String, dynamic> data) =>
+      _saveProjectCollection('/quality/projects/$projectId/$kind', data);
+  Future<Map<String, dynamic>> getHandoverChecklist(String projectId) =>
+      _request('GET', '/quality/projects/$projectId/handover', authenticated: true);
+  Future<Map<String, dynamic>> saveHandoverChecklist(String projectId, Map<String, dynamic> data) =>
+      _request('PUT', '/quality/projects/$projectId/handover',
+        body: data, authenticated: true);
+
+  // ---- Notifications, audit and reports ----------------------------------
+  Future<List<Map<String, dynamic>>> listNotifications() async =>
+      (await _request('GET', '/notifications', authenticated: true))
+        ['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> markNotificationRead(int id) =>
+      _request('PATCH', '/notifications/$id/read', authenticated: true);
+  Future<List<Map<String, dynamic>>> listAuditLogs({bool mine = false}) async =>
+      (await _request('GET', mine ? '/audit/me' : '/audit', authenticated: true))
+        ['items']?.cast<Map<String, dynamic>>() ?? [];
+
 }
