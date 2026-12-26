@@ -28,6 +28,7 @@ class KnrApp extends StatelessWidget {
   }
 }
 
+// This is a simple wrapper around ValueListenableBuilder to make it easier to use with our app state.
 
 
 // This is a simple ListenableBuilder that listens to the appState and rebuilds the widget tree when the appState changes. It checks if the user is logged in and shows the MainShell if they are, or the IntroductionScreen if they are not.
