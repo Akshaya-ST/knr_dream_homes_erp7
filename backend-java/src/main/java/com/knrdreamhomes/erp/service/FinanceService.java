@@ -1,5 +1,13 @@
 package com.knrdreamhomes.erp.service;
 
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.knrdreamhomes.erp.model.FinanceTransaction;
 import com.knrdreamhomes.erp.model.ProjectCostItem;
 import com.knrdreamhomes.erp.model.ProjectFinancialClosure;
@@ -8,12 +16,6 @@ import com.knrdreamhomes.erp.repository.FinanceTransactionRepository;
 import com.knrdreamhomes.erp.repository.ProjectCostItemRepository;
 import com.knrdreamhomes.erp.repository.ProjectFinancialClosureRepository;
 import com.knrdreamhomes.erp.repository.VariationCostRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.UUID;
 
 @Service
 public class FinanceService {
@@ -64,7 +66,7 @@ public class FinanceService {
 
   @Transactional
   public ProjectCostItem saveCostItem(ProjectCostItem item) {
-    return costItems.save(item);
+    return costItems.save(Objects.requireNonNull(item, "Cost item is required"));
   }
 
   public List<VariationCost> listVariations(String projectId) {
@@ -83,12 +85,13 @@ public class FinanceService {
   }
 
   public ProjectFinancialClosure getClosure(String projectId) {
-    return closures.findById(projectId)
-        .orElseThrow(() -> new NoSuchElementException("Financial closure not found for project: " + projectId));
+    String requiredProjectId = Objects.requireNonNull(projectId, "Project id is required");
+    return closures.findById(requiredProjectId)
+        .orElseThrow(() -> new NoSuchElementException("Financial closure not found for project: " + requiredProjectId));
   }
 
   @Transactional
   public ProjectFinancialClosure saveClosure(ProjectFinancialClosure closure) {
-    return closures.save(closure);
+    return closures.save(Objects.requireNonNull(closure, "Financial closure is required"));
   }
 }

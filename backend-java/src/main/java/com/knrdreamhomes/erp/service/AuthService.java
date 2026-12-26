@@ -1,19 +1,8 @@
 package com.knrdreamhomes.erp.service;
 
-import com.knrdreamhomes.erp.config.JwtService;
-import com.knrdreamhomes.erp.model.OtpToken;
-import com.knrdreamhomes.erp.model.User;
-import com.knrdreamhomes.erp.repository.OtpTokenRepository;
-import com.knrdreamhomes.erp.repository.UserRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
@@ -21,6 +10,20 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.knrdreamhomes.erp.config.JwtService;
+import com.knrdreamhomes.erp.model.OtpToken;
+import com.knrdreamhomes.erp.model.User;
+import com.knrdreamhomes.erp.repository.OtpTokenRepository;
+import com.knrdreamhomes.erp.repository.UserRepository;
 
 @Service
 public class AuthService {
@@ -174,12 +177,16 @@ public class AuthService {
   }
 
   public void logout(String userId) {
-    users.findById(userId).ifPresent(user ->
+    if (userId == null || userId.isBlank()) {
+      return;
+    }
+    users.findById(Objects.requireNonNull(userId)).ifPresent(user ->
         audit.log(user.getId(), user.getFullName(), "logout", "User signed out"));
   }
 
   public User me(String userId) {
-    return users.findById(userId)
+    String requiredUserId = Objects.requireNonNull(userId, "User id is required");
+    return users.findById(requiredUserId)
         .orElseThrow(() -> new NoSuchElementException("User not found"));
   }
 
@@ -212,7 +219,7 @@ public class AuthService {
     try {
       MessageDigest md = MessageDigest.getInstance("SHA-256");
       return md.digest(s.getBytes(StandardCharsets.UTF_8));
-    } catch (Exception e) {
+    } catch (NoSuchAlgorithmException e) {
       throw new IllegalStateException("SHA-256 unavailable", e);
     }
   }

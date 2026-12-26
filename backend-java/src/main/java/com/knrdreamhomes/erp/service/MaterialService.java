@@ -1,5 +1,12 @@
 package com.knrdreamhomes.erp.service;
 
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.knrdreamhomes.erp.model.GoodsReceiptNote;
 import com.knrdreamhomes.erp.model.LabourRecord;
 import com.knrdreamhomes.erp.model.MaterialIssue;
@@ -8,11 +15,6 @@ import com.knrdreamhomes.erp.repository.GoodsReceiptNoteRepository;
 import com.knrdreamhomes.erp.repository.LabourRecordRepository;
 import com.knrdreamhomes.erp.repository.MaterialIssueRepository;
 import com.knrdreamhomes.erp.repository.MaterialPlanRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.UUID;
 
 @Service
 public class MaterialService {
@@ -39,7 +41,7 @@ public class MaterialService {
 
   @Transactional
   public MaterialPlan savePlan(MaterialPlan plan) {
-    return plans.save(plan);
+    return plans.save(Objects.requireNonNull(plan, "Material plan is required"));
   }
 
   public List<GoodsReceiptNote> listGrns(String projectId) {

@@ -3,6 +3,7 @@ package com.knrdreamhomes.erp.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -41,7 +42,7 @@ public class EmailService {
               + "An OTP will be emailed on your first login every 12 hours."
       );
       mailSender.send(msg);
-    } catch (Exception e) {
+    } catch (MailException e) {
       log.warn("Welcome email failed for {}: {}", username, e.getMessage());
     }
   }
@@ -58,7 +59,7 @@ public class EmailService {
       msg.setSubject("KNR ERP Login OTP");
       msg.setText("Your 6-digit OTP is: " + otp + "\nValid for 10 minutes.");
       mailSender.send(msg);
-    } catch (Exception e) {
+    } catch (MailException e) {
       log.warn("OTP email failed for {}: {}", to, e.getMessage());
     }
   }

@@ -1,5 +1,13 @@
 package com.knrdreamhomes.erp.service;
 
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.knrdreamhomes.erp.model.Project;
 import com.knrdreamhomes.erp.model.ProjectAssignment;
 import com.knrdreamhomes.erp.model.ProjectDocument;
@@ -8,12 +16,6 @@ import com.knrdreamhomes.erp.repository.ProjectAssignmentRepository;
 import com.knrdreamhomes.erp.repository.ProjectDocumentRepository;
 import com.knrdreamhomes.erp.repository.ProjectRepository;
 import com.knrdreamhomes.erp.repository.ProjectStageRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.UUID;
 
 @Service
 public class ProjectService {
@@ -42,8 +44,9 @@ public class ProjectService {
   }
 
   public Project getById(String id) {
-    return projects.findById(id)
-        .orElseThrow(() -> new NoSuchElementException("Project not found: " + id));
+    String requiredId = Objects.requireNonNull(id, "Project id is required");
+    return projects.findById(requiredId)
+        .orElseThrow(() -> new NoSuchElementException("Project not found: " + requiredId));
   }
 
   @Transactional
@@ -73,7 +76,7 @@ public class ProjectService {
     if (patch.getTargetDate() != null) existing.setTargetDate(patch.getTargetDate());
     if (patch.getCompletedOn() != null) existing.setCompletedOn(patch.getCompletedOn());
     if (patch.getRevisedContractValue() > 0) existing.setRevisedContractValue(patch.getRevisedContractValue());
-    Project saved = projects.save(existing);
+    Project saved = projects.save(Objects.requireNonNull(existing, "Project is required"));
     audit.log(actorId, actorId, "workAssigned", "Updated project " + saved.getId());
     return saved;
   }

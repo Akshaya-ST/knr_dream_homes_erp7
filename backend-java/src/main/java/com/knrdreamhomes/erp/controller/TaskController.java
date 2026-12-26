@@ -1,10 +1,10 @@
 package com.knrdreamhomes.erp.controller;
 
-import com.knrdreamhomes.erp.config.SecurityUtils;
-import com.knrdreamhomes.erp.model.TaskItem;
-import com.knrdreamhomes.erp.repository.TaskRepository;
-import com.knrdreamhomes.erp.service.AuditService;
-import com.knrdreamhomes.erp.service.RbacService;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -16,9 +16,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
+import com.knrdreamhomes.erp.config.SecurityUtils;
+import com.knrdreamhomes.erp.model.TaskItem;
+import com.knrdreamhomes.erp.repository.TaskRepository;
+import com.knrdreamhomes.erp.service.AuditService;
+import com.knrdreamhomes.erp.service.RbacService;
 
 @RestController
 @RequestMapping("/api/tasks")
@@ -63,8 +65,9 @@ public class TaskController {
       @PathVariable Integer id,
       @RequestBody Map<String, Boolean> body,
       Authentication auth) {
-    TaskItem task = tasks.findById(id)
-        .orElseThrow(() -> new NoSuchElementException("Task not found: " + id));
+    Integer requiredId = Objects.requireNonNull(id, "Task id is required");
+    TaskItem task = tasks.findById(requiredId)
+        .orElseThrow(() -> new NoSuchElementException("Task not found: " + requiredId));
     String actorId = SecurityUtils.userId(auth);
     if (!actorId.equals(task.getAssignedTo()) && !rbac.isAtLeast(SecurityUtils.role(auth), "projectManager")) {
       throw new SecurityException("Not authorized to update this task");
