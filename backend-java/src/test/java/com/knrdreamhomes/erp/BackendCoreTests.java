@@ -36,6 +36,8 @@ class BackendCoreTests {
   void rbacEnforcesRolesAndIncludesEmployee() {
     RbacService rbac = new RbacService();
     assertTrue(rbac.hasPermission("managingDirector", "finance", "approve"));
+    assertTrue(rbac.hasPermission("managingDirector", "users", "create"));
+    assertTrue(rbac.hasPermission("managingDirector", "users", "edit"));
     assertTrue(rbac.hasPermission("employee", "projects", "view"));
     assertFalse(rbac.hasPermission("employee", "finance", "create"));
     assertFalse(rbac.hasPermission("client", "users", "view"));
