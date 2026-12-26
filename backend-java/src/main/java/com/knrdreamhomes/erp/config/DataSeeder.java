@@ -1,7 +1,10 @@
 package com.knrdreamhomes.erp.config;
 
 import com.knrdreamhomes.erp.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -11,7 +14,10 @@ import java.util.Map;
 @Configuration
 public class DataSeeder {
 
+  private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
+
   @Bean
+  @ConditionalOnProperty(name = "knr.seed.demo-passwords", havingValue = "true", matchIfMissing = true)
   public CommandLineRunner seedDemoPasswords(UserRepository users, PasswordEncoder encoder) {
     return args -> {
       Map<String, String> demoPasswords = Map.of(
@@ -37,11 +43,11 @@ public class DataSeeder {
               || current.startsWith("$2b$10$placeholder")) {
             user.setPasswordHash(encoder.encode(plain));
             users.save(user);
-            System.out.println("✓ Seeded BCrypt hash for user: " + username);
+            log.info("Seeded BCrypt hash for demo user: {}", username);
           } else {
-            System.out.println("• Password already set for user: " + username);
+            log.debug("Password already set for user: {}", username);
           }
-        }, () -> System.out.println("⚠ Demo user not found: " + username));
+        }, () -> log.warn("Demo user not found in database: {}", username));
       }
     };
   }

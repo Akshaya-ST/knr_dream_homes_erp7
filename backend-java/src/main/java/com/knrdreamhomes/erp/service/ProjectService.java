@@ -1,0 +1,133 @@
+package com.knrdreamhomes.erp.service;
+
+import com.knrdreamhomes.erp.model.Project;
+import com.knrdreamhomes.erp.model.ProjectAssignment;
+import com.knrdreamhomes.erp.model.ProjectDocument;
+import com.knrdreamhomes.erp.model.ProjectStage;
+import com.knrdreamhomes.erp.repository.ProjectAssignmentRepository;
+import com.knrdreamhomes.erp.repository.ProjectDocumentRepository;
+import com.knrdreamhomes.erp.repository.ProjectRepository;
+import com.knrdreamhomes.erp.repository.ProjectStageRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
+
+@Service
+public class ProjectService {
+
+  private final ProjectRepository projects;
+  private final ProjectStageRepository stages;
+  private final ProjectDocumentRepository documents;
+  private final ProjectAssignmentRepository assignments;
+  private final AuditService audit;
+
+  public ProjectService(
+      ProjectRepository projects,
+      ProjectStageRepository stages,
+      ProjectDocumentRepository documents,
+      ProjectAssignmentRepository assignments,
+      AuditService audit) {
+    this.projects = projects;
+    this.stages = stages;
+    this.documents = documents;
+    this.assignments = assignments;
+    this.audit = audit;
+  }
+
+  public List<Project> listAll() {
+    return projects.findAllByOrderByCreatedAtDesc();
+  }
+
+  public Project getById(String id) {
+    return projects.findById(id)
+        .orElseThrow(() -> new NoSuchElementException("Project not found: " + id));
+  }
+
+  @Transactional
+  public Project create(Project project, String actorId) {
+    if (project.getName() == null || project.getName().isBlank()) {
+      throw new IllegalArgumentException("Project name is required");
+    }
+    if (project.getId() == null || project.getId().isBlank()) {
+      String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
+      project.setId("PRJ-" + suffix);
+    }
+    Project saved = projects.save(project);
+    audit.log(actorId, actorId, "projectAllocated", "Created project " + saved.getId() + " - " + saved.getName());
+    return saved;
+  }
+
+  @Transactional
+  public Project update(String id, Project patch, String actorId) {
+    Project existing = getById(id);
+    if (patch.getName() != null && !patch.getName().isBlank()) existing.setName(patch.getName());
+    if (patch.getClient() != null) existing.setClient(patch.getClient());
+    if (patch.getClientMobile() != null) existing.setClientMobile(patch.getClientMobile());
+    if (patch.getClientEmail() != null) existing.setClientEmail(patch.getClientEmail());
+    if (patch.getManager() != null) existing.setManager(patch.getManager());
+    if (patch.getSiteEngineer() != null) existing.setSiteEngineer(patch.getSiteEngineer());
+    if (patch.getStatus() != null && !patch.getStatus().isBlank()) existing.setStatus(patch.getStatus());
+    if (patch.getTargetDate() != null) existing.setTargetDate(patch.getTargetDate());
+    if (patch.getCompletedOn() != null) existing.setCompletedOn(patch.getCompletedOn());
+    if (patch.getRevisedContractValue() > 0) existing.setRevisedContractValue(patch.getRevisedContractValue());
+    Project saved = projects.save(existing);
+    audit.log(actorId, actorId, "workAssigned", "Updated project " + saved.getId());
+    return saved;
+  }
+
+  public List<ProjectStage> listStages(String projectId) {
+    getById(projectId);
+    return stages.findByProjectIdOrderByStageNumberAsc(projectId);
+  }
+
+  @Transactional
+  public ProjectStage updateStage(String projectId, int stageNumber, ProjectStage patch, String actorId) {
+    ProjectStage stage = stages.findByProjectIdAndStageNumber(projectId, stageNumber)
+        .orElseThrow(() -> new NoSuchElementException("Stage " + stageNumber + " not found for project " + projectId));
+    stage.setProgress(Math.max(0, Math.min(100, patch.getProgress())));
+    if (patch.getCompletedQty() != null) stage.setCompletedQty(patch.getCompletedQty());
+    if (patch.getActualCost() >= 0) stage.setActualCost(patch.getActualCost());
+    if (patch.getInspectionStatus() != null) stage.setInspectionStatus(patch.getInspectionStatus());
+    if (patch.getApprovalStatus() != null) stage.setApprovalStatus(patch.getApprovalStatus());
+    if (patch.getRemarks() != null) stage.setRemarks(patch.getRemarks());
+    if (patch.getInspectionRemarks() != null) stage.setInspectionRemarks(patch.getInspectionRemarks());
+    if (patch.getActualStart() != null) stage.setActualStart(patch.getActualStart());
+    if (patch.getActualFinish() != null) stage.setActualFinish(patch.getActualFinish());
+    ProjectStage saved = stages.save(stage);
+    audit.log(actorId, actorId, "workAssigned", "Updated stage " + stageNumber + " of " + projectId);
+    return saved;
+  }
+
+  public List<ProjectDocument> listDocuments(String projectId) {
+    getById(projectId);
+    return documents.findByProjectIdOrderByUploadedAtDesc(projectId);
+  }
+
+  @Transactional
+  public ProjectDocument addDocument(String projectId, ProjectDocument doc, String actorId) {
+    getById(projectId);
+    doc.setProjectId(projectId);
+    doc.setUploadedBy(actorId);
+    return documents.save(doc);
+  }
+
+  public List<ProjectAssignment> listAssignments(String projectId) {
+    getById(projectId);
+    return assignments.findByProjectId(projectId);
+  }
+
+  @Transactional
+  public ProjectAssignment assignUser(String projectId, String userId, String actorId) {
+    getById(projectId);
+    ProjectAssignment a = new ProjectAssignment();
+    a.setProjectId(projectId);
+    a.setUserId(userId);
+    a.setAssignedBy(actorId);
+    ProjectAssignment saved = assignments.save(a);
+    audit.log(actorId, actorId, "projectAllocated", "Assigned " + userId + " to " + projectId);
+    return saved;
+  }
+}
