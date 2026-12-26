@@ -11,8 +11,6 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,8 +25,6 @@ import com.knrdreamhomes.erp.repository.UserRepository;
 @Service
 public class AuthService {
 
-  private static final Logger log = LoggerFactory.getLogger(AuthService.class);
-
   private final UserRepository users;
   private final OtpTokenRepository otpRepo;
   private final PasswordEncoder encoder;
@@ -40,6 +36,9 @@ public class AuthService {
 
   @Value("${knr.otp.expiry-minutes:10}")
   private long otpExpiryMinutes;
+
+  @Value("${knr.otp.demo-enabled:true}")
+  private boolean demoOtpEnabled;
 
   @Value("${knr.otp.demo-code:123456}")
   private String demoOtpCode;
@@ -186,6 +185,13 @@ public class AuthService {
   }
 
   private void issueOtp(User user) {
+    if (!demoOtpEnabled) {
+      throw new IllegalStateException(
+          "Email OTP is disabled. Enable the development demo OTP for this build.");
+    }
+    if (demoOtpCode == null || !demoOtpCode.matches("\\d{6}")) {
+      throw new IllegalStateException("Development demo OTP must contain exactly six digits.");
+    }
     List<OtpToken> previous = otpRepo.findByUserIdAndUsedFalseOrderByCreatedAtDesc(user.getId());
     for (OtpToken old : previous) {
       old.setUsed(true);
