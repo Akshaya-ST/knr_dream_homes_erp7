@@ -88,7 +88,7 @@ public class UserService {
     user.setCreatedBy(actorId);
 
     User saved = users.save(user);
-    emailService.sendWelcomeEmail(saved.getEmail(), saved.getFullName(), saved.getUsername(), rawPassword);
+    // Passwords are never sent by email. Configure a separate invitation/reset flow later.
     audit.log(actorId, actorId, "userCreated", "Created user " + saved.getUsername() + " (" + saved.getRole() + ")");
     return saved;
   }
