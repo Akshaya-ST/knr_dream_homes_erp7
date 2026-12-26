@@ -27,3 +27,5 @@ class KnrApp extends StatelessWidget {
     );
   }
 }
+
+// This is a simple wrapper around ValueListenableBuilder to make it easier to use with our app state.
