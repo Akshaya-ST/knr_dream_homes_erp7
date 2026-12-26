@@ -500,6 +500,40 @@ class AppState extends ChangeNotifier {
     return newUser;
   }
 
+  Future<void> refreshUsersRemote() async {
+    try {
+      final remoteUsers = await api.listUsers();
+      users..clear()..addAll(remoteUsers.map(_userFromApi));
+      notifyListeners();
+    } catch (_) {
+      // Keep the current view intact if the API is temporarily unavailable.
+    }
+  }
+
+  Future<String?> createUserRemote({
+    required String fullName, required String username, required String password,
+    required String email, required UserRole designation,
+  }) async {
+    final actor = currentUser;
+    if (actor == null || !creatableRolesFor(actor.role).contains(designation)) {
+      return 'You are not permitted to create this role.';
+    }
+    try {
+      await api.createUser(
+        fullName: fullName, username: username, password: password, email: email,
+        designation: designation.label, role: designation.name,
+        department: designation.label,
+      );
+      await refreshUsersRemote();
+      logAudit(AuditAction.userCreated, 'Created ${username} (${designation.label})');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to create user. Check the backend connection.';
+    }
+  }
+
   // ---- Project Allocation & Updates (Project Manager) ---------------------
   AppUser? findUserByIdOrCode(String idOrCode) {
     final q = idOrCode.trim().toLowerCase();
