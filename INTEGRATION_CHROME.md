@@ -78,3 +78,22 @@ flutter test
 ```
 
 Then manually test login, OTP, user listing and user creation against your local PostgreSQL database. This branch has not been run against your local database from this environment. Other ERP modules still need their Flutter screens connected to the existing backend endpoints before the entire ERP can be described as fully integrated.
+
+## 6. ERP module API client coverage added
+
+The Flutter `ApiClient` now exposes authenticated request methods for the backend routes that already exist in this repository:
+
+- Projects: list, detail, create, update, stage reads/updates, and user assignment.
+- Tasks: list, create, and completion status.
+- Finance: transactions, project cost items, variations, and financial closure.
+- Materials: plans, goods receipt notes, material issues, and labour records.
+- Approvals: list, create, and respond.
+- Quality: cube tests, certificates, leak tests, incidents, snags, and handover.
+- Notifications: list and mark read.
+- Audit: list all permitted logs or the current user's logs.
+
+These methods are API-client coverage, not proof that every existing Flutter screen is already wired to them. Some screens and AppState flows still use seeded/in-memory demo data. The current backend also does not expose a report controller or a hard-delete user endpoint; user deactivation is the safer existing alternative. Do not treat reports or full employee CRUD as complete until their backend and screen workflows are implemented.
+
+## 7. Required verification before production use
+
+Run `mvn clean test`, `flutter analyze`, and `flutter test` locally, then exercise each endpoint with a valid account and verify the resulting rows in PostgreSQL. This GitHub editing environment cannot access your local PostgreSQL instance or launch your Chrome app, so no runtime integration test is claimed here. Review request DTO fields, role permissions, and schema constraints against the forms before entering production data.
