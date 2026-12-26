@@ -26,9 +26,9 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
     super.dispose();
   }
 
-  Future<void> _submitPassword() async {
+  void _submitPassword() {
     setState(() => _error = null);
-    final err = await appState.loginRemote(_id.text, _pw.text, clientPortal: false);
+    final err = appState.login(_id.text, _pw.text, clientPortal: false);
     if (err != null) {
       setState(() => _error = err);
       return;
@@ -40,9 +40,9 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
     Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
-  Future<void> _submitOtp() async {
+  void _submitOtp() {
     setState(() => _error = null);
-    final err = await appState.verifyOtpRemote(_otp.text);
+    final err = appState.verifyOtp(_otp.text);
     if (err != null) {
       setState(() => _error = err);
       return;
@@ -55,7 +55,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: KnrHeader(
-        title: _otpStep ? 'OTP Verification' : 'Employee Login',
+        title: _otpStep ? 'Email OTP Verification' : 'Employee Login',
       ),
       body: ListView(
         padding: const EdgeInsets.all(24),
@@ -67,14 +67,14 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            _otpStep ? 'Enter development OTP' : 'KNR Employee Portal',
+            _otpStep ? 'Enter OTP sent to your email' : 'KNR Employee Portal',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           if (_otpStep) ...[
             Text(
-              'Enter the 6-digit development OTP shown in the project setup instructions.',
+              'A 6-digit OTP has been sent to ${appState.pendingOtpEmail ?? 'your registered email'}.',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.black54),
             ),
@@ -111,7 +111,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
               maxLength: 6,
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.pin_outlined),
-                labelText: '6-digit OTP',
+                labelText: '6-digit Email OTP',
                 helperText:
                     'OTP required once every 12 hours (first login of half-day)',
               ),
@@ -119,11 +119,11 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () async {
-                  final err = await appState.resendOtpRemote();
+                onPressed: () {
+                  final err = appState.resendOtp();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(err ?? 'OTP request completed.'),
+                      content: Text(err ?? 'OTP re-sent to your email.'),
                     ),
                   );
                 },

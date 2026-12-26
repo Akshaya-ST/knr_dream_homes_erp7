@@ -28,18 +28,17 @@ spring:
 
 knr:
   jwt:
+    # Set JWT_SECRET in production (at least 32 characters for HS256).
     secret: ${JWT_SECRET:knr_erp_dev_only_jwt_secret_key_change_in_prod_32ch}
     expiry-hours: ${JWT_EXPIRY_HOURS:12}
   otp:
     window-hours: ${OTP_WINDOW_HOURS:12}
     expiry-minutes: ${OTP_EXPIRY_MINUTES:10}
     debug-log: ${OTP_DEBUG_LOG:false}
-    demo-enabled: ${DEMO_OTP_ENABLED:false}
-    demo-code: ${DEMO_OTP_CODE:123456}
   seed:
     demo-passwords: ${SEED_DEMO_PASSWORDS:true}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:*}
   upload:
     dir: ${UPLOAD_DIR:./uploads}
 

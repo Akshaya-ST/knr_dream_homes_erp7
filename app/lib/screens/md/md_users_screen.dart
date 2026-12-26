@@ -14,12 +14,6 @@ class MdUsersScreen extends StatefulWidget {
 
 class _MdUsersScreenState extends State<MdUsersScreen> {
   @override
-  void initState() {
-    super.initState();
-    appState.refreshUsersRemote();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: appState,
@@ -130,23 +124,28 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () async {
-                final error = await appState.createUserRemote(
+              onPressed: () {
+                final created = appState.createUserSimple(
                   fullName: nameCtrl.text.trim(),
                   username: userCtrl.text.trim(),
                   password: passCtrl.text,
                   email: emailCtrl.text.trim(),
                   designation: selectedRole,
                 );
-                if (!ctx.mounted) return;
-                if (error == null) {
+                if (created != null) {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('User created and saved to PostgreSQL.')),
+                    SnackBar(
+                      content: Text(
+                          'User created. Welcome email sent to ${created.email}. OTP will be emailed on first login.'),
+                    ),
                   );
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Could not create user: $error')),
+                    const SnackBar(
+                      content: Text(
+                          'Could not create user: duplicate username/email or unauthorized role.'),
+                    ),
                   );
                 }
               },
