@@ -1,8 +1,12 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
+import 'api_client.dart';
 
 class AppState extends ChangeNotifier {
+  final ApiClient api = ApiClient();
+  String? _pendingIdentifier;
+
   AppState() {
     _seedUsers();
     _seedNotifications();
@@ -603,6 +607,112 @@ class AppState extends ChangeNotifier {
     );
     notifyListeners();
     return true;
+  }
+
+  // ---- Remote API authentication -----------------------------------------
+  UserRole _roleFromApi(String? role) {
+    switch ((role ?? '').toLowerCase()) {
+      case 'superadmin': return UserRole.superAdmin;
+      case 'managingdirector': return UserRole.managingDirector;
+      case 'projectmanager': return UserRole.projectManager;
+      case 'financeofficer': return UserRole.financeOfficer;
+      case 'hradmin': return UserRole.hrAdmin;
+      case 'siteengineer': return UserRole.siteEngineer;
+      case 'storepurchaseofficer': return UserRole.storePurchaseOfficer;
+      case 'trainee': return UserRole.trainee;
+      case 'client': return UserRole.client;
+      default: return UserRole.employee;
+    }
+  }
+
+  AppUser _userFromApi(Map<String, dynamic> data) {
+    final role = _roleFromApi(data['role']?.toString());
+    final assigned = data['assignedProjectIds'];
+    return AppUser(
+      id: data['id']?.toString() ?? '',
+      employeeCode: data['employeeCode']?.toString() ?? '',
+      fullName: data['fullName']?.toString() ?? '',
+      email: data['email']?.toString() ?? '',
+      mobile: data['mobile']?.toString() ?? '',
+      department: data['department']?.toString() ?? '',
+      designation: data['designation']?.toString() ?? role.label,
+      username: data['username']?.toString() ?? '',
+      role: role,
+      password: '',
+      active: data['active'] != false,
+      mfaEnabled: data['mfaEnabled'] != false,
+      assignedProjectIds: assigned is List ? assigned.map((e) => e.toString()).toList() : const [],
+      createdBy: data['createdBy']?.toString(),
+      approvedBy: data['approvedBy']?.toString(),
+      otpVerifiedAt: DateTime.tryParse(data['otpVerifiedAt']?.toString() ?? ''),
+    );
+  }
+
+  Future<String?> loginRemote(String identifier, String password, {bool clientPortal = false}) async {
+    try {
+      final result = clientPortal
+          ? await api.loginClient(identifier: identifier, password: password)
+          : await api.loginEmployee(identifier: identifier, password: password);
+      if (result['requiresOtp'] == true) {
+        _pendingIdentifier = identifier;
+        _pendingOtpUser = AppUser(
+          id: '', employeeCode: '', fullName: '', email: result['email']?.toString() ?? '',
+          mobile: '', department: '', designation: '', username: identifier,
+          role: clientPortal ? UserRole.client : UserRole.employee, password: '',
+        );
+        notifyListeners();
+        return null;
+      }
+      final token = result['token']?.toString();
+      final user = result['user'];
+      if (token == null || user is! Map<String, dynamic>) return 'Invalid login response from server.';
+      await api.saveToken(token);
+      currentUser = _userFromApi(user);
+      loggedIn = true;
+      _pendingOtpUser = null;
+      _pendingIdentifier = null;
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to connect to the server. Check that Spring Boot and PostgreSQL are running.';
+    }
+  }
+
+  Future<String?> verifyOtpRemote(String otp) async {
+    final identifier = _pendingIdentifier;
+    if (identifier == null) return 'No login in progress.';
+    try {
+      final result = await api.verifyOtp(identifier: identifier, otp: otp);
+      final token = result['token']?.toString();
+      final user = result['user'];
+      if (token == null || user is! Map<String, dynamic>) return 'Invalid OTP response from server.';
+      await api.saveToken(token);
+      currentUser = _userFromApi(user);
+      loggedIn = true;
+      _pendingOtpUser = null;
+      _pendingIdentifier = null;
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to verify OTP. Check the backend connection.';
+    }
+  }
+
+  Future<String?> resendOtpRemote() async {
+    final identifier = _pendingIdentifier;
+    if (identifier == null) return 'No login in progress.';
+    try {
+      await api.resendOtp(identifier: identifier);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to resend OTP. Check the backend connection.';
+    }
   }
 
   // ---- Login / 12-hour OTP Flow ------------------------------------------
