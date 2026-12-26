@@ -117,14 +117,14 @@ class ApiClient {
 
   // ---- Project management -------------------------------------------------
   Future<List<Map<String, dynamic>>> listProjects() async =>
-      (await _request('GET', '/projects'))['items']?.cast<Map<String, dynamic>>() ?? [];
-  Future<Map<String, dynamic>> getProject(String id) => _request('GET', '/projects/$id');
+      (await _request('GET', '/projects', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> getProject(String id) => _request('GET', '/projects/$id', authenticated: true);
   Future<Map<String, dynamic>> createProject(Map<String, dynamic> data) =>
       _request('POST', '/projects', body: data, authenticated: true);
   Future<Map<String, dynamic>> updateProject(String id, Map<String, dynamic> data) =>
       _request('PUT', '/projects/$id', body: data, authenticated: true);
   Future<List<Map<String, dynamic>>> listProjectStages(String id) async =>
-      (await _request('GET', '/projects/$id/stages'))['items']?.cast<Map<String, dynamic>>() ?? [];
+      (await _request('GET', '/projects/$id/stages', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
   Future<Map<String, dynamic>> updateProjectStage(String id, int stage, Map<String, dynamic> data) =>
       _request('PUT', '/projects/$id/stages/$stage', body: data, authenticated: true);
   Future<Map<String, dynamic>> assignProjectUser(String id, String userId) =>
