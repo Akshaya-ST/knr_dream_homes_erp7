@@ -3,7 +3,6 @@ package com.knrdreamhomes.erp.service;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -29,13 +28,11 @@ import com.knrdreamhomes.erp.repository.UserRepository;
 public class AuthService {
 
   private static final Logger log = LoggerFactory.getLogger(AuthService.class);
-  private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
   private final UserRepository users;
   private final OtpTokenRepository otpRepo;
   private final PasswordEncoder encoder;
   private final JwtService jwt;
-  private final EmailService emailService;
   private final AuditService audit;
 
   @Value("${knr.otp.window-hours:12}")
@@ -44,21 +41,19 @@ public class AuthService {
   @Value("${knr.otp.expiry-minutes:10}")
   private long otpExpiryMinutes;
 
-  @Value("${knr.otp.debug-log:false}")
-  private boolean otpDebugLog;
+  @Value("${knr.otp.demo-code:123456}")
+  private String demoOtpCode;
 
   public AuthService(
       UserRepository users,
       OtpTokenRepository otpRepo,
       PasswordEncoder encoder,
       JwtService jwt,
-      EmailService emailService,
       AuditService audit) {
     this.users = users;
     this.otpRepo = otpRepo;
     this.encoder = encoder;
     this.jwt = jwt;
-    this.emailService = emailService;
     this.audit = audit;
   }
 
@@ -199,7 +194,7 @@ public class AuthService {
       otpRepo.saveAll(previous);
     }
 
-    String otp = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
+    String otp = demoOtpCode;
     OtpToken token = new OtpToken();
     token.setUserId(user.getId());
     token.setOtpHash(HexFormat.of().formatHex(sha256Bytes(otp)));
@@ -207,12 +202,7 @@ public class AuthService {
     token.setUsed(false);
     otpRepo.save(token);
 
-    if (otpDebugLog) {
-      log.warn("DEBUG OTP for {}: {}", user.getUsername(), otp);
-    }
-
-    emailService.sendOtpEmail(user.getEmail(), otp);
-    audit.log(user.getId(), user.getFullName(), "login", "OTP sent to email");
+    audit.log(user.getId(), user.getFullName(), "login", "Development demo OTP issued; email delivery disabled");
   }
 
   private byte[] sha256Bytes(String s) {
