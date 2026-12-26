@@ -33,8 +33,7 @@ knr:
   otp:
     window-hours: ${OTP_WINDOW_HOURS:12}
     expiry-minutes: ${OTP_EXPIRY_MINUTES:10}
-    debug-log: ${OTP_DEBUG_LOG:false}
-    demo-enabled: ${DEMO_OTP_ENABLED:false}
+    demo-enabled: ${DEMO_OTP_ENABLED:true}
     demo-code: ${DEMO_OTP_CODE:123456}
   seed:
     demo-passwords: ${SEED_DEMO_PASSWORDS:true}
