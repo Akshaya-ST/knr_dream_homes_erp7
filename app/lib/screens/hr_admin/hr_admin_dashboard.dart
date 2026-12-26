@@ -1,0 +1,142 @@
+import 'package:flutter/material.dart';
+
+import '../../data/app_state.dart';
+import '../../models/models.dart';
+import '../widgets/common.dart';
+import 'hr_admin_active_employees_screen.dart';
+import 'hr_admin_notifications_screen.dart';
+import 'hr_admin_profile_screen.dart';
+import 'hr_admin_project_updates_screen.dart';
+import 'hr_admin_projects_assigned_screen.dart';
+import 'hr_admin_tasks_assigned_screen.dart';
+
+class HrAdminDashboard extends StatelessWidget {
+  const HrAdminDashboard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) {
+        final unread = appState.unreadTasksFor(UserRole.hrAdmin);
+        final btnWidth = (MediaQuery.of(context).size.width - 44) / 2;
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: const KnrHeader(
+            title: 'HR Admin Dashboard',
+            showBack: false,
+            showProfileAndAlerts: true,
+            notificationsPage: HrAdminNotificationsScreen(),
+            profilePage: HrAdminProfileScreen(),
+          ),
+          body: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              const DashboardImageCarousel(
+                imageUrls: [
+                  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800',
+                  'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
+                ],
+              ),
+              const SizedBox(
+                height: 110,
+                child: DashboardBody(title: 'HR ADMIN DASHBOARD'),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.people_outline,
+                        label: 'Active Employees',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const HrAdminActiveEmployeesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.track_changes,
+                        label: 'Project Updates',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const HrAdminProjectUpdatesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: () {
+                                appState.markTasksRead(UserRole.hrAdmin);
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const HrAdminTasksAssignedScreen(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.checklist),
+                              label: const Text('TASKS ASSIGNED'),
+                            ),
+                          ),
+                          Positioned(
+                            right: -6,
+                            top: -6,
+                            child: UnreadBubbleBadge(count: unread),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const HrAdminProjectsAssignedScreen(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.apartment),
+                        label: const Text('PROJECTS ASSIGNED'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

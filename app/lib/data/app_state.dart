@@ -1,0 +1,688 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/models.dart';
+
+class AppState extends ChangeNotifier {
+  AppState() {
+    _seedUsers();
+    _seedNotifications();
+    _seedInitialAuditLogs();
+    _seedApprovalRequests();
+  }
+
+  // ---- Session ------------------------------------------------------------
+  bool loggedIn = false;
+  AppUser? currentUser;
+
+  AppUser? _pendingOtpUser;
+  bool get awaitingOtp => _pendingOtpUser != null;
+  String? get pendingOtpEmail => _pendingOtpUser?.email;
+
+  // ---- Data ---------------------------------------------------------------
+  final List<AppUser> users = [];
+  final Map<UserRole, List<AppNotification>> _roleNotifications = {};
+  final List<AuditLog> _auditLogs = [];
+  final List<ApprovalRequest> approvalRequests = [];
+  final List<TaskItem> assignedTasks = [];
+  int _auditSeq = 0;
+
+  // ---- Seed Users ---------------------------------------------------------
+  void _seedUsers() {
+    users.addAll([
+      AppUser(
+        id: 'USR-001',
+        employeeCode: 'EMP-ADMIN',
+        fullName: 'System Administrator',
+        email: 'admin@knrdreamhomes.com',
+        mobile: '+91 90000 00001',
+        department: 'IT / Systems',
+        designation: 'System Admin',
+        username: 'admin',
+        role: UserRole.superAdmin,
+        password: 'Admin@123',
+      ),
+      AppUser(
+        id: 'USR-002',
+        employeeCode: 'EMP-MD',
+        fullName: 'Rahul R',
+        email: 'md@knrdreamhomes.com',
+        mobile: '+91 90000 00002',
+        department: 'Management',
+        designation: 'Managing Director',
+        username: 'md',
+        role: UserRole.managingDirector,
+        password: 'Md@12345',
+        assignedProjectIds: ['PRJ-001', 'PRJ-002'],
+      ),
+      AppUser(
+        id: 'USR-003',
+        employeeCode: 'EMP-PM01',
+        fullName: 'S. Prakash',
+        email: 'pm@knrdreamhomes.com',
+        mobile: '+91 90000 00003',
+        department: 'Project Management',
+        designation: 'Project Manager',
+        username: 'pm',
+        role: UserRole.projectManager,
+        password: 'Pm@12345',
+        assignedProjectIds: ['PRJ-001', 'PRJ-002'],
+      ),
+      AppUser(
+        id: 'USR-004',
+        employeeCode: 'EMP-SE01',
+        fullName: 'R. Karthik',
+        email: 'site@knrdreamhomes.com',
+        mobile: '+91 90000 00004',
+        department: 'Project Execution',
+        designation: 'Site Engineer',
+        username: 'site',
+        role: UserRole.siteEngineer,
+        password: 'Site@123',
+        assignedProjectIds: ['PRJ-001'],
+      ),
+      AppUser(
+        id: 'USR-005',
+        employeeCode: 'EMP-SP01',
+        fullName: 'Store & Purchase Officer',
+        email: 'stock@knrdreamhomes.com',
+        mobile: '+91 90000 00005',
+        department: 'Stores & Purchase',
+        designation: 'Stock / Purchase Officer',
+        username: 'stock',
+        role: UserRole.storePurchaseOfficer,
+        password: 'Stock@123',
+      ),
+      AppUser(
+        id: 'USR-006',
+        employeeCode: 'EMP-FN01',
+        fullName: 'K. Arun',
+        email: 'finance@knrdreamhomes.com',
+        mobile: '+91 90000 00006',
+        department: 'Finance',
+        designation: 'Finance Officer',
+        username: 'finance',
+        role: UserRole.financeOfficer,
+        password: 'Fin@12345',
+      ),
+      AppUser(
+        id: 'USR-007',
+        employeeCode: 'EMP-HR01',
+        fullName: 'HR Admin',
+        email: 'hr@knrdreamhomes.com',
+        mobile: '+91 90000 00007',
+        department: 'HR & Admin',
+        designation: 'HR Admin',
+        username: 'hr',
+        role: UserRole.hrAdmin,
+        password: 'Hr@12345',
+      ),
+      AppUser(
+        id: 'USR-008',
+        employeeCode: 'EMP-TR01',
+        fullName: 'Trainee Engineer',
+        email: 'trainee@knrdreamhomes.com',
+        mobile: '+91 90000 00008',
+        department: 'Project Execution',
+        designation: 'Trainee',
+        username: 'trainee',
+        role: UserRole.trainee,
+        password: 'Train@123',
+      ),
+      AppUser(
+        id: 'USR-009',
+        employeeCode: 'CL-001',
+        fullName: 'Suresh Kumar',
+        email: 'suresh@client.com',
+        mobile: '+91 98400 11111',
+        department: 'Client',
+        designation: 'Client',
+        username: 'client',
+        role: UserRole.client,
+        password: 'Client@123',
+        assignedProjectIds: ['PRJ-001'],
+      ),
+    ]);
+  }
+
+  // ---- Seed Notifications -------------------------------------------------
+  void _seedNotifications() {
+    _roleNotifications[UserRole.client] = [
+      AppNotification(
+        title: 'Site Update',
+        body: 'Slab work completed at Kalapatti.',
+        timeLabel: 'Today',
+        kind: NotificationKind.milestone,
+        priority: NotificationPriority.normal,
+      ),
+      AppNotification(
+        title: 'Payment Reminder',
+        body: 'Next milestone invoice due.',
+        timeLabel: 'Yesterday',
+        kind: NotificationKind.approval,
+        priority: NotificationPriority.high,
+      ),
+    ];
+
+    _roleNotifications[UserRole.managingDirector] = [
+      AppNotification(
+        title: 'High-Value Approval',
+        body: 'PO-2026-045 Cement ₹1,75,000 awaiting approval.',
+        timeLabel: '10m ago',
+        kind: NotificationKind.approval,
+        priority: NotificationPriority.high,
+      ),
+      AppNotification(
+        title: 'Monthly Summary',
+        body: 'Portfolio report is ready.',
+        timeLabel: 'Today',
+        kind: NotificationKind.task,
+        priority: NotificationPriority.normal,
+      ),
+    ];
+
+    _roleNotifications[UserRole.projectManager] = [
+      AppNotification(
+        title: 'Site Report Submitted',
+        body: 'SR-003 needs verification.',
+        timeLabel: '30m ago',
+        kind: NotificationKind.approval,
+        priority: NotificationPriority.high,
+      ),
+      AppNotification(
+        title: 'Material Request',
+        body: 'PR-026 raised for Cement.',
+        timeLabel: '1h ago',
+        kind: NotificationKind.task,
+        priority: NotificationPriority.normal,
+      ),
+    ];
+
+    for (final r in [
+      UserRole.superAdmin,
+      UserRole.hrAdmin,
+      UserRole.siteEngineer,
+      UserRole.financeOfficer,
+      UserRole.storePurchaseOfficer,
+      UserRole.trainee,
+      UserRole.employee,
+    ]) {
+      _roleNotifications[r] = [
+        AppNotification(
+          title: 'Welcome',
+          body: 'Signed in to KNR Dream Homes ERP.',
+          timeLabel: 'Today',
+          kind: NotificationKind.task,
+          priority: NotificationPriority.normal,
+        ),
+      ];
+    }
+  }
+
+  void _seedInitialAuditLogs() {
+    _auditLogs.addAll([
+      AuditLog(
+        id: 'AUD-0001',
+        userId: 'USR-002',
+        actorName: 'Rahul R',
+        action: AuditAction.login,
+        detail: 'Initial demo session logged in',
+        timestamp: DateTime.now().subtract(const Duration(hours: 2)),
+      ),
+      AuditLog(
+        id: 'AUD-0002',
+        userId: 'USR-004',
+        actorName: 'R. Karthik',
+        action: AuditAction.login,
+        detail: 'Site Engineer logged in',
+        timestamp: DateTime.now().subtract(const Duration(hours: 1)),
+      ),
+      AuditLog(
+        id: 'AUD-0003',
+        userId: 'USR-008',
+        actorName: 'Trainee Engineer',
+        action: AuditAction.login,
+        detail: 'Trainee logged in',
+        timestamp: DateTime.now().subtract(const Duration(minutes: 30)),
+      ),
+    ]);
+    _auditSeq = 3;
+  }
+
+  void _seedApprovalRequests() {
+    approvalRequests.addAll([
+      ApprovalRequest(
+        id: 'APR-001',
+        senderId: 'USR-006',
+        senderName: 'K. Arun',
+        senderRole: 'Finance Officer',
+        title: 'High-Value Cement & Steel PO',
+        message:
+            'Requesting MD authorization for purchase order PO-2026-045 (Cement 500 Bags ₹1,75,000) and steel replenishment for Kalapatti Residence. Vendor: S. R. Traders. Delivery expected within 3 days.',
+        amount: 175000,
+        attachments: const [
+          'PO-2026-045_Quotation.pdf',
+          'Cement_Bill_Estimate.jpg',
+          'Vendor_Agreement_Sheet.pdf',
+        ],
+        timestamp: DateTime.now().subtract(const Duration(minutes: 25)),
+      ),
+      ApprovalRequest(
+        id: 'APR-002',
+        senderId: 'USR-003',
+        senderName: 'S. Prakash',
+        senderRole: 'Project Manager',
+        title: 'Kalapatti BOQ Variation & Extra Foundation Work',
+        message:
+            'Client requested additional foundation reinforcement and drainage modification at Kalapatti. Revised estimate attached. Please review and approve to proceed with subcontractor booking.',
+        amount: 245000,
+        attachments: const [
+          'Kalapatti_Variation_BOQ.pdf',
+          'Foundation_Site_Photo_1.jpg',
+          'Foundation_Site_Photo_2.jpg',
+        ],
+        timestamp: DateTime.now().subtract(const Duration(hours: 2)),
+      ),
+    ]);
+  }
+
+  // ---- MD Approvals API ---------------------------------------------------
+  int get pendingMdApprovalsCount => approvalRequests
+      .where((r) => r.status == ApprovalRequestStatus.pending)
+      .length;
+
+  void proceedApprovalRequest(ApprovalRequest req) {
+    req.status = ApprovalRequestStatus.approved;
+    logAudit(
+      AuditAction.approval,
+      'MD PROCEEDED approval ${req.id} (${req.title}) from ${req.senderName}',
+    );
+    notifyListeners();
+  }
+
+  void terminateApprovalRequest(ApprovalRequest req, String reason) {
+    req.status = ApprovalRequestStatus.terminated;
+    req.responseReason = reason;
+    logAudit(
+      AuditAction.rejection,
+      'MD TERMINATED approval ${req.id} — Reason: $reason',
+    );
+    notifyListeners();
+  }
+
+  void needReviewApprovalRequest(ApprovalRequest req, String description) {
+    req.status = ApprovalRequestStatus.needReview;
+    req.responseReason = description;
+    logAudit(
+      AuditAction.userUpdated,
+      'MD marked NEED REVIEW for ${req.id} — Area of review: $description',
+    );
+    notifyListeners();
+  }
+
+  // ---- Notifications API --------------------------------------------------
+  List<AppNotification> notificationsFor(UserRole role) =>
+      _roleNotifications[role] ?? const [];
+
+  List<AppNotification> notificationsByPriority(
+      UserRole role, NotificationPriority priority) {
+    return notificationsFor(role).where((n) => n.priority == priority).toList();
+  }
+
+  int unreadCountForPriority(UserRole role, NotificationPriority priority) {
+    return notificationsFor(role)
+        .where((n) => n.priority == priority && !n.read)
+        .length;
+  }
+
+  void markRead(AppNotification n) {
+    n.read = true;
+    notifyListeners();
+  }
+
+  void markCategoryRead(UserRole role, NotificationPriority priority) {
+    for (final n in notificationsFor(role)) {
+      if (n.priority == priority) n.read = true;
+    }
+    notifyListeners();
+  }
+
+  // ---- Assigned Tasks Unread Tracking (per role) --------------------------
+  final Map<UserRole, int> _unreadTasks = {
+    UserRole.trainee: 3,
+    UserRole.storePurchaseOfficer: 2,
+    UserRole.hrAdmin: 2,
+    UserRole.financeOfficer: 2,
+    UserRole.siteEngineer: 3,
+  };
+
+  int unreadTasksFor(UserRole role) => _unreadTasks[role] ?? 0;
+
+  void markTasksRead(UserRole role) {
+    _unreadTasks[role] = 0;
+    notifyListeners();
+  }
+
+  // ---- Audit Trail API ----------------------------------------------------
+  void logAudit(AuditAction action, String detail) {
+    final u = currentUser;
+    if (u == null) return;
+    _auditLogs.insert(
+      0,
+      AuditLog(
+        id: 'AUD-${(++_auditSeq).toString().padLeft(4, '0')}',
+        userId: u.id,
+        actorName: u.fullName,
+        action: action,
+        detail: detail,
+        timestamp: DateTime.now(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  List<AuditLog> get myAuditLogs {
+    final u = currentUser;
+    if (u == null) return const [];
+    return _auditLogs.where((l) => l.userId == u.id).toList();
+  }
+
+  List<AuditLog> get allAuditLogs => List.unmodifiable(_auditLogs);
+
+  void deleteAuditLog(String auditId) {
+    _auditLogs.removeWhere((l) => l.id == auditId);
+    logAudit(AuditAction.auditDeleted, 'Deleted audit log $auditId');
+  }
+
+  // ---- Profile Update API -------------------------------------------------
+  void updateProfile({
+    required String fullName,
+    required String email,
+    required String contactNumber,
+    DateTime? dateOfBirth,
+    String? homeAddress,
+    String? emergencyContactNumber,
+    String? emergencyContactAddress,
+    String? socialMediaLinks,
+    Uint8List? profileImageBytes,
+  }) {
+    final u = currentUser;
+    if (u == null) return;
+    u.fullName = fullName;
+    u.email = email;
+    u.mobile = contactNumber;
+    u.dateOfBirth = dateOfBirth;
+    u.homeAddress = homeAddress;
+    u.emergencyContactNumber = emergencyContactNumber;
+    u.emergencyContactAddress = emergencyContactAddress;
+    u.socialMediaLinks = socialMediaLinks;
+    if (profileImageBytes != null) {
+      u.profileImageBytes = profileImageBytes;
+    }
+    logAudit(AuditAction.profileUpdated, 'Profile details updated');
+    notifyListeners();
+  }
+
+  // ---- Creation Hierarchy -------------------------------------------------
+  List<UserRole> creatableRolesFor(UserRole creator) {
+    switch (creator) {
+      case UserRole.managingDirector:
+        return const [
+          UserRole.hrAdmin,
+          UserRole.siteEngineer,
+          UserRole.financeOfficer,
+          UserRole.storePurchaseOfficer,
+          UserRole.projectManager,
+          UserRole.trainee,
+        ];
+      case UserRole.projectManager:
+        return const [
+          UserRole.client,
+          UserRole.trainee,
+        ];
+      default:
+        return const [];
+    }
+  }
+
+  List<UserRole> get currentCreatableRoles {
+    final u = currentUser;
+    if (u == null) return const [];
+    return creatableRolesFor(u.role);
+  }
+
+  AppUser? createUserSimple({
+    required String fullName,
+    required String username,
+    required String password,
+    required String email,
+    required UserRole designation,
+  }) {
+    final u = currentUser;
+    if (u == null) return null;
+    if (!creatableRolesFor(u.role).contains(designation)) return null;
+    if (users.any((x) =>
+        x.username.toLowerCase() == username.toLowerCase() ||
+        x.email.toLowerCase() == email.toLowerCase())) {
+      return null;
+    }
+
+    final nextNum = (users.length + 1).toString().padLeft(3, '0');
+    final isClient = designation == UserRole.client;
+    final newUser = AppUser(
+      id: 'USR-$nextNum',
+      employeeCode: '${isClient ? 'CL' : 'EMP'}-$nextNum',
+      fullName: fullName,
+      email: email,
+      mobile: '+91 90000 00$nextNum',
+      department: designation.label,
+      designation: designation.label,
+      username: username,
+      role: designation,
+      password: password,
+      mfaEnabled: true,
+      otpVerifiedAt: null,
+      createdBy: u.id,
+      approvedBy: u.id,
+      createdAt: DateTime.now(),
+      assignedProjectIds: const [],
+    );
+    users.add(newUser);
+
+    logAudit(
+      AuditAction.userCreated,
+      '${u.role.label} created $username (${designation.label}); welcome email queued to $email',
+    );
+    notifyListeners();
+    return newUser;
+  }
+
+  // ---- Project Allocation & Updates (Project Manager) ---------------------
+  AppUser? findUserByIdOrCode(String idOrCode) {
+    final q = idOrCode.trim().toLowerCase();
+    if (q.isEmpty) return null;
+    for (final u in users) {
+      if (u.id.toLowerCase() == q ||
+          u.employeeCode.toLowerCase() == q ||
+          u.username.toLowerCase() == q ||
+          u.email.toLowerCase() == q ||
+          u.mobile.toLowerCase() == q) {
+        return u;
+      }
+    }
+    return null;
+  }
+
+  bool allocateProjectToUser({
+    required String userIdOrCode,
+    required String projectId,
+  }) {
+    final user = findUserByIdOrCode(userIdOrCode);
+    if (user == null) return false;
+
+    final pid = projectId.trim().toUpperCase();
+    if (pid.isEmpty) return false;
+
+    if (!user.assignedProjectIds.contains(pid)) {
+      user.assignedProjectIds = [...user.assignedProjectIds, pid];
+    }
+
+    logAudit(
+      AuditAction.projectAllocated,
+      'Allocated project $pid to ${user.fullName} (${user.employeeCode})',
+    );
+    notifyListeners();
+    return true;
+  }
+
+  List<ProjectUpdateItem> projectUpdatesForUser(String userIdOrCode) {
+    final user = findUserByIdOrCode(userIdOrCode);
+    if (user == null) return const [];
+    return user.assignedProjectIds
+        .map(
+          (pid) => ProjectUpdateItem(
+            projectId: pid,
+            title: 'Project $pid',
+            update:
+                'Assigned to ${user.fullName} (${user.role.label}). Site progress tracking active.',
+          ),
+        )
+        .toList();
+  }
+
+  List<AuditLog> get pmManagedLogs {
+    final pm = currentUser;
+    if (pm == null) return const [];
+
+    final managedUserIds = users
+        .where((u) =>
+            u.id != pm.id &&
+            u.role != UserRole.managingDirector &&
+            u.role != UserRole.superAdmin)
+        .map((u) => u.id)
+        .toSet();
+
+    return _auditLogs.where((l) => managedUserIds.contains(l.userId)).toList();
+  }
+
+  // ---- Assign Work (Project Manager -> Employee / Client) ----------------
+  bool assignWorkToUser({
+    required String userIdOrCode,
+    required String taskTitle,
+    required String description,
+  }) {
+    final user = findUserByIdOrCode(userIdOrCode);
+    if (user == null) return false;
+
+    final task = TaskItem(
+      title: taskTitle,
+      project: description,
+      due: DateTime.now().add(const Duration(days: 2)),
+      assignedTo: user.id,
+      createdBy: currentUser?.id ?? 'system',
+    );
+    assignedTasks.insert(0, task);
+
+    _unreadTasks[user.role] = (_unreadTasks[user.role] ?? 0) + 1;
+
+    final list = _roleNotifications[user.role] ?? [];
+    list.insert(
+      0,
+      AppNotification(
+        title: 'New Task Assigned',
+        body: '$taskTitle — $description',
+        timeLabel: 'Just now',
+        kind: NotificationKind.task,
+        priority: NotificationPriority.high,
+      ),
+    );
+    _roleNotifications[user.role] = list;
+
+    logAudit(
+      AuditAction.workAssigned,
+      'Assigned task "$taskTitle" to ${user.fullName} (${user.employeeCode})',
+    );
+    notifyListeners();
+    return true;
+  }
+
+  // ---- Login / 12-hour OTP Flow ------------------------------------------
+  AppUser? _findUser(String identifier) {
+    final id = identifier.trim().toLowerCase();
+    for (final u in users) {
+      if (u.employeeCode.toLowerCase() == id ||
+          u.username.toLowerCase() == id ||
+          u.mobile.toLowerCase() == id ||
+          u.email.toLowerCase() == id) {
+        return u;
+      }
+    }
+    return null;
+  }
+
+  String? login(
+    String identifier,
+    String password, {
+    bool clientPortal = false,
+  }) {
+    final found = _findUser(identifier);
+    if (found == null) return 'Account not found.';
+    if (clientPortal && found.role != UserRole.client) {
+      return 'Not a client account. Use Employee Login.';
+    }
+    if (!clientPortal && found.role == UserRole.client) {
+      return 'Client accounts must use Client Login.';
+    }
+    if (!found.active) return 'Account is deactivated.';
+    if (found.password != password) return 'Invalid credentials.';
+
+    if (found.mfaEnabled && !found.isOtpValidWithin12Hours) {
+      _pendingOtpUser = found;
+      notifyListeners();
+      return null;
+    }
+
+    currentUser = found;
+    loggedIn = true;
+    _pendingOtpUser = null;
+    logAudit(AuditAction.login, 'User logged in with password');
+    notifyListeners();
+    return null;
+  }
+
+  String? verifyOtp(String otp) {
+    final user = _pendingOtpUser;
+    if (user == null) return 'No login in progress.';
+    if (otp.trim() != '123456') {
+      return 'Invalid OTP. Please check your email.';
+    }
+    user.otpVerifiedAt = DateTime.now();
+    currentUser = user;
+    loggedIn = true;
+    _pendingOtpUser = null;
+    logAudit(AuditAction.login, 'User verified email OTP and logged in');
+    notifyListeners();
+    return null;
+  }
+
+  void cancelOtp() {
+    _pendingOtpUser = null;
+    notifyListeners();
+  }
+
+  String? resendOtp() {
+    if (_pendingOtpUser == null) return 'No login in progress.';
+    return null;
+  }
+
+  void logout() {
+    if (currentUser != null) {
+      logAudit(AuditAction.logout, 'User logged out');
+    }
+    loggedIn = false;
+    currentUser = null;
+    _pendingOtpUser = null;
+    notifyListeners();
+  }
+}
+
+final AppState appState = AppState();

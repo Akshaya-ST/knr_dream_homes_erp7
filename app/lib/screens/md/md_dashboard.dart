@@ -1,0 +1,142 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme.dart';
+import '../../data/app_state.dart';
+import '../widgets/common.dart';
+import 'md_active_employees_screen.dart';
+import 'md_all_audit_screen.dart';
+import 'md_approvals_screen.dart';
+import 'md_notifications_screen.dart';
+import 'md_profile_screen.dart';
+import 'md_project_updates_screen.dart';
+
+class MdDashboard extends StatelessWidget {
+  const MdDashboard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final btnWidth = (MediaQuery.of(context).size.width - 44) / 2;
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) {
+        final pendingApprovals = appState.pendingMdApprovalsCount;
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: const KnrHeader(
+            title: 'MD / Owner Dashboard',
+            showBack: false,
+            showProfileAndAlerts: true,
+            notificationsPage: MdNotificationsScreen(),
+            profilePage: MdProfileScreen(),
+          ),
+          body: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              const DashboardImageCarousel(
+                imageUrls: [
+                  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800',
+                  'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.people_outline,
+                        label: 'Active Employees',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MdActiveEmployeesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.track_changes,
+                        label: 'Project Updates',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MdProjectUpdatesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: KnrColors.primary,
+                        ),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MdApprovalsScreen(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.fact_check_outlined),
+                        label: const Text(
+                          'WAITING FOR APPROVAL',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (pendingApprovals > 0)
+                      Positioned(
+                        right: -6,
+                        top: -8,
+                        child: UnreadBubbleBadge(count: pendingApprovals),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MdAllAuditScreen(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.history),
+                    label: const Text('ALL AUDIT'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
