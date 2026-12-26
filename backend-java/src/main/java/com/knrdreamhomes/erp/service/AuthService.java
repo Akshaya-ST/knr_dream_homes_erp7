@@ -47,6 +47,12 @@ public class AuthService {
   @Value("${knr.otp.debug-log:false}")
   private boolean otpDebugLog;
 
+  @Value("${knr.otp.demo-enabled:false}")
+  private boolean demoOtpEnabled;
+
+  @Value("${knr.otp.demo-code:123456}")
+  private String demoOtpCode;
+
   public AuthService(
       UserRepository users,
       OtpTokenRepository otpRepo,
@@ -199,7 +205,9 @@ public class AuthService {
       otpRepo.saveAll(previous);
     }
 
-    String otp = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
+    String otp = demoOtpEnabled
+        ? demoOtpCode
+        : String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
     OtpToken token = new OtpToken();
     token.setUserId(user.getId());
     token.setOtpHash(HexFormat.of().formatHex(sha256Bytes(otp)));
@@ -211,8 +219,12 @@ public class AuthService {
       log.warn("DEBUG OTP for {}: {}", user.getUsername(), otp);
     }
 
-    emailService.sendOtpEmail(user.getEmail(), otp);
-    audit.log(user.getId(), user.getFullName(), "login", "OTP sent to email");
+    if (demoOtpEnabled) {
+      audit.log(user.getId(), user.getFullName(), "login", "Development demo OTP issued");
+    } else {
+      emailService.sendOtpEmail(user.getEmail(), otp);
+      audit.log(user.getId(), user.getFullName(), "login", "OTP sent to email");
+    }
   }
 
   private byte[] sha256Bytes(String s) {
