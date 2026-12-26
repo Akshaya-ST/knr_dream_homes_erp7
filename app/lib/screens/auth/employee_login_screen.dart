@@ -74,7 +74,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
           const SizedBox(height: 6),
           if (_otpStep) ...[
             Text(
-              'Enter the 6-digit development OTP shown in the project setup instructions.',
+              'For this development build, use the fixed demo OTP: 123456. Email OTP delivery is disabled.',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.black54),
             ),
@@ -113,7 +113,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
                 prefixIcon: Icon(Icons.pin_outlined),
                 labelText: '6-digit OTP',
                 helperText:
-                    'OTP required once every 12 hours (first login of half-day)',
+                    'Development demo OTP: 123456',
               ),
             ),
             Align(
@@ -123,7 +123,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
                   final err = await appState.resendOtpRemote();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(err ?? 'OTP request completed.'),
+                      content: Text(err ?? 'Demo OTP remains 123456. No email is sent in this development build.'),
                     ),
                   );
                 },
@@ -156,8 +156,8 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
           ],
           const SizedBox(height: 14),
           const Text(
-            'Demo OTP: 123456\n'
-            'After first login on a day, password alone works for 12 hours.',
+            'Development demo OTP: 123456\n'
+            'Email OTP generation and delivery are disabled for this development step.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11, color: Colors.black54),
           ),
