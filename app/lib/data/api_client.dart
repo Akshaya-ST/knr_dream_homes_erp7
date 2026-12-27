@@ -145,6 +145,9 @@ class ApiClient {
       _request('POST', '/projects', body: data, authenticated: true);
   Future<Map<String, dynamic>> updateProject(String id, Map<String, dynamic> data) =>
       _request('PUT', '/projects/$id', body: data, authenticated: true);
+  Future<List<Map<String, dynamic>>> listProjectDocuments(String id) async =>
+      (await _request('GET', '/projects/$id/documents', authenticated: true))
+          ['items']?.cast<Map<String, dynamic>>() ?? [];
   Future<List<Map<String, dynamic>>> listProjectStages(String id) async =>
       (await _request('GET', '/projects/$id/stages', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
   Future<Map<String, dynamic>> updateProjectStage(String id, int stage, Map<String, dynamic> data) =>
