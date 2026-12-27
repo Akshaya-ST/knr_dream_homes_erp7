@@ -265,3 +265,23 @@ The migration adds a nullable project reference so historical tasks are not assi
 ## 18. Task reassignment and deadline updates
 
 Project Manager-level users can update an existing linked task through `PATCH /api/tasks/{id}` with `assignedTo` and `dueDate` (ISO `YYYY-MM-DD`). The backend requires project edit permission, verifies the actor's project access, and verifies that the new assignee is already assigned to that project. Reassignment and deadline changes are recorded in the project activity timeline and audit log. The new assignee receives a notification; the previous assignee is notified when the task moves to another employee. The current Flutter Project Manager task list provides an edit action for the employee ID and due date. Legacy tasks without `projectId` must first be linked to a project; this update endpoint will not guess their project.
+
+## 19. Task comments and discussion
+
+Task discussions are available from both the Project Manager task list and each employee's assigned-work task list. Open the discussion icon on a task to load the chronological thread and post a comment.
+
+- `GET /api/tasks/{taskId}/comments` returns the task's comments in chronological order.
+- `POST /api/tasks/{taskId}/comments` accepts a JSON body containing `message`. Comments must contain 1 to 4,000 characters after trimming.
+- Each comment records the authenticated author's ID, name, role, message, and creation timestamp. The author identity is taken from the signed-in session; the client cannot impersonate another user.
+- Access is limited to the task's assigned employee, task creator, or Project Manager-level users. The task must be linked to a project, and normal project-membership checks remain active for non-manager participants.
+- The task assignee and creator receive a notification when another participant posts a comment. The author is not notified about their own comment.
+- Posting a comment adds a generic `TASK_COMMENT_POSTED` project activity event. The actual comment text is not copied into the activity timeline.
+- Comments are append-only through the API; no edit or delete endpoint is exposed.
+
+For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_05__task_comments.sql
+```
+
+The updated `database/schema.sql` and backend schema include the table for fresh database setup. Existing task records are retained; discussions require a task linked to a project.
