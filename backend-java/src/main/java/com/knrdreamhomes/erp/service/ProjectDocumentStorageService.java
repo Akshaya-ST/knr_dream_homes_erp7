@@ -42,6 +42,7 @@ public class ProjectDocumentStorageService {
     if (!ALLOWED_EXTENSIONS.contains(extension)) {
       throw new IllegalArgumentException("Supported formats: PDF, PNG, JPG, DOCX and XLSX.");
     }
+    validateFileSignature(extension, file);
     Path projectDirectory = root.resolve(projectId).normalize();
     if (!projectDirectory.startsWith(root)) {
       throw new SecurityException("Invalid project storage path.");
@@ -56,6 +57,32 @@ public class ProjectDocumentStorageService {
       Files.copy(input, target);
     }
     return new StoredDocument(storageKey, safeName, mimeTypeForExtension(extension));
+  }
+
+  private void validateFileSignature(String extension, MultipartFile file) throws IOException {
+    byte[] header;
+    try (var input = file.getInputStream()) {
+      header = input.readNBytes(8);
+    }
+    boolean valid = switch (extension) {
+      case "pdf" -> startsWith(header, new byte[] {0x25, 0x50, 0x44, 0x46, 0x2D});
+      case "png" -> startsWith(header, new byte[] {
+          (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+      case "jpg", "jpeg" -> startsWith(header, new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF});
+      case "docx", "xlsx" -> startsWith(header, new byte[] {0x50, 0x4B, 0x03, 0x04});
+      default -> false;
+    };
+    if (!valid) {
+      throw new IllegalArgumentException("The uploaded file content does not match its extension.");
+    }
+  }
+
+  private boolean startsWith(byte[] actual, byte[] signature) {
+    if (actual.length < signature.length) return false;
+    for (int i = 0; i < signature.length; i++) {
+      if (actual[i] != signature[i]) return false;
+    }
+    return true;
   }
 
   public Resource load(String projectId, String storageKey) throws IOException {
