@@ -571,6 +571,39 @@ class AppState extends ChangeNotifier {
       return 'Unable to change user status. Check the backend connection.';
     }
   }
+  final List<Map<String, dynamic>> remoteProjects = [];
+  bool projectsLoading = false;
+  String? projectsError;
+
+  Future<void> refreshProjectsRemote() async {
+    projectsLoading = true;
+    projectsError = null;
+    notifyListeners();
+    try {
+      final rows = await api.listProjects();
+      remoteProjects..clear()..addAll(rows);
+    } on ApiException catch (e) {
+      projectsError = e.message;
+    } catch (_) {
+      projectsError = 'Unable to load projects. Check the backend connection.';
+    } finally {
+      projectsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> createProjectRemote({required String name, required String client}) async {
+    try {
+      await api.createProject({'name': name.trim(), 'client': client.trim(), 'status': 'PLANNING'});
+      await refreshProjectsRemote();
+      logAudit(AuditAction.projectAllocated, 'Created project $name');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to create project. Check the backend connection.';
+    }
+  }
   // ---- Project Allocation & Updates (Project Manager) ---------------------
   AppUser? findUserByIdOrCode(String idOrCode) {
     final q = idOrCode.trim().toLowerCase();
