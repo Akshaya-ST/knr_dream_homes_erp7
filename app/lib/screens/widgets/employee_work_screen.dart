@@ -73,32 +73,6 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
     }
   }
 
-  Future<void> _toggleTask(Map<String, dynamic> task, bool done) async {
-    final id = int.tryParse(task['id']?.toString() ?? '');
-    if (id == null) return;
-    setState(() => _updatingTaskIds.add(id));
-    try {
-      final updated = await appState.api.setTaskDone(id, done);
-      if (!mounted) return;
-      setState(() {
-        final index = _tasks.indexWhere((item) => item['id'].toString() == id.toString());
-        if (index >= 0) _tasks[index] = updated;
-      });
-    } on ApiException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to update task status.')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _updatingTaskIds.remove(id));
-    }
-  }
-
   Future<void> _submitTaskForReview(Map<String, dynamic> task) async {
     final id = int.tryParse(task['id']?.toString() ?? '');
     if (id == null) return;
