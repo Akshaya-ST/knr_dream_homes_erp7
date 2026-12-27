@@ -24,12 +24,18 @@ public class ProjectActivityService {
     ProjectActivity activity = new ProjectActivity();
     activity.setProjectId(projectId);
     activity.setActorId(actorId);
-    activity.setActorName(actor == null ? "System" : actor.getFullName());
-    activity.setActorRole(actor == null ? "system" : actor.getRole());
-    activity.setEventType(eventType);
-    activity.setTitle(title);
-    activity.setDetail(detail);
+    activity.setActorName(limit(actor == null ? "System" : actor.getFullName(), 120));
+    activity.setActorRole(limit(actor == null ? "system" : actor.getRole(), 40));
+    activity.setEventType(limit(eventType, 50));
+    activity.setTitle(limit(title, 160));
+    activity.setDetail(limit(detail, 1000));
     activities.save(activity);
+  }
+
+  private String limit(String value, int maxLength) {
+    if (value == null || value.isBlank()) return "";
+    String trimmed = value.trim();
+    return trimmed.length() <= maxLength ? trimmed : trimmed.substring(0, maxLength);
   }
 
   public java.util.List<ProjectActivity> listForProject(String projectId) {
