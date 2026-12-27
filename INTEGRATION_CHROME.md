@@ -116,6 +116,7 @@ The Flutter `ApiClient` now exposes authenticated request methods for the backen
 - Quality: cube tests, certificates, leak tests, incidents, snags, and handover.
 - Notifications: list and mark read.
 - Audit: list all permitted logs or the current user's logs.
+- HR: daily attendance list and marking, employee attendance history, leave request submission, HR leave review and decisions.
 
 These methods are API-client coverage, not proof that every existing Flutter screen is already wired to them. Some screens and AppState flows still use seeded/in-memory demo data. The current backend also does not expose a report controller or a hard-delete user endpoint; user deactivation is the safer existing alternative. Do not treat reports or full employee CRUD as complete until their backend and screen workflows are implemented.
 
