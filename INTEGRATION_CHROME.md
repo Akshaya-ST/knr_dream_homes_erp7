@@ -144,3 +144,15 @@ Security rules:
 - The JWT filter now reloads the user's current role and active status from PostgreSQL on each authenticated request. Role changes and deactivation therefore affect subsequent API requests without waiting for an old token's embedded role claim to expire.
 
 Permission management is currently role-template based: the screen displays the permission matrix for the selected role. Per-user permission overrides and custom permission checkboxes are not implemented because the current database model has no permission-override storage. Project assignment removal is also not included in this role-management update.
+
+## 10. Project assignment management
+
+Project Manager can assign active employees or clients to a project, view the project's current assignments, and remove an assignment.
+
+Authenticated endpoints:
+
+- `GET /api/projects/{id}/assignments` — list current assignments; requires `projects.view`.
+- `POST /api/projects/{id}/assignments` with `{"userId":"..." }` — assign a user; requires `projects.edit`.
+- `DELETE /api/projects/{id}/assignments/{userId}` — remove an assignment; requires `projects.edit`.
+
+The backend verifies that the project and user exist, rejects inactive users, prevents duplicate assignments, and blocks System Admin accounts from assignment. Adding or removing an assignment updates both `project_assignments` and the user's `assigned_project_ids` field in the same transaction. Actions are audited; new assignments generate a notification for the assigned user. No database migration is needed because the existing assignment table and user array support this workflow.
