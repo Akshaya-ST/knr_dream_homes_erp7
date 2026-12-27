@@ -164,8 +164,7 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
       final records=id==null?const <String,List<Map<String,dynamic>>>{}:appState.remoteQualityRecords[id]??const {};
       final handover=id==null?const <String,dynamic>{}:appState.remoteHandoverChecklists[id]??const {};
       final canUpdateHandover = appState.currentUser?.role == UserRole.projectManager ||
-          appState.currentUser?.role == UserRole.managingDirector ||
-          appState.currentUser?.role == UserRole.superAdmin;
+          appState.currentUser?.role == UserRole.managingDirector;
       List<Map<String,dynamic>> rows(String kind)=>records[kind]??const [];
       return Column(children:[
         Padding(padding:const EdgeInsets.all(14),child:Row(children:[
