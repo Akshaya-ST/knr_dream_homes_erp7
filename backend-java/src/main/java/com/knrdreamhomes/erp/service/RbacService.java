@@ -54,7 +54,7 @@ public class RbacService {
       )),
       Map.entry("hrAdmin", Map.of(
           "users", Set.of("view", "create", "edit"),
-          "hr", Set.of("view", "create", "edit"),
+          "hr", Set.of("view", "create", "edit", "approve"),
           "projects", Set.of("view"),
           "approvals", Set.of("view", "create"),
           "reports", Set.of("view", "export")
