@@ -260,3 +260,8 @@ psql -U postgres -d knr_erp_db -f database/migrations/V20261227_04__task_project
 ```
 
 The migration adds a nullable project reference so historical tasks are not assigned to an assumed project. New task creation through the updated API requires a project link.
+
+
+## 18. Task reassignment and deadline updates
+
+Project Manager-level users can update an existing linked task through `PATCH /api/tasks/{id}` with `assignedTo` and `dueDate` (ISO `YYYY-MM-DD`). The backend requires project edit permission, verifies the actor's project access, and verifies that the new assignee is already assigned to that project. Reassignment and deadline changes are recorded in the project activity timeline and audit log. The new assignee receives a notification; the previous assignee is notified when the task moves to another employee. The current Flutter Project Manager task list provides an edit action for the employee ID and due date. Legacy tasks without `projectId` must first be linked to a project; this update endpoint will not guess their project.
