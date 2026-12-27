@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/task_comments_dialog.dart';
 
 class ProjectManagerTasksScreen extends StatefulWidget {
   const ProjectManagerTasksScreen({super.key});
@@ -234,10 +235,23 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                         ' • Due: ${_dateLabel(task['dueDate'])}',
                       ),
                     ),
-                    secondary: IconButton(
-                      tooltip: 'Reassign task / change deadline',
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _editTask(task),
+                    secondary: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Task discussion',
+                          icon: const Icon(Icons.forum_outlined),
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => TaskCommentsDialog(task: task),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Reassign task / change deadline',
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () => _editTask(task),
+                        ),
+                      ],
                     ),
                     activeColor: KnrColors.green,
                   ),
