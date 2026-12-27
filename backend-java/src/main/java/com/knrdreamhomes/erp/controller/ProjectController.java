@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -89,6 +90,16 @@ public class ProjectController {
   @GetMapping("/{id}/assignments")
   public List<ProjectAssignment> listAssignments(@PathVariable String id) {
     return projectService.listAssignments(id);
+  }
+
+  @org.springframework.web.bind.annotation.DeleteMapping("/{id}/assignments/{userId}")
+  public ResponseEntity<Void> removeUserAssignment(
+      @PathVariable String id,
+      @PathVariable String userId,
+      Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "projects", "edit");
+    projectService.removeUserAssignment(id, userId, SecurityUtils.userId(auth));
+    return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/{id}/assignments")
