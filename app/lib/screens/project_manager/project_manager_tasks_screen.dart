@@ -283,8 +283,8 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Project: ${_projectLabel(task['projectId'])}\\n'
-                            '${description.isEmpty ? 'No description' : description}\\n'
+                            'Project: ${_projectLabel(task['projectId'])}\n'
+                            '${description.isEmpty ? 'No description' : description}\n'
                             'Assigned to: ${task['assignedTo'] ?? 'Unassigned'}'
                             ' • Due: ${_dateLabel(task['dueDate'])}',
                           ),
