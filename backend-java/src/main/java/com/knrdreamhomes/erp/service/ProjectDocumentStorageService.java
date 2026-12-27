@@ -77,7 +77,7 @@ public class ProjectDocumentStorageService {
       throw new IllegalArgumentException("Attachments must be 20 MB or smaller.");
     }
     String original = file.getOriginalFilename() == null ? "attachment" : file.getOriginalFilename();
-    String safeName = Paths.get(original.replace('\\\\', '/')).getFileName().toString();
+    String safeName = Paths.get(original.replace('\\', '/')).getFileName().toString();
     int dot = safeName.lastIndexOf('.');
     if (dot <= 0 || dot == safeName.length() - 1) {
       throw new IllegalArgumentException("The attachment must have a supported file extension.");
@@ -112,7 +112,7 @@ public class ProjectDocumentStorageService {
     validateProjectId(projectId);
     if (taskId == null || taskId <= 0
         || storageKey == null
-        || !storageKey.matches("[a-fA-F0-9-]{36}\\\\.(pdf|png|jpg|jpeg|docx|xlsx)")) {
+        || !storageKey.matches("[a-fA-F0-9-]{36}\\.(pdf|png|jpg|jpeg|docx|xlsx)")) {
       throw new IllegalArgumentException("This attachment is not stored in the secure attachment store.");
     }
     Path taskDirectory = root.resolve(projectId).resolve("tasks").resolve(taskId.toString()).normalize();
