@@ -310,7 +310,7 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                         IconButton(
                           tooltip: 'View progress history',
                           icon: const Icon(Icons.timeline_outlined),
-                          onPressed: () async {
+                          onPressed: (task['projectId']?.toString() ?? '').isEmpty ? null : () async {
                             await showDialog<bool>(
                               context: context,
                               builder: (_) => TaskProgressDialog(task: task, allowUpdate: false),
