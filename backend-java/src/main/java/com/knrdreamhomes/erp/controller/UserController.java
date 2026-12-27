@@ -54,7 +54,13 @@ public class UserController {
 
   @PostMapping
   public ResponseEntity<User> create(@RequestBody Map<String, Object> body, Authentication auth) {
-    rbac.requirePermission(SecurityUtils.role(auth), "users", "create");
+    String actorRole = SecurityUtils.role(auth);
+    rbac.requirePermission(actorRole, "users", "create");
+    String requestedRole = asString(body.get("role"));
+    if (requestedRole == null || requestedRole.isBlank()) {
+      requestedRole = "employee";
+    }
+    rbac.requireRoleAssignmentAllowed(actorRole, requestedRole.trim());
     User req = new User();
     req.setFullName(asString(body.get("fullName")));
     req.setUsername(asString(body.get("username")));
