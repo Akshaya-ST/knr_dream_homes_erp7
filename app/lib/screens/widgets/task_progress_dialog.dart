@@ -29,7 +29,7 @@ class _TaskProgressDialogState extends State<TaskProgressDialog> {
   @override
   void initState() {
     super.initState();
-    _progress = ((widget.task['progressPercent'] as num?)?.toDouble() ?? 0).clamp(0, 99);
+    _progress = ((widget.task['progressPercent'] as num?)?.toDouble() ?? 0).clamp(0, 99).toDouble();
     _load();
   }
 
