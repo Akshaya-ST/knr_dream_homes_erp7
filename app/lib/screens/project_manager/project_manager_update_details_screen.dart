@@ -297,7 +297,7 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
     remarksCtrl.dispose();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(result ?? (progress == null ? 'No changes saved.' : 'Stage progress saved.'))),
+      SnackBar(content: Text(result ?? (didSave ? 'Stage progress saved.' : 'No changes saved.'))),
     );
   }
 
