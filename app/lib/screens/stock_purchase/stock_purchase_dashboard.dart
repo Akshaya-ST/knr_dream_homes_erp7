@@ -4,6 +4,7 @@ import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
 import 'stock_purchase_active_employees_screen.dart';
+import 'stock_purchase_materials_screen.dart';
 import 'stock_purchase_notifications_screen.dart';
 import 'stock_purchase_profile_screen.dart';
 import 'stock_purchase_project_updates_screen.dart';
@@ -78,6 +79,20 @@ class StockPurchaseDashboard extends StatelessWidget {
                           MaterialPageRoute(
                             builder: (_) =>
                                 const StockPurchaseProjectUpdatesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.inventory_2_outlined,
+                        label: 'Materials & Inventory',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const StockPurchaseMaterialsScreen(),
                           ),
                         ),
                       ),
