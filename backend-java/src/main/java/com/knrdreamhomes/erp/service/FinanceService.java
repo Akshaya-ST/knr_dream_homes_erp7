@@ -87,7 +87,11 @@ public class FinanceService {
   public ProjectFinancialClosure getClosure(String projectId) {
     String requiredProjectId = Objects.requireNonNull(projectId, "Project id is required");
     return closures.findById(requiredProjectId)
-        .orElseThrow(() -> new NoSuchElementException("Financial closure not found for project: " + requiredProjectId));
+        .orElseGet(() -> {
+          ProjectFinancialClosure empty = new ProjectFinancialClosure();
+          empty.setProjectId(requiredProjectId);
+          return empty;
+        });
   }
 
   @Transactional
