@@ -2,6 +2,7 @@ package com.knrdreamhomes.erp.controller;
 
 import java.util.List;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -170,6 +171,52 @@ public class TaskController {
     return saved;
   }
 
+  @PostMapping("/{id}/submit-review")
+  @Transactional
+  public TaskItem submitForReview(@PathVariable Integer id, Authentication auth) {
+    TaskItem task = tasks.findById(Objects.requireNonNull(id, "Task id is required"))
+        .orElseThrow(() -> new NoSuchElementException("Task not found: " + id));
+    String actorId = SecurityUtils.userId(auth);
+    String actorRole = SecurityUtils.role(auth);
+    if (!actorId.equals(task.getAssignedTo())) throw new SecurityException("Only the assigned employee can submit this task for review");
+    if (task.getProjectId() == null || task.getProjectId().isBlank()) throw new IllegalArgumentException("Link this legacy task to a project before submitting it");
+    projectService.requireProjectAccess(task.getProjectId(), actorId, actorRole);
+    if ("PENDING_REVIEW".equals(task.getApprovalStatus())) throw new IllegalArgumentException("This task is already awaiting review");
+    task.setDone(false);
+    task.setApprovalStatus("PENDING_REVIEW");
+    task.setSubmittedAt(LocalDateTime.now());
+    task.setReviewedAt(null); task.setReviewedBy(null); task.setReviewRemarks(null);
+    TaskItem saved = tasks.save(task);
+    projectActivity.record(task.getProjectId(), actorId, "TASK_SUBMITTED_FOR_REVIEW", "Task submitted for review: " + task.getTitle(), "The assigned employee submitted the task for manager review.");
+    audit.log(actorId, actorId, "taskSubmittedForReview", "Submitted task " + id + " for review");
+    if (task.getCreatedBy() != null && !task.getCreatedBy().equals(actorId)) notificationService.notifyUser(task.getCreatedBy(), "Task submitted for review", "The task " + task.getTitle() + " is awaiting your review.", "task", "high");
+    notificationService.notifyRole("projectManager", "Task awaiting review", "A task was submitted for review: " + task.getTitle(), "task", "high");
+    return saved;
+  }
+
+  @PatchMapping("/{id}/review")
+  @Transactional
+  public TaskItem reviewTask(@PathVariable Integer id, @RequestBody Map<String, String> body, Authentication auth) {
+    TaskItem task = tasks.findById(Objects.requireNonNull(id, "Task id is required")).orElseThrow(() -> new NoSuchElementException("Task not found: " + id));
+    String actorId = SecurityUtils.userId(auth); String actorRole = SecurityUtils.role(auth);
+    if (!rbac.isAtLeast(actorRole, "projectManager")) throw new SecurityException("Only project managers can review submitted tasks");
+    if (task.getProjectId() == null || task.getProjectId().isBlank()) throw new IllegalArgumentException("This task is not linked to a project");
+    projectService.requireProjectAccess(task.getProjectId(), actorId, actorRole);
+    if (!"PENDING_REVIEW".equals(task.getApprovalStatus())) throw new IllegalArgumentException("Only tasks awaiting review can be reviewed");
+    String decision = body.getOrDefault("decision", "").trim().toUpperCase();
+    if (!"APPROVED".equals(decision) && !"REJECTED".equals(decision)) throw new IllegalArgumentException("Decision must be APPROVED or REJECTED");
+    String remarks = body.getOrDefault("remarks", "").trim();
+    if (remarks.length() > 2000) throw new IllegalArgumentException("Review remarks must be 2000 characters or fewer");
+    if ("REJECTED".equals(decision) && remarks.isBlank()) throw new IllegalArgumentException("Remarks are required when rejecting a task");
+    task.setApprovalStatus(decision); task.setDone("APPROVED".equals(decision));
+    task.setReviewedBy(actorId); task.setReviewedAt(LocalDateTime.now()); task.setReviewRemarks(remarks.isBlank() ? null : remarks);
+    TaskItem saved = tasks.save(task);
+    projectActivity.record(task.getProjectId(), actorId, "APPROVED".equals(decision) ? "TASK_APPROVED" : "TASK_REJECTED", "Task " + decision.toLowerCase() + ": " + task.getTitle(), "Project manager " + decision.toLowerCase() + " the submitted task.");
+    audit.log(actorId, actorId, "taskReview", "Task " + id + " " + decision + (remarks.isBlank() ? "" : " with remarks"));
+    if (task.getAssignedTo() != null && !task.getAssignedTo().equals(actorId)) notificationService.notifyUser(task.getAssignedTo(), "Task " + decision.toLowerCase(), "Your task " + task.getTitle() + " was " + decision.toLowerCase() + (remarks.isBlank() ? "." : ". Remarks: " + remarks), "task", "high");
+    return saved;
+  }
+
   @PatchMapping("/{id}/done")
   @Transactional
   public TaskItem setDone(
@@ -184,11 +231,14 @@ public class TaskController {
       throw new SecurityException("Not authorized to update this task");
     }
     Boolean done = body.get("done");
-    if (done == null) {
-      throw new IllegalArgumentException("done flag is required");
+    if (done == null) throw new IllegalArgumentException("done flag is required");
+    if (done && !rbac.isAtLeast(SecurityUtils.role(auth), "projectManager")) {
+      throw new SecurityException("Employees must submit completed work for manager review");
     }
     boolean changed = task.isDone() != done;
     task.setDone(done);
+    if (done) task.setApprovalStatus("APPROVED");
+    else if ("APPROVED".equals(task.getApprovalStatus())) task.setApprovalStatus("NOT_SUBMITTED");
     TaskItem saved = tasks.save(task);
     if (changed && task.getProjectId() != null && !task.getProjectId().isBlank()) {
       projectActivity.record(task.getProjectId(), actorId,
