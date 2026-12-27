@@ -243,3 +243,20 @@ psql -U postgres -d knr_erp_db -f database/migrations/V20261227_03__project_acti
 ```
 
 For a fresh database, the updated `database/schema.sql` includes the activity table and index. Activity tracking begins after the migration and code are deployed; historical project events are not reconstructed from existing records. The endpoint returns at most 200 recent entries per project.
+
+
+## 17. Task-to-project linking and project activity
+
+Task creation requires a canonical project ID selected from the backend-loaded project list. The task description remains in the existing `project` text field for backward compatibility, while the new `project_id` column stores the real project relationship.
+
+- `POST /api/tasks` requires project edit permission, a valid project ID, an assigned user, and an existing assignment connecting that user to the selected project.
+- `GET /api/tasks` continues to return all tasks to Project Manager-level roles and only assigned tasks to other users.
+- Task completion/reopening still checks assignee ownership or Project Manager-level access.
+- Creating, completing, and reopening a linked task records a project activity event. Existing tasks without a project ID remain visible as legacy tasks but do not appear in a project's activity timeline.
+- For an existing database, apply the migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_04__task_project_link.sql
+```
+
+The migration adds a nullable project reference so historical tasks are not assigned to an assumed project. New task creation through the updated API requires a project link.
