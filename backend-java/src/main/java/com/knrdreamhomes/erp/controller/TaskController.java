@@ -245,6 +245,9 @@ public class TaskController {
     if (done) {
       throw new SecurityException("Tasks must be submitted and approved through the task review workflow");
     }
+    if (task.isDone() && !rbac.isAtLeast(SecurityUtils.role(auth), "projectManager")) {
+      throw new SecurityException("Only Project Managers can reopen an approved task");
+    }
     boolean changed = task.isDone() != done;
     task.setDone(done);
     if (done) task.setApprovalStatus("APPROVED");
