@@ -304,8 +304,9 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                         ],
                       ),
                     ),
-                    secondary: Row(
-                      mainAxisSize: MainAxisSize.min,
+                    secondary: Wrap(
+                      spacing: 0,
+                      runSpacing: 0,
                       children: [
                         IconButton(
                           tooltip: 'View progress history',
