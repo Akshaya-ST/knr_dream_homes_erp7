@@ -32,7 +32,12 @@ class _HrAdminAttendanceLeaveScreenState
     tabs = TabController(length: 2, vsync: this);
     _loadAttendance();
     _loadLeaves();
-    appState.refreshUsersRemote();
+    _loadEmployees();
+  }
+
+  Future<void> _loadEmployees() async {
+    await appState.refreshUsersRemote();
+    if (mounted) setState(() {});
   }
 
   @override
@@ -214,10 +219,12 @@ class _HrAdminAttendanceLeaveScreenState
   }
 
   Widget _attendanceTab() {
-    final employees = appState.users
-        .where((u) => u.role != UserRole.client && u.active)
-        .toList()
-      ..sort((a, b) => a.fullName.compareTo(b.fullName));
+    final employees = appState.usersError == null
+        ? (appState.users
+            .where((u) => u.role != UserRole.client && u.active)
+            .toList()
+          ..sort((a, b) => a.fullName.compareTo(b.fullName)))
+        : <AppUser>[];
     return RefreshIndicator(
       onRefresh: _loadAttendance,
       child: ListView(
@@ -231,6 +238,14 @@ class _HrAdminAttendanceLeaveScreenState
           ),
           if (attendanceLoading || appState.usersLoading)
             const LinearProgressIndicator(),
+          if (appState.usersError != null)
+            ListTile(
+              title: Text(appState.usersError!),
+              trailing: TextButton(
+                onPressed: _loadEmployees,
+                child: const Text('Retry employees'),
+              ),
+            ),
           if (attendanceError != null)
             ListTile(
               title: Text(attendanceError!),
