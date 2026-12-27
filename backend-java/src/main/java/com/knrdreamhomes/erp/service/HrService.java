@@ -46,6 +46,11 @@ public class HrService {
     return attendance.findByUserIdAndAttendanceDateBetweenOrderByAttendanceDateDesc(userId, from, to);
   }
 
+  public List<AttendanceRecord> attendanceReport(LocalDate from, LocalDate to) {
+    validateRange(from, to);
+    return attendance.findByAttendanceDateBetweenOrderByAttendanceDateAscUserIdAsc(from, to);
+  }
+
   @Transactional
   public AttendanceRecord markAttendance(AttendanceRecord request, String markedBy) {
     if (request.getUserId() == null || request.getUserId().isBlank())
