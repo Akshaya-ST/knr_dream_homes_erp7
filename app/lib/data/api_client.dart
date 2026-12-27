@@ -233,6 +233,8 @@ class ApiClient {
       _request('POST', '/tasks', body: data, authenticated: true);
   Future<Map<String, dynamic>> setTaskDone(int id, bool done) =>
       _request('PATCH', '/tasks/$id/done', body: {'done': done}, authenticated: true);
+  Future<Map<String, dynamic>> updateTask(int id, Map<String, dynamic> changes) =>
+      _request('PATCH', '/tasks/$id', body: changes, authenticated: true);
 
   // ---- Finance ------------------------------------------------------------
   Future<List<Map<String, dynamic>>> listFinanceTransactions({String? projectId}) async =>
