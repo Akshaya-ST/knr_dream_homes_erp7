@@ -111,6 +111,13 @@ class ApiClient {
 
   Future<Map<String, dynamic>> updateUser(String id, Map<String, dynamic> changes) =>
       _request('PUT', '${ApiConfig.usersEndpoint}/$id', authenticated: true, body: changes);
+  Future<Map<String, dynamic>> updateUserRole(String id, String role) =>
+      _request('PATCH', '${ApiConfig.usersEndpoint}/$id/role',
+          authenticated: true, body: {'role': role});
+  Future<Map<String, dynamic>> getUserPermissions(String id) =>
+      _request('GET', '${ApiConfig.usersEndpoint}/$id/permissions',
+          authenticated: true);
+
   Future<Map<String, dynamic>> setUserActive(String id, bool active) =>
       _request('PATCH', '${ApiConfig.usersEndpoint}/$id/active',
           authenticated: true, body: {'active': active});
