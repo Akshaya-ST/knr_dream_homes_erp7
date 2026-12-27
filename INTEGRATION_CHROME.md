@@ -171,3 +171,15 @@ The trainee and site-engineer assigned-work screens now use live backend data.
 The employee project scope is based on rows in `project_assignments`, not only the cached `assigned_project_ids` user field. The project membership check is enforced by Spring Boot and is not dependent on Flutter filtering.
 
 The shared live assigned-work screen is connected to the Employee, Trainee, and Site Engineer dashboards. Other role-specific assigned-work placeholder screens still need to be connected. Task ownership is enforced for completion updates; Project Manager-level users retain the existing broader task-management access.
+
+## 12. Employee profile and password management
+
+The shared Edit Profile screen now saves supported profile fields to PostgreSQL through Spring Boot instead of updating only local Flutter state.
+
+- `PUT /api/users/{id}` — authenticated users can update their own full name, mobile number, date of birth, home address, emergency contact number/address, and social links. The existing user-management permission remains required when an administrator edits another user's record.
+- The response is mapped back into the signed-in Flutter user model so the updated values are reflected immediately.
+- Email is displayed as read-only because changing an account email safely requires a separate verified-email workflow. Department, designation, role, and username are not editable in the self-service profile.
+- `PATCH /api/users/{id}/password` — users may change only their own password by providing the current password and a new password. The backend verifies the current password with the configured password encoder, requires 8-128 characters containing at least one letter and one number, rejects reuse of the current password, stores only the encoded password hash, and writes an audit event. The endpoint never returns or logs password values.
+- No database migration is required; the profile fields already exist on the users table.
+
+Profile-photo upload is not enabled in this integration. Although the user model has a profile image URL field, this repository does not currently have a secure upload/storage service or configured object storage. The UI therefore does not pretend that a local photo selection has been saved. Email change and profile-photo storage remain separate integrations.
