@@ -84,6 +84,19 @@ public class UserController {
     return userService.updateProfile(id, patch, actorId);
   }
 
+  @PatchMapping("/{id}/password")
+  public ResponseEntity<Void> changeOwnPassword(
+      @PathVariable String id,
+      @RequestBody Map<String, String> body,
+      Authentication auth) {
+    String actorId = SecurityUtils.userId(auth);
+    if (!actorId.equals(id)) {
+      throw new SecurityException("You can only change your own password");
+    }
+    userService.changeOwnPassword(id, body.get("currentPassword"), body.get("newPassword"));
+    return ResponseEntity.noContent().build();
+  }
+
   @PatchMapping("/{id}/role")
   public User updateRole(
       @PathVariable String id,
