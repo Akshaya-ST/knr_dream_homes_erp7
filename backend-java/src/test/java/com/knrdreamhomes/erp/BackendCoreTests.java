@@ -69,7 +69,7 @@ class BackendCoreTests {
     assertThrows(SecurityException.class,
         () -> rbac.requireRoleAssignmentAllowed("managingDirector", "superAdmin"));
     assertThrows(SecurityException.class,
-        () -> rbac.requireRoleAssignmentAllowed("projectManager", "financeOfficer"));
+        () -> rbac.requireRoleAssignmentAllowed("projectManager", "managingDirector"));
   }
 
   @Test
