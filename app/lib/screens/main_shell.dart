@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import '../models/models.dart';
 import 'client/client_dashboard.dart';
+import 'employee/employee_dashboard.dart';
 import 'finance_officer/finance_officer_dashboard.dart';
 import 'hr_admin/hr_admin_dashboard.dart';
 import 'md/md_dashboard.dart';
@@ -30,7 +31,7 @@ class MainShell extends StatelessWidget {
       UserRole.storePurchaseOfficer => const StockPurchaseDashboard(),
       UserRole.projectManager => const ProjectManagerDashboard(),
       UserRole.trainee => const TraineeDashboard(),
-      UserRole.employee => const TraineeDashboard(),
+      UserRole.employee => const EmployeeDashboard(),
       
     };
   }
