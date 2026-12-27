@@ -681,6 +681,37 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  Future<String?> allocateProjectToUserRemote({
+    required String userIdOrCode,
+    required String projectId,
+  }) async {
+    final user = findUserByIdOrCode(userIdOrCode);
+    if (user == null) {
+      return 'Employee or client was not found. Refresh users and check the ID.';
+    }
+    final pid = projectId.trim();
+    if (pid.isEmpty) return 'Please enter a project ID.';
+    final projectExists = remoteProjects.any(
+      (project) => project['id']?.toString().toLowerCase() == pid.toLowerCase(),
+    );
+    if (!projectExists) {
+      return 'Project was not found. Refresh projects and check the project ID.';
+    }
+    try {
+      await api.assignProjectUser(pid, user.id);
+      await refreshUsersRemote();
+      logAudit(
+        AuditAction.projectAllocated,
+        'Allocated project $pid to ${user.fullName} (${user.employeeCode})',
+      );
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to allocate project. Check the backend connection.';
+    }
+  }
+
   bool allocateProjectToUser({
     required String userIdOrCode,
     required String projectId,
