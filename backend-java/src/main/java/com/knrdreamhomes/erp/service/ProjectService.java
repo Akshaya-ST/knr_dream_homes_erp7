@@ -52,6 +52,30 @@ public class ProjectService {
     return projects.findAllByOrderByCreatedAtDesc();
   }
 
+  public List<Project> listForUser(String userId) {
+    List<String> projectIds = assignments.findByUserId(userId).stream()
+        .map(ProjectAssignment::getProjectId)
+        .distinct()
+        .toList();
+    return projects.findAllById(projectIds).stream()
+        .sorted((a, b) -> {
+          if (a.getCreatedAt() == null) return 1;
+          if (b.getCreatedAt() == null) return -1;
+          return b.getCreatedAt().compareTo(a.getCreatedAt());
+        })
+        .toList();
+  }
+
+  public void requireProjectAccess(String projectId, String userId, String role) {
+    if (role == null || userId == null) {
+      throw new SecurityException("Authentication is required");
+    }
+    if (new RbacService().isAtLeast(role, "projectManager")) return;
+    if (!assignments.existsByProjectIdAndUserId(projectId, userId)) {
+      throw new SecurityException("You are not assigned to this project");
+    }
+  }
+
   public Project getById(String id) {
     String requiredId = Objects.requireNonNull(id, "Project id is required");
     return projects.findById(requiredId)
