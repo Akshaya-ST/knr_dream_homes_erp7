@@ -145,6 +145,7 @@ public class UserService {
     }
     existing.setPasswordHash(encoder.encode(newPassword));
     users.save(existing);
+    audit.log(id, id, "passwordChanged", "Changed account password");
   }
 
   @Transactional
