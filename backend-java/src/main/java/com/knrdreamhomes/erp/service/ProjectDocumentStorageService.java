@@ -65,6 +65,76 @@ public class ProjectDocumentStorageService {
     return new StoredDocument(storageKey, safeName, mimeTypeForExtension(extension));
   }
 
+  public StoredDocument storeTask(String projectId, Integer taskId, MultipartFile file) throws IOException {
+    validateProjectId(projectId);
+    if (taskId == null || taskId <= 0) {
+      throw new IllegalArgumentException("Invalid task identifier for attachment storage.");
+    }
+    if (file == null || file.isEmpty()) {
+      throw new IllegalArgumentException("Choose a non-empty attachment.");
+    }
+    if (file.getSize() > 20L * 1024L * 1024L) {
+      throw new IllegalArgumentException("Attachments must be 20 MB or smaller.");
+    }
+    String original = file.getOriginalFilename() == null ? "attachment" : file.getOriginalFilename();
+    String safeName = Paths.get(original.replace('\\\\', '/')).getFileName().toString();
+    int dot = safeName.lastIndexOf('.');
+    if (dot <= 0 || dot == safeName.length() - 1) {
+      throw new IllegalArgumentException("The attachment must have a supported file extension.");
+    }
+    String extension = safeName.substring(dot + 1).toLowerCase(Locale.ROOT);
+    if (!ALLOWED_EXTENSIONS.contains(extension)) {
+      throw new IllegalArgumentException("Supported formats: PDF, PNG, JPG, DOCX and XLSX.");
+    }
+    validateFileSignature(extension, file);
+    Path taskDirectory = root.resolve(projectId).resolve("tasks").resolve(taskId.toString()).normalize();
+    if (!taskDirectory.startsWith(root)) {
+      throw new SecurityException("Invalid task attachment storage path.");
+    }
+    Files.createDirectories(taskDirectory);
+    Path realRoot = root.toRealPath();
+    Path realTaskDirectory = taskDirectory.toRealPath();
+    if (!realTaskDirectory.startsWith(realRoot)) {
+      throw new SecurityException("Task attachment directory resolves outside the upload root.");
+    }
+    String storageKey = UUID.randomUUID() + "." + extension;
+    Path target = realTaskDirectory.resolve(storageKey).normalize();
+    if (!target.startsWith(realTaskDirectory)) {
+      throw new SecurityException("Invalid attachment storage path.");
+    }
+    try (var input = file.getInputStream()) {
+      Files.copy(input, target);
+    }
+    return new StoredDocument(storageKey, safeName, mimeTypeForExtension(extension));
+  }
+
+  public Resource loadTask(String projectId, Integer taskId, String storageKey) throws IOException {
+    validateProjectId(projectId);
+    if (taskId == null || taskId <= 0
+        || storageKey == null
+        || !storageKey.matches("[a-fA-F0-9-]{36}\\\\.(pdf|png|jpg|jpeg|docx|xlsx)")) {
+      throw new IllegalArgumentException("This attachment is not stored in the secure attachment store.");
+    }
+    Path taskDirectory = root.resolve(projectId).resolve("tasks").resolve(taskId.toString()).normalize();
+    if (!taskDirectory.startsWith(root) || !Files.isDirectory(taskDirectory)) {
+      throw new java.nio.file.NoSuchFileException("Task attachment directory not found.");
+    }
+    Path realRoot = root.toRealPath();
+    Path realTaskDirectory = taskDirectory.toRealPath();
+    if (!realTaskDirectory.startsWith(realRoot)) {
+      throw new SecurityException("Task attachment directory resolves outside the upload root.");
+    }
+    Path target = realTaskDirectory.resolve(storageKey).normalize();
+    if (!target.startsWith(realTaskDirectory) || !Files.isRegularFile(target) || !Files.isReadable(target)) {
+      throw new java.nio.file.NoSuchFileException("Task attachment file not found.");
+    }
+    Path realTarget = target.toRealPath();
+    if (!realTarget.startsWith(realTaskDirectory)) {
+      throw new SecurityException("Task attachment resolves outside its task directory.");
+    }
+    return new FileSystemResource(realTarget);
+  }
+
   private void validateProjectId(String projectId) {
     if (projectId == null || !projectId.matches("[A-Za-z0-9_-]{1,20}")) {
       throw new IllegalArgumentException("Invalid project identifier for document storage.");
