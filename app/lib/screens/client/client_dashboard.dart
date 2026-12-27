@@ -5,6 +5,7 @@ import 'client_active_employees_screen.dart';
 import 'client_notifications_screen.dart';
 import 'client_profile_screen.dart';
 import 'client_project_updates_screen.dart';
+import 'client_projects_screen.dart';
 
 class ClientDashboard extends StatelessWidget {
   const ClientDashboard({super.key});
@@ -40,6 +41,20 @@ class ClientDashboard extends StatelessWidget {
               spacing: 12,
               runSpacing: 12,
               children: [
+                SizedBox(
+                  width: (MediaQuery.of(context).size.width - 44) / 2,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.home_work_outlined,
+                    label: 'My Projects',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ClientProjectsScreen(),
+                      ),
+                    ),
+                  ),
+                ),
                 SizedBox(
                   width: (MediaQuery.of(context).size.width - 44) / 2,
                   height: 140,
