@@ -35,6 +35,15 @@ public class HrController {
     return hr.listAttendance(date == null ? LocalDate.now() : date);
   }
 
+  @GetMapping("/attendance/report")
+  public List<AttendanceRecord> attendanceReport(
+      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+      Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "hr", "view");
+    return hr.attendanceReport(from, to);
+  }
+
   @GetMapping("/attendance/me")
   public List<AttendanceRecord> myAttendance(
       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
