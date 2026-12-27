@@ -33,12 +33,21 @@ class _ProjectManagerAssignWorkScreenState
   ];
 
   String _selectedTask = 'Custom';
+  String? _selectedProjectId;
 
   @override
   void initState() {
     super.initState();
     appState.refreshUsersRemote().then((_) {
       if (mounted) setState(() {});
+    });
+    appState.refreshProjectsRemote().then((_) {
+      if (!mounted) return;
+      setState(() {
+        if (_selectedProjectId == null && appState.remoteProjects.isNotEmpty) {
+          _selectedProjectId = appState.remoteProjects.first['id']?.toString();
+        }
+      });
     });
   }
 
@@ -74,12 +83,19 @@ class _ProjectManagerAssignWorkScreenState
   void _openConfirmDialog() {
     final user = _matchedUser;
     final desc = _descCtrl.text.trim();
+    final projectId = _selectedProjectId;
 
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please enter a valid Employee / Client ID first.'),
         ),
+      );
+      return;
+    }
+    if (projectId == null || projectId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a project first.')),
       );
       return;
     }
@@ -127,6 +143,7 @@ class _ProjectManagerAssignWorkScreenState
                     '${user.fullName} (${user.employeeCode})'),
                 _detailRow('Role', user.role.label),
                 _detailRow('Email', user.email),
+                _detailRow('Project', _projectName(projectId)),
                 _detailRow('Task Type', _selectedTask),
                 _detailRow('Description', desc),
                 const SizedBox(height: 18),
@@ -150,6 +167,7 @@ class _ProjectManagerAssignWorkScreenState
                                 ? 'Custom Task'
                                 : _selectedTask,
                             description: desc,
+                            projectId: projectId,
                             assignedTo: user.id,
                           );
                           if (!mounted) return;
@@ -183,6 +201,15 @@ class _ProjectManagerAssignWorkScreenState
         ),
       ),
     );
+  }
+
+  String _projectName(String id) {
+    for (final project in appState.remoteProjects) {
+      if (project['id']?.toString() == id) {
+        return project['name']?.toString() ?? id;
+      }
+    }
+    return id;
   }
 
   Widget _detailRow(String label, String value) {
@@ -312,6 +339,33 @@ class _ProjectManagerAssignWorkScreenState
                 ],
               ),
             ),
+            const SizedBox(height: 18),
+            const Text(
+              'SELECT PROJECT',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+                  color: KnrColors.primary, letterSpacing: 0.8),
+            ),
+            const SizedBox(height: 8),
+            if (appState.projectsLoading && appState.remoteProjects.isEmpty)
+              const LinearProgressIndicator()
+            else if (appState.remoteProjects.isEmpty)
+              Text(appState.projectsError ?? 'No projects are available. Retry loading projects.',
+                  style: const TextStyle(color: KnrColors.red))
+            else
+              DropdownButtonFormField<String>(
+                value: appState.remoteProjects.any((project) =>
+                    project['id']?.toString() == _selectedProjectId)
+                    ? _selectedProjectId : null,
+                decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.apartment_outlined), labelText: 'Project'),
+                items: appState.remoteProjects.map((project) {
+                  final id = project['id']?.toString() ?? '';
+                  final name = project['name']?.toString() ?? id;
+                  return DropdownMenuItem<String>(
+                    value: id, child: Text('$name ($id)', overflow: TextOverflow.ellipsis));
+                }).toList(),
+                onChanged: (value) => setState(() => _selectedProjectId = value),
+              ),
             const SizedBox(height: 18),
             const Text(
               'SELECT TASK',
