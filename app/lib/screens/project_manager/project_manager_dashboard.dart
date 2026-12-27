@@ -11,6 +11,7 @@ import 'project_manager_project_updates_screen.dart';
 import 'project_manager_projects_screen.dart';
 import 'project_manager_tasks_screen.dart';
 import 'project_manager_update_details_screen.dart';
+import '../site_engineer/site_engineer_quality_screen.dart';
 
 class ProjectManagerDashboard extends StatelessWidget {
   const ProjectManagerDashboard({super.key});
@@ -93,6 +94,20 @@ class ProjectManagerDashboard extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (_) =>
                             const ProjectManagerProjectUpdatesScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: btnWidth,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.fact_check_outlined,
+                    label: 'Quality & Handover',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SiteEngineerQualityScreen(),
                       ),
                     ),
                   ),
