@@ -267,7 +267,7 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                   ),
                   child: CheckboxListTile(
                     value: done,
-                    onChanged: (value) => _toggleTask(task, value ?? false),
+                    onChanged: done ? (value) => _toggleTask(task, value ?? false) : null,
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(
                       title,
