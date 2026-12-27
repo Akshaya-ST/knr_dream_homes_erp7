@@ -238,8 +238,8 @@ public class TaskController {
     }
     Boolean done = body.get("done");
     if (done == null) throw new IllegalArgumentException("done flag is required");
-    if (done && !rbac.isAtLeast(SecurityUtils.role(auth), "projectManager")) {
-      throw new SecurityException("Employees must submit completed work for manager review");
+    if (done) {
+      throw new SecurityException("Tasks must be submitted and approved through the task review workflow");
     }
     boolean changed = task.isDone() != done;
     task.setDone(done);
