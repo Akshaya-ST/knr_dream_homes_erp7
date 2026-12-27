@@ -136,7 +136,7 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
           final payload=<String,dynamic>{'projectId':projectId,...values,'customerFeedback':feedback.text.trim(),'mdRemarks':remarks.text.trim()};
           final result=await appState.saveHandoverRemote(projectId!,payload);
           if(!mounted)return;
-          if(result!=null)setDialog(()=>{saving=false,error=result});
+          if(result!=null)setDialog(() { saving = false; error = result; });
           else{Navigator.pop(ctx);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Handover checklist saved.')));}
         },child:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Text('Save checklist')),
       ],
