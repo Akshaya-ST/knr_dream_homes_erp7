@@ -20,6 +20,8 @@ class _ProjectManagerAllocateProjectScreenState
   bool _isError = false;
   bool _saving = false;
   bool _loading = false;
+  bool _assignmentsLoading = false;
+  List<Map<String, dynamic>> _assignments = [];
 
   @override
   void initState() {
@@ -42,6 +44,56 @@ class _ProjectManagerAllocateProjectScreenState
     _userIdCtrl.dispose();
     _projectIdCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadAssignments() async {
+    final projectId = _projectIdCtrl.text.trim();
+    if (projectId.isEmpty) {
+      setState(() { _isError = true; _message = 'Enter a project ID to view its assignments.'; });
+      return;
+    }
+    setState(() => _assignmentsLoading = true);
+    final rows = await appState.loadProjectAssignmentsRemote(projectId);
+    if (!mounted) return;
+    setState(() {
+      _assignments = rows;
+      _assignmentsLoading = false;
+    });
+  }
+
+  Future<void> _removeAssignment(String userId) async {
+    final projectId = _projectIdCtrl.text.trim();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove project access?'),
+        content: const Text('This employee or client will no longer be assigned to this project.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _saving = true);
+    final error = await appState.removeProjectAssignmentRemote(
+      projectId: projectId,
+      userId: userId,
+    );
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _isError = error != null;
+      _message = error ?? 'Project assignment removed.';
+    });
+    if (error == null) await _loadAssignments();
+  }
+
+  String _assignmentName(String userId) {
+    for (final user in appState.users) {
+      if (user.id == userId) return user.fullName;
+    }
+    return userId;
   }
 
   Future<void> _assign() async {
@@ -134,6 +186,38 @@ class _ProjectManagerAllocateProjectScreenState
             icon: const Icon(Icons.refresh),
             label: const Text('REFRESH USERS AND PROJECTS'),
           ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: (_saving || _loading || _assignmentsLoading) ? null : _loadAssignments,
+            icon: const Icon(Icons.people_alt_outlined),
+            label: const Text('VIEW PROJECT ASSIGNMENTS'),
+          ),
+          if (_assignmentsLoading) const LinearProgressIndicator(),
+          if (!_assignmentsLoading && _assignments.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            const Text('CURRENT PROJECT ASSIGNMENTS',
+                style: TextStyle(fontWeight: FontWeight.w800, color: KnrColors.primaryDark)),
+            ..._assignments.map((assignment) {
+              final userId = assignment['userId']?.toString() ?? '';
+              return Card(
+                child: ListTile(
+                  leading: const Icon(Icons.person_outline),
+                  title: Text(_assignmentName(userId)),
+                  subtitle: Text('User ID: $userId'),
+                  trailing: IconButton(
+                    tooltip: 'Remove assignment',
+                    onPressed: _saving ? null : () => _removeAssignment(userId),
+                    icon: const Icon(Icons.person_remove_alt_1, color: KnrColors.red),
+                  ),
+                ),
+              );
+            }),
+          ],
+          if (!_assignmentsLoading && _assignments.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text('No assignments loaded. Enter a valid project ID and select View Project Assignments.'),
+            ),
           if (_message != null) ...[
             const SizedBox(height: 16),
             Container(
