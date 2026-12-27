@@ -160,7 +160,7 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                 ],
                               ),
                               const SizedBox(height: 6),
-                              LinearProgressIndicator(value: (progress / 100).clamp(0.0, 1.0)),
+                              LinearProgressIndicator(value: (progress / 100).clamp(0.0, 1.0).toDouble()),
                               if (project['targetDate'] != null)
                                 Align(
                                   alignment: Alignment.centerLeft,
