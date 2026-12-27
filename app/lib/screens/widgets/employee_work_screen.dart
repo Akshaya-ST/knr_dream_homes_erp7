@@ -99,6 +99,31 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
     }
   }
 
+  Future<void> _submitTaskForReview(Map<String, dynamic> task) async {
+    final id = int.tryParse(task['id']?.toString() ?? '');
+    if (id == null) return;
+    setState(() => _updatingTaskIds.add(id));
+    try {
+      final updated = await appState.api.submitTaskForReview(id);
+      if (!mounted) return;
+      setState(() {
+        final index = _tasks.indexWhere((item) => item['id'].toString() == id.toString());
+        if (index >= 0) _tasks[index] = updated;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Task submitted for manager review.')),
+      );
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to submit the task for review.')),
+      );
+    } finally {
+      if (mounted) setState(() => _updatingTaskIds.remove(id));
+    }
+  }
+
   String _dateLabel(dynamic value) {
     final date = DateTime.tryParse(value?.toString() ?? '');
     if (date == null) return 'No deadline';
@@ -211,20 +236,22 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                         final id = int.tryParse(task['id']?.toString() ?? '');
                         final done = task['done'] == true;
                         final updating = id != null && _updatingTaskIds.contains(id);
+                        final reviewStatus = task['approvalStatus']?.toString() ?? 'NOT_SUBMITTED';
                         return Card(
-                          child: CheckboxListTile(
-                            value: done,
-                            onChanged: updating || id == null
-                                ? null
-                                : (value) => _toggleTask(task, value ?? false),
+                          child: ListTile(
+                            leading: Icon(done ? Icons.task_alt : Icons.assignment_outlined,
+                                color: done ? Colors.green : null),
                             title: Text(task['title']?.toString() ?? 'Task'),
                             subtitle: Text([
                               if ((task['project']?.toString() ?? '').isNotEmpty) task['project'].toString(),
                               _dateLabel(task['dueDate']),
-                              done ? 'Completed' : 'Pending',
+                              done ? 'Approved and completed' : reviewStatus.replaceAll('_', ' '),
+                              if ((task['reviewRemarks']?.toString() ?? '').isNotEmpty)
+                                'Manager remarks: \${task['reviewRemarks']}',
                             ].join(' • ')),
-                            secondary: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            trailing: Wrap(
+                              spacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 IconButton(
                                   tooltip: 'Task discussion',
@@ -237,9 +264,15 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                             builder: (_) => TaskCommentsDialog(task: task),
                                           ),
                                 ),
-                                updating
-                                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                                    : const Icon(Icons.assignment_outlined),
+                                if (!done && reviewStatus != 'PENDING_REVIEW')
+                                  updating
+                                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                                      : TextButton(
+                                          onPressed: id == null ? null : () => _submitTaskForReview(task),
+                                          child: Text(reviewStatus == 'REJECTED' ? 'RESUBMIT' : 'SUBMIT FOR REVIEW'),
+                                        ),
+                                if (reviewStatus == 'PENDING_REVIEW')
+                                  const Chip(label: Text('Awaiting review')),
                               ],
                             ),
                           ),
