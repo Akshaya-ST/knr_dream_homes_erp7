@@ -1178,6 +1178,25 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<String?> updateTaskRemote({
+    required int taskId,
+    required String assignedTo,
+    required DateTime dueDate,
+  }) async {
+    try {
+      await api.updateTask(taskId, {
+        'assignedTo': assignedTo.trim(),
+        'dueDate': dueDate.toIso8601String().split('T').first,
+      });
+      await refreshTasksRemote();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to update task assignment. Check the backend connection.';
+    }
+  }
+
   Future<String?> setTaskDoneRemote(int taskId, bool done) async {
     try {
       await api.setTaskDone(taskId, done);
