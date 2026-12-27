@@ -11,6 +11,7 @@ import 'stock_purchase_profile_screen.dart';
 import 'stock_purchase_project_updates_screen.dart';
 import 'stock_purchase_projects_assigned_screen.dart';
 import 'stock_purchase_tasks_assigned_screen.dart';
+import '../hr/employee_leave_screen.dart';
 
 class StockPurchaseDashboard extends StatelessWidget {
   const StockPurchaseDashboard({super.key});
@@ -112,6 +113,20 @@ class StockPurchaseDashboard extends StatelessWidget {
                         ),
                       ),
                     ),
+                SizedBox(
+                  width: btnWidth,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.event_available_outlined,
+                    label: 'My Leave Requests',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const EmployeeLeaveScreen(),
+                      ),
+                    ),
+                  ),
+                ),
                   ],
                 ),
               ),
