@@ -13,6 +13,8 @@ import com.knrdreamhomes.erp.model.ProjectAssignment;
 import com.knrdreamhomes.erp.model.ProjectAssignmentId;
 import com.knrdreamhomes.erp.model.ProjectDocument;
 import com.knrdreamhomes.erp.model.ProjectStage;
+import com.knrdreamhomes.erp.model.ProjectMessage;
+import com.knrdreamhomes.erp.repository.ProjectMessageRepository;
 import com.knrdreamhomes.erp.repository.ProjectAssignmentRepository;
 import com.knrdreamhomes.erp.repository.ProjectDocumentRepository;
 import com.knrdreamhomes.erp.repository.ProjectRepository;
@@ -30,6 +32,7 @@ public class ProjectService {
   private final AuditService audit;
   private final NotificationService notificationService;
   private final UserRepository users;
+  private final ProjectMessageRepository messages;
 
   public ProjectService(
       ProjectRepository projects,
@@ -38,7 +41,8 @@ public class ProjectService {
       ProjectAssignmentRepository assignments,
       AuditService audit,
       NotificationService notificationService,
-      UserRepository users) {
+      UserRepository users,
+      ProjectMessageRepository messages) {
     this.projects = projects;
     this.stages = stages;
     this.documents = documents;
@@ -46,6 +50,7 @@ public class ProjectService {
     this.audit = audit;
     this.notificationService = notificationService;
     this.users = users;
+    this.messages = messages;
   }
 
   public List<Project> listAll() {
@@ -151,6 +156,47 @@ public class ProjectService {
   public List<ProjectDocument> listDocuments(String projectId) {
     getById(projectId);
     return documents.findByProjectIdOrderByUploadedAtDesc(projectId);
+  }
+
+  public ProjectDocument getDocument(String projectId, Integer documentId) {
+    return documents.findById(documentId)
+        .filter(document -> projectId.equals(document.getProjectId()))
+        .orElseThrow(() -> new NoSuchElementException("Project document not found"));
+  }
+
+  public List<ProjectMessage> listMessages(String projectId) {
+    getById(projectId);
+    return messages.findByProjectIdOrderByCreatedAtAsc(projectId);
+  }
+
+  @Transactional
+  public ProjectMessage addMessage(String projectId, String message, String senderId, String senderRole) {
+    getById(projectId);
+    String trimmed = message == null ? "" : message.trim();
+    if (trimmed.isEmpty() || trimmed.length() > 4000) {
+      throw new IllegalArgumentException("Message must contain 1 to 4000 characters.");
+    }
+    User sender = users.findById(senderId)
+        .orElseThrow(() -> new NoSuchElementException("Sender account not found"));
+    ProjectMessage record = new ProjectMessage();
+    record.setProjectId(projectId);
+    record.setSenderId(senderId);
+    record.setSenderName(sender.getFullName());
+    record.setSenderRole(senderRole);
+    record.setMessage(trimmed);
+    ProjectMessage saved = messages.save(record);
+    Project project = getById(projectId);
+    for (ProjectAssignment assignment : assignments.findByProjectId(projectId)) {
+      if (!senderId.equals(assignment.getUserId())) {
+        notificationService.notifyUser(
+            assignment.getUserId(),
+            "New project message",
+            project.getName() + ": " + sender.getFullName() + " sent a message.",
+            "message",
+            "normal");
+      }
+    }
+    return saved;
   }
 
   @Transactional
