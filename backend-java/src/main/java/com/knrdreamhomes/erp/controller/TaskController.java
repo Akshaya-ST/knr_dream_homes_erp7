@@ -1,6 +1,7 @@
 package com.knrdreamhomes.erp.controller;
 
 import java.util.List;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -91,6 +92,82 @@ public class TaskController {
         "task",
         "high");
     return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+  }
+
+  @PatchMapping("/{id}")
+  @Transactional
+  public TaskItem updateTask(
+      @PathVariable Integer id,
+      @RequestBody Map<String, Object> body,
+      Authentication auth) {
+    Integer requiredId = Objects.requireNonNull(id, "Task id is required");
+    TaskItem task = tasks.findById(requiredId)
+        .orElseThrow(() -> new NoSuchElementException("Task not found: " + requiredId));
+    String actorId = SecurityUtils.userId(auth);
+    String actorRole = SecurityUtils.role(auth);
+    rbac.requirePermission(actorRole, "projects", "edit");
+
+    String projectId = task.getProjectId();
+    if (projectId == null || projectId.isBlank()) {
+      throw new IllegalArgumentException("Legacy tasks must be linked to a project before editing");
+    }
+    projectService.requireProjectAccess(projectId, actorId, actorRole);
+
+    boolean assigneeChanged = false;
+    boolean deadlineChanged = false;
+    String previousAssignee = task.getAssignedTo();
+    LocalDate previousDueDate = task.getDueDate();
+
+    if (body.containsKey("assignedTo")) {
+      Object rawAssignee = body.get("assignedTo");
+      String nextAssignee = rawAssignee == null ? "" : rawAssignee.toString().trim();
+      if (nextAssignee.isBlank()) {
+        throw new IllegalArgumentException("A task assignee is required");
+      }
+      projectService.requireUserAssignedToProject(projectId, nextAssignee);
+      assigneeChanged = !nextAssignee.equals(previousAssignee);
+      task.setAssignedTo(nextAssignee);
+    }
+
+    if (body.containsKey("dueDate")) {
+      Object rawDueDate = body.get("dueDate");
+      LocalDate nextDueDate = rawDueDate == null || rawDueDate.toString().isBlank()
+          ? null : LocalDate.parse(rawDueDate.toString());
+      deadlineChanged = !Objects.equals(previousDueDate, nextDueDate);
+      task.setDueDate(nextDueDate);
+    }
+
+    if (!assigneeChanged && !deadlineChanged) {
+      throw new IllegalArgumentException("No task changes were provided");
+    }
+
+    TaskItem saved = tasks.save(task);
+    if (assigneeChanged) {
+      projectActivity.record(projectId, actorId, "TASK_REASSIGNED",
+          "Task reassigned: " + saved.getTitle(),
+          "Assignee changed from " + previousAssignee + " to " + saved.getAssignedTo() + ".");
+      notificationService.notifyUser(saved.getAssignedTo(), "Task assigned to you",
+          "You have been assigned: " + saved.getTitle(), "task", "high");
+      if (previousAssignee != null && !previousAssignee.equals(actorId)) {
+        notificationService.notifyUser(previousAssignee, "Task reassigned",
+            "The task '" + saved.getTitle() + "' has been assigned to another employee.",
+            "task", "normal");
+      }
+    }
+    if (deadlineChanged) {
+      projectActivity.record(projectId, actorId, "TASK_DEADLINE_CHANGED",
+          "Task deadline updated: " + saved.getTitle(),
+          "Deadline changed from " + previousDueDate + " to " + saved.getDueDate() + ".");
+      if (saved.getAssignedTo() != null) {
+        notificationService.notifyUser(saved.getAssignedTo(), "Task deadline updated",
+            "The deadline for '" + saved.getTitle() + "' is now "
+                + (saved.getDueDate() == null ? "not set" : saved.getDueDate()) + ".",
+            "task", "normal");
+      }
+    }
+    audit.log(actorId, actorId, "taskUpdated",
+        "Updated task " + saved.getId() + " (assignee/deadline)");
+    return saved;
   }
 
   @PatchMapping("/{id}/done")
