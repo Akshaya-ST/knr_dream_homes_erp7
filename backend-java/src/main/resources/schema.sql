@@ -328,6 +328,11 @@ CREATE TABLE IF NOT EXISTS tasks (
   assigned_to VARCHAR(20),
   created_by VARCHAR(20),
   done BOOLEAN DEFAULT FALSE,
+  approval_status VARCHAR(30) NOT NULL DEFAULT 'NOT_SUBMITTED',
+  submitted_at TIMESTAMP,
+  reviewed_by VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at TIMESTAMP,
+  review_remarks VARCHAR(2000),
   created_at TIMESTAMP DEFAULT NOW(),
   CONSTRAINT fk_tasks_project FOREIGN KEY (project_id)
     REFERENCES projects(id) ON DELETE SET NULL
