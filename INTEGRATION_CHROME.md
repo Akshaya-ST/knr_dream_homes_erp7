@@ -183,3 +183,13 @@ The shared Edit Profile screen now saves supported profile fields to PostgreSQL 
 - No database migration is required; the profile fields already exist on the users table.
 
 Profile-photo upload is not enabled in this integration. Although the user model has a profile image URL field, this repository does not currently have a secure upload/storage service or configured object storage. The UI therefore does not pretend that a local photo selection has been saved. Email change and profile-photo storage remain separate integrations.
+
+
+## 13. Employee attendance dashboard and HR monthly reports
+
+- Employees can view their own attendance records for a selected calendar month from the My Leave Requests screen. The summary counts recorded PRESENT, ABSENT, HALF_DAY, and ON_LEAVE entries; it does not treat unrecorded dates as absences.
+- The existing `GET /api/hr/attendance/me?from=YYYY-MM-DD&to=YYYY-MM-DD` endpoint remains scoped to the authenticated employee.
+- HR users with `hr.view` can retrieve a date-range report through `GET /api/hr/attendance/report?from=YYYY-MM-DD&to=YYYY-MM-DD`. The endpoint validates the date range and returns recorded attendance rows ordered by date and employee ID.
+- The HR Attendance & Leave screen now includes a Monthly Report tab with a selectable date range, totals by recorded status, distinct employee count, and employee-wise attendance records.
+- No database migration is required. This feature uses the existing attendance_records table.
+- The report currently summarizes recorded attendance only. It does not infer absences for dates without a record, calculate statutory working days, calculate leave balances, or export payroll-ready data.
