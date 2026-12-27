@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface AttendanceRecordRepository extends JpaRepository<AttendanceRecord, String> {
   List<AttendanceRecord> findByAttendanceDateOrderByUserIdAsc(LocalDate attendanceDate);
+  List<AttendanceRecord> findByAttendanceDateBetweenOrderByAttendanceDateAscUserIdAsc(
+      LocalDate fromDate, LocalDate toDate);
   List<AttendanceRecord> findByUserIdAndAttendanceDateBetweenOrderByAttendanceDateDesc(
       String userId, LocalDate fromDate, LocalDate toDate);
   Optional<AttendanceRecord> findByUserIdAndAttendanceDate(String userId, LocalDate attendanceDate);
