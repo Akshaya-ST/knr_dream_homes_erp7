@@ -358,7 +358,26 @@ class _RoleNotificationsScaffoldState extends State<RoleNotificationsScaffold> {
         return Scaffold(
           backgroundColor: Colors.white,
           appBar: KnrHeader(title: '${widget.roleTitle} Notifications', showBack: true),
-          body: ListView(
+          body: appState.notificationsLoading && appState.notificationsFor(widget.role).isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : appState.notificationsError != null && appState.notificationsFor(widget.role).isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(appState.notificationsError!),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: appState.refreshNotificationsRemote,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(20),
             children: [
@@ -503,42 +522,87 @@ class _PriorityNotificationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = appState.notificationsByPriority(role, priority);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: KnrHeader(title: '$roleTitle • $title', showBack: true),
-      body: items.isEmpty
-          ? const Center(
+      body: ListenableBuilder(
+        listenable: appState,
+        builder: (context, _) {
+          final items = appState.notificationsByPriority(role, priority);
+          if (appState.notificationsLoading && items.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (appState.notificationsError != null && items.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(appState.notificationsError!),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: appState.refreshNotificationsRemote,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          if (items.isEmpty) {
+            return const Center(
               child: Text('No messages',
                   style: TextStyle(color: Colors.black54)),
-            )
-          : ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (_, i) {
-                final n = items[i];
-                return ListTile(
-                  leading: Icon(
-                    priority == NotificationPriority.high
-                        ? Icons.priority_high_rounded
-                        : Icons.notifications_active_outlined,
-                    color: priority == NotificationPriority.high
-                        ? KnrColors.red
-                        : KnrColors.primary,
-                  ),
-                  title: Text(n.title,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(n.body),
-                  trailing: Text(
-                    n.timeLabel,
-                    style:
-                        const TextStyle(fontSize: 11, color: Colors.black54),
-                  ),
-                );
-              },
-            ),
+            );
+          }
+          return ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (_, i) {
+              final n = items[i];
+              return ListTile(
+                onTap: () async {
+                  final error = await appState.markReadRemote(n);
+                  if (error != null && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(error)),
+                    );
+                  }
+                },
+                leading: Icon(
+                  priority == NotificationPriority.high
+                      ? Icons.priority_high_rounded
+                      : Icons.notifications_active_outlined,
+                  color: priority == NotificationPriority.high
+                      ? KnrColors.red
+                      : KnrColors.primary,
+                ),
+                title: Text(n.title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: n.read ? Colors.black54 : Colors.black,
+                    )),
+                subtitle: Text(n.body),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!n.read)
+                      const Icon(Icons.circle, size: 8, color: KnrColors.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      n.timeLabel,
+                      style: const TextStyle(fontSize: 11, color: Colors.black54),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
