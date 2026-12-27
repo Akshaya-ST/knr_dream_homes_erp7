@@ -204,3 +204,16 @@ Profile-photo upload is not enabled in this integration. Although the user model
 - The backend checks project membership before returning project details, stages, or document metadata. The client UI is read-only and does not expose project editing or stage update actions.
 - This integration displays document names, categories, stage tags, and upload timestamps only. It does not claim that file contents are downloadable; a secure document storage/download service is a separate requirement.
 - No database migration is required. Existing project assignments, stages, and project_documents records are reused.
+
+
+## 15. Secure project documents and project communication
+
+- Project documents can be uploaded by roles permitted to create site records (Project Manager, Site Engineer, Managing Director) through `POST /api/projects/{projectId}/documents/upload` using multipart form fields `file`, `category`, and optional `stageTag`.
+- Accepted document extensions are PDF, PNG, JPG/JPEG, DOCX, and XLSX. Maximum file size is 20 MB. Files are stored under the configured `knr.upload.dir` directory (environment variable `UPLOAD_DIR`, default `./uploads`) in a project-specific folder with a generated storage key. The original filename is retained only as display/download metadata.
+- Authenticated project members can download through `GET /api/projects/{projectId}/documents/{documentId}/download`. The endpoint verifies project membership, verifies that the document belongs to the requested project, and resolves only generated storage keys inside that project's storage directory. It does not redirect to arbitrary `file_url` values.
+- The Flutter Web project detail screen now supports document download. Project Manager project cards and assigned-work project cards link to the shared document and message view. Users with upload permission also see the upload action.
+- Project communication is available through `GET /api/projects/{projectId}/messages` and `POST /api/projects/{projectId}/messages`. Messages are limited to 4,000 characters, include authenticated sender identity and role, and generate notifications for other assigned project members.
+- The Client Project Detail screen now opens the project message thread. Client, Project Manager, Site Engineer, Managing Director, and assigned Employee/Trainee roles are allowed by the project portal controller; existing project membership checks remain in force for Employee, Trainee, Site Engineer and Client.
+- Apply `database/migrations/V20261227_02__project_communication.sql` to an existing database before using project messages. The migration adds the `project_messages` table and its project/date index. No document-table migration is needed because `project_documents.file_url` stores the generated storage key.
+- Back up the configured upload directory together with PostgreSQL. Local disk storage is suitable for a single-server deployment; multi-instance/cloud deployments should move to shared object storage with private access and retention controls.
+- Older document rows whose `file_url` values are external URLs are metadata-only in this secure-download flow; they must be migrated into the configured storage directory through an authorized upload before the download endpoint can serve them.
