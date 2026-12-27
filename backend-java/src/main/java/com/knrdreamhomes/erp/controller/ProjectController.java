@@ -93,7 +93,7 @@ public class ProjectController {
     return projectService.listAssignments(id);
   }
 
-  @org.springframework.web.bind.annotation.DeleteMapping("/{id}/assignments/{userId}")
+  @DeleteMapping("/{id}/assignments/{userId}")
   public ResponseEntity<Void> removeUserAssignment(
       @PathVariable String id,
       @PathVariable String userId,
