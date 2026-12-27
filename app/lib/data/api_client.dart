@@ -239,6 +239,52 @@ class ApiClient {
       (await _request('GET', '/tasks/$id/comments', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
   Future<Map<String, dynamic>> postTaskComment(int id, String message) =>
       _request('POST', '/tasks/$id/comments', body: {'message': message}, authenticated: true);
+  Future<List<Map<String, dynamic>>> listTaskAttachments(int id) async =>
+      (await _request('GET', '/tasks/$id/attachments', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+
+  Future<Map<String, dynamic>> uploadTaskAttachment({
+    required int taskId,
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    final token = await readToken();
+    if (token == null || token.isEmpty) {
+      throw ApiException('Your session has expired. Please sign in again.');
+    }
+    final request = http.MultipartRequest('POST', _uri('/tasks/$taskId/attachments'));
+    request.headers['Authorization'] = 'Bearer $token';
+    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
+    final streamed = await _http.send(request);
+    final response = await http.Response.fromStream(streamed);
+    final decoded = response.body.isEmpty ? <String, dynamic>{} : _decode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(
+        decoded['message']?.toString() ?? 'Task attachment upload failed (${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
+    }
+    return decoded;
+  }
+
+  Future<Uint8List> downloadTaskAttachment(int taskId, int attachmentId) async {
+    final token = await readToken();
+    if (token == null || token.isEmpty) {
+      throw ApiException('Your session has expired. Please sign in again.');
+    }
+    final response = await _http.get(
+      _uri('/tasks/$taskId/attachments/$attachmentId/download'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      String message = 'Task attachment download failed (${response.statusCode}).';
+      try {
+        final decoded = _decode(response.body);
+        message = decoded['message']?.toString() ?? message;
+      } catch (_) {}
+      throw ApiException(message, statusCode: response.statusCode);
+    }
+    return response.bodyBytes;
+  }
 
   // ---- Finance ------------------------------------------------------------
   Future<List<Map<String, dynamic>>> listFinanceTransactions({String? projectId}) async =>
