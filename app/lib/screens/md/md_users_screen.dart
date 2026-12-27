@@ -180,9 +180,9 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
                       children: [
                         Text(entry.key.toString().toUpperCase(),
                           style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text((entry.value is List || entry.value is Set)
+                        Text(entry.value is Iterable
                             ? (entry.value as Iterable).join(', ')
-                            : (entry.value as Iterable).join(', ')),
+                            : entry.value.toString()),
                       ],
                     ),
                   ),
