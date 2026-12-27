@@ -88,7 +88,8 @@ public class ProjectController {
   }
 
   @GetMapping("/{id}/assignments")
-  public List<ProjectAssignment> listAssignments(@PathVariable String id) {
+  public List<ProjectAssignment> listAssignments(@PathVariable String id, Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "projects", "view");
     return projectService.listAssignments(id);
   }
 
