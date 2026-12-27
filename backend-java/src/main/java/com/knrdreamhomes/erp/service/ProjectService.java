@@ -25,18 +25,21 @@ public class ProjectService {
   private final ProjectDocumentRepository documents;
   private final ProjectAssignmentRepository assignments;
   private final AuditService audit;
+  private final NotificationService notificationService;
 
   public ProjectService(
       ProjectRepository projects,
       ProjectStageRepository stages,
       ProjectDocumentRepository documents,
       ProjectAssignmentRepository assignments,
-      AuditService audit) {
+      AuditService audit,
+      NotificationService notificationService) {
     this.projects = projects;
     this.stages = stages;
     this.documents = documents;
     this.assignments = assignments;
     this.audit = audit;
+    this.notificationService = notificationService;
   }
 
   public List<Project> listAll() {
@@ -101,6 +104,17 @@ public class ProjectService {
     if (patch.getActualFinish() != null) stage.setActualFinish(patch.getActualFinish());
     ProjectStage saved = stages.save(stage);
     audit.log(actorId, actorId, "workAssigned", "Updated stage " + stageNumber + " of " + projectId);
+    Project project = getById(projectId);
+    String stageTitle = saved.getName() == null || saved.getName().isBlank()
+        ? "Stage " + stageNumber : saved.getName();
+    for (ProjectAssignment assignment : assignments.findByProjectId(projectId)) {
+      notificationService.notifyUser(
+          assignment.getUserId(),
+          "Project stage updated",
+          project.getName() + ": " + stageTitle + " is now " + saved.getProgress() + "% complete.",
+          "milestone",
+          "normal");
+    }
     return saved;
   }
 
@@ -131,6 +145,13 @@ public class ProjectService {
     a.setAssignedBy(actorId);
     ProjectAssignment saved = assignments.save(a);
     audit.log(actorId, actorId, "projectAllocated", "Assigned " + userId + " to " + projectId);
+    Project project = getById(projectId);
+    notificationService.notifyUser(
+        userId,
+        "Project assigned",
+        "You have been assigned to project " + project.getName() + ".",
+        "milestone",
+        "high");
     return saved;
   }
 }
