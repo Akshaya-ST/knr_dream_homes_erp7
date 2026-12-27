@@ -61,10 +61,25 @@ public class ProjectService {
   }
 
   public List<Project> listForUser(String userId) {
-    List<String> projectIds = assignments.findByUserId(userId).stream()
+    java.util.Set<String> projectIds = new java.util.LinkedHashSet<>();
+    assignments.findByUserId(userId).stream()
         .map(ProjectAssignment::getProjectId)
-        .distinct()
-        .toList();
+        .filter(Objects::nonNull)
+        .forEach(projectIds::add);
+
+    // Keep compatibility with accounts created before project_assignments
+    // became the authoritative assignment table.
+    users.findById(userId).ifPresent(user -> {
+      String[] legacyIds = user.getAssignedProjectIds();
+      if (legacyIds != null) {
+        java.util.Arrays.stream(legacyIds)
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(id -> !id.isEmpty())
+            .forEach(projectIds::add);
+      }
+    });
+
     return projects.findAllById(projectIds).stream()
         .sorted((a, b) -> {
           if (a.getCreatedAt() == null) return 1;
@@ -74,20 +89,30 @@ public class ProjectService {
         .toList();
   }
 
+  private boolean isUserAssigned(String projectId, String userId) {
+    if (projectId == null || userId == null || userId.isBlank()) return false;
+    if (assignments.existsByProjectIdAndUserId(projectId, userId)) return true;
+    return users.findById(userId).map(user -> {
+      String[] ids = user.getAssignedProjectIds();
+      return ids != null && java.util.Arrays.stream(ids)
+          .filter(Objects::nonNull)
+          .anyMatch(id -> id.trim().equalsIgnoreCase(projectId.trim()));
+    }).orElse(false);
+  }
+
   public void requireProjectAccess(String projectId, String userId, String role) {
     if (role == null || userId == null) {
       throw new SecurityException("Authentication is required");
     }
     if (!java.util.Set.of("employee", "trainee", "siteEngineer", "client").contains(role)) return;
-    if (!assignments.existsByProjectIdAndUserId(projectId, userId)) {
+    if (!isUserAssigned(projectId, userId)) {
       throw new SecurityException("You are not assigned to this project");
     }
   }
 
   public void requireUserAssignedToProject(String projectId, String userId) {
     getById(projectId);
-    if (userId == null || userId.isBlank()
-        || !assignments.existsByProjectIdAndUserId(projectId, userId)) {
+    if (!isUserAssigned(projectId, userId)) {
       throw new SecurityException("The task assignee must be assigned to this project");
     }
   }
@@ -307,11 +332,13 @@ public class ProjectService {
     ProjectAssignmentId assignmentId = new ProjectAssignmentId();
     assignmentId.setProjectId(projectId);
     assignmentId.setUserId(userId);
-    if (!assignments.existsById(assignmentId)) {
+    User removedUser = users.findById(userId).orElse(null);
+    if (!assignments.existsById(assignmentId) && !isUserAssigned(projectId, userId)) {
       throw new NoSuchElementException("Project assignment not found");
     }
-    User removedUser = users.findById(userId).orElse(null);
-    assignments.deleteById(assignmentId);
+    if (assignments.existsById(assignmentId)) {
+      assignments.deleteById(assignmentId);
+    }
     projectActivity.record(projectId, actorId, "USER_UNASSIGNED",
         "Project member removed",
         (removedUser == null ? "A member" : removedUser.getFullName()) + " was removed from this project.");
