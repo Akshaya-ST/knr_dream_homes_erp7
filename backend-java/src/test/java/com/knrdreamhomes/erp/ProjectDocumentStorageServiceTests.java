@@ -56,7 +56,7 @@ class ProjectDocumentStorageServiceTests {
     ProjectDocumentStorageService storage =
         new ProjectDocumentStorageService(tempDir.toString());
 
-    assertThrows(SecurityException.class,
+    assertThrows(IllegalArgumentException.class,
         () -> storage.store("../outside", new MockMultipartFile(
             "file", "plan.pdf", "application/pdf", new byte[] {1})));
     assertThrows(IllegalArgumentException.class,
