@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+
+import '../../data/app_state.dart';
+import '../../data/api_client.dart';
+import 'common.dart';
+
+class EmployeeWorkScreen extends StatefulWidget {
+  const EmployeeWorkScreen({super.key, required this.title});
+
+  final String title;
+
+  @override
+  State<EmployeeWorkScreen> createState() => _EmployeeWorkScreenState();
+}
+
+class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
+  bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _projects = [];
+  List<Map<String, dynamic>> _tasks = [];
+  final Set<int> _updatingTaskIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        appState.api.listMyProjects(),
+        appState.api.listTasks(),
+      ]);
+      final projects = results[0];
+      final tasks = results[1];
+
+      final enrichedProjects = await Future.wait(projects.map((project) async {
+        final id = project['id']?.toString();
+        if (id == null || id.isEmpty) return {...project, '_stages': <Map<String, dynamic>>[], '_progress': 0.0};
+        try {
+          final stages = await appState.api.listProjectStages(id);
+          final values = stages
+              .map((stage) => (stage['progress'] as num?)?.toDouble())
+              .whereType<double>()
+              .toList();
+          final progress = values.isEmpty
+              ? 0.0
+              : values.reduce((a, b) => a + b) / values.length;
+          return {...project, '_stages': stages, '_progress': progress};
+        } on ApiException {
+          return {...project, '_stages': <Map<String, dynamic>>[], '_progress': 0.0};
+        }
+      }));
+
+      if (!mounted) return;
+      setState(() {
+        _projects = enrichedProjects;
+        _tasks = tasks;
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Unable to load your assigned work. Check the backend connection.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _toggleTask(Map<String, dynamic> task, bool done) async {
+    final id = int.tryParse(task['id']?.toString() ?? '');
+    if (id == null) return;
+    setState(() => _updatingTaskIds.add(id));
+    try {
+      final updated = await appState.api.setTaskDone(id, done);
+      if (!mounted) return;
+      setState(() {
+        final index = _tasks.indexWhere((item) => item['id'].toString() == id.toString());
+        if (index >= 0) _tasks[index] = updated;
+      });
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to update task status.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _updatingTaskIds.remove(id));
+    }
+  }
+
+  String _dateLabel(dynamic value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return 'No deadline';
+    return 'Due ${date.toLocal().year.toString().padLeft(4, '0')}-'
+        '${date.toLocal().month.toString().padLeft(2, '0')}-'
+        '${date.toLocal().day.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: KnrHeader(title: widget.title, showBack: true),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_error!, textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: _load,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text('MY PROJECTS', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      if (_projects.isEmpty)
+                        const Card(child: Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Text('No projects are currently assigned to your account.'),
+                        )),
+                      ..._projects.map((project) {
+                        final progress = (project['_progress'] as num?)?.toDouble() ?? 0;
+                        final stages = (project['_stages'] as List<Map<String, dynamic>>?) ?? [];
+                        return Card(
+                          child: ExpansionTile(
+                            leading: const Icon(Icons.apartment_outlined),
+                            title: Text(project['name']?.toString() ?? 'Project'),
+                            subtitle: Text('${project['id'] ?? ''} • ${project['status'] ?? 'Status unavailable'}'),
+                            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Average stage progress'),
+                                  Text('${progress.toStringAsFixed(0)}%'),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              LinearProgressIndicator(value: (progress / 100).clamp(0.0, 1.0)),
+                              if (project['targetDate'] != null)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: Text('Target date: ${_dateLabel(project['targetDate']).replaceFirst('Due ', '')}'),
+                                  ),
+                                ),
+                              if (stages.isNotEmpty) ...[
+                                const Divider(height: 20),
+                                ...stages.map((stage) => ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(stage['name']?.toString() ?? 'Stage ${stage['stageNumber'] ?? ''}'),
+                                  subtitle: Text('${stage['progress'] ?? 0}% complete'),
+                                )),
+                              ],
+                            ],
+                          ),
+                        );
+                      }),
+                      const SizedBox(height: 20),
+                      Text('MY ASSIGNED TASKS', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      if (_tasks.isEmpty)
+                        const Card(child: Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Text('No tasks are currently assigned to you.'),
+                        )),
+                      ..._tasks.map((task) {
+                        final id = int.tryParse(task['id']?.toString() ?? '');
+                        final done = task['done'] == true;
+                        final updating = id != null && _updatingTaskIds.contains(id);
+                        return Card(
+                          child: CheckboxListTile(
+                            value: done,
+                            onChanged: updating || id == null
+                                ? null
+                                : (value) => _toggleTask(task, value ?? false),
+                            title: Text(task['title']?.toString() ?? 'Task'),
+                            subtitle: Text([
+                              if ((task['project']?.toString() ?? '').isNotEmpty) task['project'].toString(),
+                              _dateLabel(task['dueDate']),
+                              done ? 'Completed' : 'Pending',
+                            ].join(' • ')),
+                            secondary: updating
+                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Icon(Icons.assignment_outlined),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+    );
+  }
+}
