@@ -194,7 +194,11 @@ class RoleProfileScaffold extends StatelessWidget {
         return Scaffold(
           backgroundColor: KnrColors.background,
           appBar: KnrHeader(title: roleTitle, showBack: true),
-          body: ListView(
+          body: appState.notificationsLoading && appState.notificationsFor(widget.role).isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : appState.notificationsError != null && appState.notificationsFor(widget.role).isEmpty
+                  ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(appState.notificationsError!), const SizedBox(height: 12), OutlinedButton(onPressed: appState.refreshNotificationsRemote, child: const Text('Retry'))])))
+                  : ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
@@ -320,7 +324,7 @@ class _ProfileActionButton extends StatelessWidget {
   }
 }
 
-class RoleNotificationsScaffold extends StatelessWidget {
+class RoleNotificationsScaffold extends StatefulWidget {
   const RoleNotificationsScaffold({
     super.key,
     required this.roleTitle,
@@ -331,18 +335,29 @@ class RoleNotificationsScaffold extends StatelessWidget {
   final UserRole role;
 
   @override
+  State<RoleNotificationsScaffold> createState() => _RoleNotificationsScaffoldState();
+}
+
+class _RoleNotificationsScaffoldState extends State<RoleNotificationsScaffold> {
+  @override
+  void initState() {
+    super.initState();
+    appState.refreshNotificationsRemote();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
         final generalUnread =
-            appState.unreadCountForPriority(role, NotificationPriority.normal);
+            appState.unreadCountForPriority(widget.role, NotificationPriority.normal);
         final importantUnread =
-            appState.unreadCountForPriority(role, NotificationPriority.high);
+            appState.unreadCountForPriority(widget.role, NotificationPriority.high);
 
         return Scaffold(
           backgroundColor: Colors.white,
-          appBar: KnrHeader(title: '$roleTitle Notifications', showBack: true),
+          appBar: KnrHeader(title: '${widget.roleTitle} Notifications', showBack: true),
           body: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(20),
@@ -387,13 +402,13 @@ class RoleNotificationsScaffold extends StatelessWidget {
     NotificationPriority priority,
     String title,
   ) {
-    appState.markCategoryRead(role, priority);
+    appState.markCategoryRead(widget.role, priority);
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => _PriorityNotificationList(
-          roleTitle: roleTitle,
-          role: role,
+          roleTitle: widget.roleTitle,
+          role: widget.role,
           priority: priority,
           title: title,
         ),
