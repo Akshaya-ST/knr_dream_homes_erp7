@@ -62,7 +62,32 @@ The browser's developer console and Network tab can help diagnose CORS or HTTP e
 - CORS: configurable local origins for Chrome development.
 - User creation no longer emails a newly created user's raw password.
 
-## 5. Validation still required on the developer machine
+## 5. HR attendance and leave management
+
+The HR module now includes employee attendance and leave request APIs and Flutter screens.
+
+For a fresh database, the updated `database/schema.sql` creates the HR tables. For an existing database, apply the migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_01__hr_attendance_leave.sql
+```
+
+The migration is a manual SQL migration; Spring Boot does not apply it automatically because Hibernate schema generation is disabled.
+
+Available authenticated endpoints:
+
+- `GET /api/hr/attendance?date=YYYY-MM-DD` — HR attendance for a date (HR view permission).
+- `POST /api/hr/attendance` — mark or update an employee's daily status (HR edit permission).
+- `GET /api/hr/attendance/me?from=YYYY-MM-DD&to=YYYY-MM-DD` — signed-in employee's own attendance history.
+- `GET /api/hr/leave-requests` — HR roles see all requests; other employee roles see only their own.
+- `POST /api/hr/leave-requests` — submit a leave request for the signed-in employee.
+- `PATCH /api/hr/leave-requests/{id}/decision` — HR approval or rejection.
+
+The HR dashboard provides attendance marking and leave review. Employee dashboards provide My Leave Requests and personal attendance history. HR Admin can approve or reject requests; a reason is mandatory for rejection.
+
+This initial module does not calculate leave balances, payroll, salary slips, overtime, biometric attendance, or automatic attendance from approved leave. Those require separate business rules and source data.
+
+## 6. Validation still required on the developer machine
 
 Run:
 
@@ -79,7 +104,7 @@ flutter test
 
 Then manually test login, OTP, user listing and user creation against your local PostgreSQL database. This branch has not been run against your local database from this environment. Other ERP modules still need their Flutter screens connected to the existing backend endpoints before the entire ERP can be described as fully integrated.
 
-## 6. ERP module API client coverage added
+## 7. ERP module API client coverage added
 
 The Flutter `ApiClient` now exposes authenticated request methods for the backend routes that already exist in this repository:
 
@@ -94,6 +119,6 @@ The Flutter `ApiClient` now exposes authenticated request methods for the backen
 
 These methods are API-client coverage, not proof that every existing Flutter screen is already wired to them. Some screens and AppState flows still use seeded/in-memory demo data. The current backend also does not expose a report controller or a hard-delete user endpoint; user deactivation is the safer existing alternative. Do not treat reports or full employee CRUD as complete until their backend and screen workflows are implemented.
 
-## 7. Required verification before production use
+## 8. Required verification before production use
 
 Run `mvn clean test`, `flutter analyze`, and `flutter test` locally, then exercise each endpoint with a valid account and verify the resulting rows in PostgreSQL. This GitHub editing environment cannot access your local PostgreSQL instance or launch your Chrome app, so no runtime integration test is claimed here. Review request DTO fields, role permissions, and schema constraints against the forms before entering production data.
