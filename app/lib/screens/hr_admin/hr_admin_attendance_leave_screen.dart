@@ -350,7 +350,7 @@ class _HrAdminAttendanceLeaveScreenState
   }
 
   String _csvCell(String value) {
-    final safe = RegExp(r'^[=+@\\-]').hasMatch(value) ? "'$value" : value;
+    final safe = RegExp(r'^[=+@-]').hasMatch(value) ? "'$value" : value;
     return '"${safe.replaceAll('"', '""')}"';
   }
 
@@ -365,7 +365,7 @@ class _HrAdminAttendanceLeaveScreenState
         _csvCell(record['status']?.toString() ?? ''),
       ].join(','));
     }
-    await Clipboard.setData(ClipboardData(text: rows.join('\\n')));
+    await Clipboard.setData(ClipboardData(text: rows.join('\n')));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Attendance CSV copied. Paste it into Excel or Sheets.')),
