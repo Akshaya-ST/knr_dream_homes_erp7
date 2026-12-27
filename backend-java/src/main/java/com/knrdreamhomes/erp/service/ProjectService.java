@@ -70,7 +70,7 @@ public class ProjectService {
     if (role == null || userId == null) {
       throw new SecurityException("Authentication is required");
     }
-    if (new RbacService().isAtLeast(role, "projectManager")) return;
+    if (java.util.Set.of("superAdmin", "managingDirector", "projectManager").contains(role)) return;
     if (!assignments.existsByProjectIdAndUserId(projectId, userId)) {
       throw new SecurityException("You are not assigned to this project");
     }
