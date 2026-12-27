@@ -289,6 +289,7 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
         projectId: _projectId,
         stageNumber: number,
         progress: progress,
+        actualCost: (stage['actualCost'] as num?)?.toInt() ?? 0,
         remarks: remarksCtrl.text,
       );
     }
