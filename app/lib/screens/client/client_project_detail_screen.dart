@@ -179,14 +179,15 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                     doc['category']?.toString() ?? 'General',
                     if (doc['stageTag'] != null) doc['stageTag'].toString(),
                     if (doc['uploadedAt'] != null) doc['uploadedAt'].toString(),
+                    if (!_isSecureDocument(doc)) 'Re-upload required for secure download',
                   ].join(' • ')),
-                  trailing: IconButton(
-                    tooltip: 'Download document',
-                    icon: const Icon(Icons.download_outlined),
-                    onPressed: doc['id'] is int
-                        ? () => _downloadDocument(doc)
-                        : null,
-                  ),
+                  trailing: _isSecureDocument(doc) && doc['id'] is int
+                      ? IconButton(
+                          tooltip: 'Download document',
+                          icon: const Icon(Icons.download_outlined),
+                          onPressed: () => _downloadDocument(doc),
+                        )
+                      : const Icon(Icons.info_outline),
                 ),
               ),
             const SizedBox(height: 16),
