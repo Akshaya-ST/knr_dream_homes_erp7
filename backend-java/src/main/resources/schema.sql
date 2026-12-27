@@ -323,12 +323,28 @@ CREATE TABLE IF NOT EXISTS tasks (
   id SERIAL PRIMARY KEY,
   title VARCHAR(200),
   project VARCHAR(200),
+  project_id VARCHAR(20),
   due_date DATE,
   assigned_to VARCHAR(20),
   created_by VARCHAR(20),
   done BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMP DEFAULT NOW()
+  created_at TIMESTAMP DEFAULT NOW(),
+  CONSTRAINT fk_tasks_project FOREIGN KEY (project_id)
+    REFERENCES projects(id) ON DELETE SET NULL
 );
+
+CREATE TABLE IF NOT EXISTS task_comments (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  author_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  author_name VARCHAR(120) NOT NULL,
+  author_role VARCHAR(40) NOT NULL,
+  message VARCHAR(4000) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_task_comments_task_created
+  ON task_comments(task_id, created_at ASC);
 
 CREATE TABLE IF NOT EXISTS audit_logs (
   id VARCHAR(20) PRIMARY KEY,
