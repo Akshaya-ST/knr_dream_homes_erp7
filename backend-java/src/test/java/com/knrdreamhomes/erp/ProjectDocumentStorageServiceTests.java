@@ -40,11 +40,15 @@ class ProjectDocumentStorageServiceTests {
         "file", "payload.exe", "application/octet-stream", new byte[] {1, 2, 3});
     MockMultipartFile empty = new MockMultipartFile(
         "file", "empty.pdf", "application/pdf", new byte[0]);
+    MockMultipartFile mislabeled = new MockMultipartFile(
+        "file", "not-really-a-pdf.pdf", "application/pdf", "not a PDF".getBytes());
 
     assertThrows(IllegalArgumentException.class,
         () -> storage.store("PRJ-100", executable));
     assertThrows(IllegalArgumentException.class,
         () -> storage.store("PRJ-100", empty));
+    assertThrows(IllegalArgumentException.class,
+        () -> storage.store("PRJ-100", mislabeled));
   }
 
   @Test
