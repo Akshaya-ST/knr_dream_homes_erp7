@@ -691,18 +691,30 @@ class AppState extends ChangeNotifier {
     }
     final pid = projectId.trim();
     if (pid.isEmpty) return 'Please enter a project ID.';
-    final projectExists = remoteProjects.any(
-      (project) => project['id']?.toString().toLowerCase() == pid.toLowerCase(),
-    );
-    if (!projectExists) {
+    Map<String, dynamic>? matchedProject;
+    for (final project in remoteProjects) {
+      if (project['id']?.toString().toLowerCase() == pid.toLowerCase()) {
+        matchedProject = project;
+        break;
+      }
+    }
+    if (matchedProject == null) {
       return 'Project was not found. Refresh projects and check the project ID.';
     }
+    final canonicalProjectId = matchedProject['id'].toString();
     try {
-      await api.assignProjectUser(pid, user.id);
+      final existingAssignments =
+          await api.listProjectAssignments(canonicalProjectId);
+      if (existingAssignments.any(
+        (assignment) => assignment['userId']?.toString() == user.id,
+      )) {
+        return 'This user is already assigned to project $canonicalProjectId.';
+      }
+      await api.assignProjectUser(canonicalProjectId, user.id);
       await refreshUsersRemote();
       logAudit(
         AuditAction.projectAllocated,
-        'Allocated project $pid to ${user.fullName} (${user.employeeCode})',
+        'Allocated project $canonicalProjectId to ${user.fullName} (${user.employeeCode})',
       );
       return null;
     } on ApiException catch (e) {
