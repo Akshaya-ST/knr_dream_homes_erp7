@@ -215,6 +215,10 @@ public class TaskController {
     if (remarks.length() > 2000) throw new IllegalArgumentException("Review remarks must be 2000 characters or fewer");
     if ("REJECTED".equals(decision) && remarks.isBlank()) throw new IllegalArgumentException("Remarks are required when rejecting a task");
     task.setApprovalStatus(decision); task.setDone("APPROVED".equals(decision));
+    if ("APPROVED".equals(decision)) {
+      task.setProgressPercent(100);
+      task.setProgressUpdatedAt(LocalDateTime.now());
+    }
     task.setReviewedBy(actorId); task.setReviewedAt(LocalDateTime.now()); task.setReviewRemarks(remarks.isBlank() ? null : remarks);
     TaskItem saved = tasks.save(task);
     projectActivity.record(task.getProjectId(), actorId, "APPROVED".equals(decision) ? "TASK_APPROVED" : "TASK_REJECTED", "Task " + decision.toLowerCase() + ": " + task.getTitle(), "Project manager " + decision.toLowerCase() + " the submitted task.");
@@ -244,7 +248,11 @@ public class TaskController {
     boolean changed = task.isDone() != done;
     task.setDone(done);
     if (done) task.setApprovalStatus("APPROVED");
-    else if ("APPROVED".equals(task.getApprovalStatus())) task.setApprovalStatus("NOT_SUBMITTED");
+    else if ("APPROVED".equals(task.getApprovalStatus())) {
+      task.setApprovalStatus("NOT_SUBMITTED");
+      task.setProgressPercent(0);
+      task.setProgressUpdatedAt(LocalDateTime.now());
+    }
     TaskItem saved = tasks.save(task);
     if (changed && task.getProjectId() != null && !task.getProjectId().isBlank()) {
       projectActivity.record(task.getProjectId(), actorId,
