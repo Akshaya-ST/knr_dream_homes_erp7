@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../data/app_state.dart';
+import '../../models/models.dart';
 
 class SiteEngineerQualityScreen extends StatefulWidget {
   const SiteEngineerQualityScreen({super.key});
@@ -162,6 +163,9 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
       final error=id==null?null:appState.qualityErrors[id];
       final records=id==null?const <String,List<Map<String,dynamic>>>{}:appState.remoteQualityRecords[id]??const {};
       final handover=id==null?const <String,dynamic>{}:appState.remoteHandoverChecklists[id]??const {};
+      final canUpdateHandover = appState.currentUser?.role == UserRole.projectManager ||
+          appState.currentUser?.role == UserRole.managingDirector ||
+          appState.currentUser?.role == UserRole.superAdmin;
       List<Map<String,dynamic>> rows(String kind)=>records[kind]??const [];
       return Column(children:[
         Padding(padding:const EdgeInsets.all(14),child:Row(children:[
@@ -198,7 +202,7 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
               const Divider(),Text('Customer feedback: ${handover['customerFeedback']??'Not provided'}'),
               Text('MD remarks: ${handover['mdRemarks']??'Not provided'}'),
               const SizedBox(height:12),Align(alignment:Alignment.centerRight,child:FilledButton.icon(
-                onPressed:()=>_handover(handover),icon:const Icon(Icons.edit),label:const Text('Update checklist'))),
+                onPressed:canUpdateHandover?()=>_handover(handover):null,icon:const Icon(Icons.edit),label:Text(canUpdateHandover?'Update checklist':'Project Manager approval required'))),
             ])))])
           ]))
       ]);
