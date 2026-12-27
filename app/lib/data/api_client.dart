@@ -215,6 +215,11 @@ class ApiClient {
       (await _request('GET', '/hr/attendance',
         query: {'date': date.toIso8601String().substring(0, 10)},
         authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<List<Map<String, dynamic>>> listHrAttendanceRange(DateTime from, DateTime to) async =>
+      (await _request('GET', '/hr/attendance/report', query: {
+        'from': from.toIso8601String().substring(0, 10),
+        'to': to.toIso8601String().substring(0, 10),
+      }, authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
   Future<Map<String, dynamic>> markHrAttendance(Map<String, dynamic> data) =>
       _request('POST', '/hr/attendance', body: data, authenticated: true);
   Future<List<Map<String, dynamic>>> listMyAttendance(DateTime from, DateTime to) async =>
