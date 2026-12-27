@@ -163,11 +163,11 @@ The trainee and site-engineer assigned-work screens now use live backend data.
 
 - `GET /api/projects/mine` returns only projects assigned to the authenticated user.
 - `GET /api/projects` returns all projects to Project Manager-level roles and only assigned projects to other roles.
-- Project detail, stage, document, and assignment reads verify project membership for non-manager roles.
+- Project detail, stage, document, and assignment reads verify membership for Employee, Trainee, Site Engineer, and Client roles. Finance, HR, Stock/Purchase, and management retain their existing broader project visibility.
 - `GET /api/tasks` returns all tasks to Project Manager-level roles and only the signed-in user's assigned tasks to other roles.
 - Assigned-work screens show project status, average stage progress, stage details, task deadlines, and completion state.
 - Employees can mark their own assigned tasks complete or reopen them through `PATCH /api/tasks/{id}/done`; the backend checks task ownership.
 
 The employee project scope is based on rows in `project_assignments`, not only the cached `assigned_project_ids` user field. The project membership check is enforced by Spring Boot and is not dependent on Flutter filtering.
 
-The shared live assigned-work screen is currently connected to the Trainee and Site Engineer dashboards. Other role-specific assigned-work placeholder screens and a standalone generic Employee dashboard still need to be connected. Task ownership is enforced for completion updates; Project Manager-level users retain the existing broader task-management access.
+The shared live assigned-work screen is connected to the Employee, Trainee, and Site Engineer dashboards. Other role-specific assigned-work placeholder screens still need to be connected. Task ownership is enforced for completion updates; Project Manager-level users retain the existing broader task-management access.
