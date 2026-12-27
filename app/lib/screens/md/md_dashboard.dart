@@ -10,8 +10,19 @@ import 'md_notifications_screen.dart';
 import 'md_profile_screen.dart';
 import 'md_project_updates_screen.dart';
 
-class MdDashboard extends StatelessWidget {
+class MdDashboard extends StatefulWidget {
   const MdDashboard({super.key});
+
+  @override
+  State<MdDashboard> createState() => _MdDashboardState();
+}
+
+class _MdDashboardState extends State<MdDashboard> {
+  @override
+  void initState() {
+    super.initState();
+    appState.refreshApprovalsRemote();
+  }
 
   @override
   Widget build(BuildContext context) {
