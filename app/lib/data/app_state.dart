@@ -595,6 +595,63 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // ---- Labour management (remote) ----------------------------------------
+  final Map<String, List<Map<String, dynamic>>> remoteLabourRecords = {};
+  final Set<String> labourLoading = {};
+  final Map<String, String> labourErrors = {};
+
+  Future<void> refreshLabourRemote(String projectId) async {
+    labourLoading.add(projectId);
+    labourErrors.remove(projectId);
+    notifyListeners();
+    try {
+      remoteLabourRecords[projectId] = await api.listLabourRecords(projectId);
+    } on ApiException catch (e) {
+      labourErrors[projectId] = e.message;
+    } catch (_) {
+      labourErrors[projectId] =
+          'Unable to load labour records. Check the backend connection.';
+    } finally {
+      labourLoading.remove(projectId);
+      notifyListeners();
+    }
+  }
+
+  Future<String?> saveLabourRecordRemote({
+    required String projectId,
+    required String trade,
+    required int workerCount,
+    required String contractor,
+    required DateTime workDate,
+    required double hours,
+    int? stageNumber,
+  }) async {
+    if (trade.trim().isEmpty) return 'Labour trade is required.';
+    if (workerCount <= 0) return 'Worker count must be greater than zero.';
+    if (hours <= 0 || hours > 24) return 'Working hours must be between 0 and 24.';
+    if (stageNumber != null && stageNumber < 1) {
+      return 'Stage number must be a positive integer.';
+    }
+    try {
+      await api.saveLabourRecord(projectId, {
+        'trade': trade.trim(),
+        'workerCount': workerCount,
+        if (contractor.trim().isNotEmpty) 'contractor': contractor.trim(),
+        'workDate': workDate.toIso8601String().split('T').first,
+        'hours': hours,
+        if (stageNumber != null) 'stageNumber': stageNumber,
+      });
+      await refreshLabourRemote(projectId);
+      logAudit(AuditAction.workAssigned,
+          'Recorded labour workers for project ' + projectId);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save the labour record.';
+    }
+  }
+
   // ---- Quality, safety and project handover ------------------------------
   static const List<String> qualityKinds = [
     'cube-tests', 'certificates', 'leak-tests', 'incidents', 'snags',
