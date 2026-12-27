@@ -868,32 +868,56 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- Profile Update API -------------------------------------------------
-  void updateProfile({
+  Future<String?> updateProfileRemote({
     required String fullName,
-    required String email,
     required String contactNumber,
-    DateTime? dateOfBirth,
+    String? dateOfBirth,
     String? homeAddress,
     String? emergencyContactNumber,
     String? emergencyContactAddress,
     String? socialMediaLinks,
-    Uint8List? profileImageBytes,
-  }) {
-    final u = currentUser;
-    if (u == null) return;
-    u.fullName = fullName;
-    u.email = email;
-    u.mobile = contactNumber;
-    u.dateOfBirth = dateOfBirth;
-    u.homeAddress = homeAddress;
-    u.emergencyContactNumber = emergencyContactNumber;
-    u.emergencyContactAddress = emergencyContactAddress;
-    u.socialMediaLinks = socialMediaLinks;
-    if (profileImageBytes != null) {
-      u.profileImageBytes = profileImageBytes;
+  }) async {
+    final user = currentUser;
+    if (user == null) return 'Please sign in again.';
+    if (fullName.trim().isEmpty) return 'Full name is required.';
+    try {
+      final updated = await api.updateOwnProfile(user.id, {
+        'fullName': fullName.trim(),
+        'mobile': contactNumber.trim(),
+        'dateOfBirth': dateOfBirth,
+        'homeAddress': homeAddress?.trim() ?? '',
+        'emergencyContactNumber': emergencyContactNumber?.trim() ?? '',
+        'emergencyContactAddress': emergencyContactAddress?.trim() ?? '',
+        'socialMediaLinks': socialMediaLinks?.trim() ?? '',
+      });
+      currentUser = _userFromApi(updated);
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save profile. Check the backend connection.';
     }
-    logAudit(AuditAction.profileUpdated, 'Profile details updated');
-    notifyListeners();
+  }
+
+  Future<String?> changeOwnPasswordRemote({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = currentUser;
+    if (user == null) return 'Please sign in again.';
+    try {
+      await api.changeOwnPassword(
+        id: user.id,
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to change password. Check the backend connection.';
+    }
   }
 
   // ---- Creation Hierarchy -------------------------------------------------
@@ -1470,6 +1494,11 @@ class AppState extends ChangeNotifier {
       createdBy: data['createdBy']?.toString(),
       approvedBy: data['approvedBy']?.toString(),
       otpVerifiedAt: DateTime.tryParse(data['otpVerifiedAt']?.toString() ?? ''),
+      dateOfBirth: DateTime.tryParse(data['dateOfBirth']?.toString() ?? ''),
+      homeAddress: data['homeAddress']?.toString(),
+      emergencyContactNumber: data['emergencyContactNumber']?.toString(),
+      emergencyContactAddress: data['emergencyContactAddress']?.toString(),
+      socialMediaLinks: data['socialMediaLinks']?.toString(),
     );
   }
 
