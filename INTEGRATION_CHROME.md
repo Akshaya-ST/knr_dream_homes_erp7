@@ -219,3 +219,27 @@ Profile-photo upload is not enabled in this integration. Although the user model
 - Upload validation checks the allowed extension and the leading file signature for PDF, PNG, JPEG, DOCX, and XLSX. The backend also enforces the 20 MB limit. These checks are basic format validation, not antivirus scanning.
 - Back up the configured upload directory together with PostgreSQL. Local disk storage is suitable for a single-server deployment; multi-instance/cloud deployments should move to shared object storage with private access and retention controls.
 - Older document rows whose `file_url` values are external URLs are metadata-only in this secure-download flow; they must be migrated into the configured storage directory through an authorized upload before the download endpoint can serve them.
+
+
+## 16. Project activity timeline
+
+The project detail screen now includes a Project Activity Timeline. It reads the authenticated endpoint:
+
+- `GET /api/projects/{projectId}/activity` — returns the latest 200 events for the requested project, newest first. The backend requires `projects.view` and applies the same project-membership check used by project detail and stage reads.
+
+The backend records project-scoped events for:
+- Project creation and changes to project details.
+- Stage progress, inspection-status, and approval-status updates.
+- Project document uploads.
+- Project messages (the activity entry records that a message was posted; it does not copy the message text into the audit timeline).
+- Project member assignment and removal.
+
+Each entry stores the project ID, actor ID when available, actor name, actor role, event type, title, detail, and timestamp. Activity records are append-only through the application API; no edit or delete endpoint is exposed. The global `/api/audit` and `/api/audit/me` endpoints remain separate.
+
+For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_03__project_activity_timeline.sql
+```
+
+For a fresh database, the updated `database/schema.sql` includes the activity table and index. Activity tracking begins after the migration and code are deployed; historical project events are not reconstructed from existing records. The endpoint returns at most 200 recent entries per project.
