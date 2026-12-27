@@ -1309,6 +1309,33 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<List<Map<String, dynamic>>> loadProjectAssignmentsRemote(String projectId) async {
+    try {
+      return await api.listProjectAssignments(projectId);
+    } on ApiException {
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<String?> removeProjectAssignmentRemote({
+    required String projectId,
+    required String userId,
+  }) async {
+    try {
+      await api.removeProjectUser(projectId, userId);
+      await refreshUsersRemote();
+      logAudit(AuditAction.projectAllocated,
+          'Removed user $userId from project $projectId');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to remove the project assignment. Check the backend connection.';
+    }
+  }
+
   bool allocateProjectToUser({
     required String userIdOrCode,
     required String projectId,
