@@ -52,8 +52,10 @@ public class ProjectDocumentStorageService {
     if (!target.startsWith(projectDirectory)) {
       throw new SecurityException("Invalid document storage path.");
     }
-    Files.copy(file.getInputStream(), target);
-    return new StoredDocument(storageKey, safeName, contentType(extension));
+    try (var input = file.getInputStream()) {
+      Files.copy(input, target);
+    }
+    return new StoredDocument(storageKey, safeName, mimeTypeForExtension(extension));
   }
 
   public Resource load(String projectId, String storageKey) throws IOException {
@@ -70,10 +72,10 @@ public class ProjectDocumentStorageService {
 
   public String contentType(String storageKey) {
     String extension = storageKey.substring(storageKey.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-    return contentType(extension);
+    return mimeTypeForExtension(extension);
   }
 
-  private String contentType(String extension) {
+  private String mimeTypeForExtension(String extension) {
     return switch (extension) {
       case "pdf" -> "application/pdf";
       case "png" -> "image/png";
