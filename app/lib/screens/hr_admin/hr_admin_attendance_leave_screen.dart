@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/app_state.dart';
 import '../../models/models.dart';
@@ -348,6 +349,29 @@ class _HrAdminAttendanceLeaveScreenState
     );
   }
 
+  String _csvCell(String value) {
+    final safe = RegExp(r'^[=+@\\-]').hasMatch(value) ? "'$value" : value;
+    return '"${safe.replaceAll('"', '""')}"';
+  }
+
+  Future<void> _copyReportCsv() async {
+    final rows = <String>['Date,Employee ID,Employee Name,Status'];
+    for (final record in reportRows) {
+      final id = record['userId']?.toString() ?? '';
+      rows.add([
+        _csvCell(record['attendanceDate']?.toString() ?? ''),
+        _csvCell(id),
+        _csvCell(_employeeName(id)),
+        _csvCell(record['status']?.toString() ?? ''),
+      ].join(','));
+    }
+    await Clipboard.setData(ClipboardData(text: rows.join('\\n')));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Attendance CSV copied. Paste it into Excel or Sheets.')),
+    );
+  }
+
   Widget _reportTab() {
     final counts = <String, int>{
       'PRESENT': 0, 'ABSENT': 0, 'HALF_DAY': 0, 'ON_LEAVE': 0,
@@ -390,7 +414,19 @@ class _HrAdminAttendanceLeaveScreenState
             ],
           ),
           const SizedBox(height: 16),
-          Text('Employee-wise records', style: Theme.of(context).textTheme.titleMedium),
+          Row(
+            children: [
+              Expanded(
+                child: Text('Employee-wise records',
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
+              OutlinedButton.icon(
+                onPressed: reportRows.isEmpty || reportLoading ? null : _copyReportCsv,
+                icon: const Icon(Icons.copy),
+                label: const Text('Copy CSV'),
+              ),
+            ],
+          ),
           if (reportRows.isEmpty && !reportLoading && reportError == null)
             const Padding(
               padding: EdgeInsets.all(16),
