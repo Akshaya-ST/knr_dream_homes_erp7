@@ -18,6 +18,8 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
   bool submitting = false;
   String? error;
   List<Map<String, dynamic>> requests = [];
+  List<Map<String, dynamic>> attendanceRows = [];
+  String? attendanceError;
 
   @override
   void initState() {
@@ -36,9 +38,20 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
     try {
       final rows = await appState.api.listLeaveRequests();
       final userId = appState.currentUser?.id;
+      List<Map<String, dynamic>> ownAttendance = [];
+      String? ownAttendanceError;
+      try {
+        final today = DateTime.now();
+        final start = today.subtract(const Duration(days: 30));
+        ownAttendance = await appState.api.listMyAttendance(start, today);
+      } catch (e) {
+        ownAttendanceError = e.toString();
+      }
       if (!mounted) return;
       setState(() {
         requests = rows.where((r) => r['userId']?.toString() == userId).toList();
+        attendanceRows = ownAttendance;
+        attendanceError = ownAttendanceError;
         loading = false;
       });
     } catch (e) {
@@ -166,6 +179,30 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
                   : const Icon(Icons.send),
               label: Text(submitting ? 'Submitting...' : 'Submit leave request'),
             ),
+            const Divider(height: 32),
+            Text('My attendance • last 30 days',
+                style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            if (attendanceError != null)
+              ListTile(
+                title: Text(attendanceError!),
+                trailing: TextButton(onPressed: _load, child: const Text('Retry')),
+              )
+            else if (attendanceRows.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('No attendance records found for the last 30 days.'),
+              )
+            else
+              for (final record in attendanceRows)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.fact_check_outlined),
+                    title: Text(record['attendanceDate']?.toString() ?? ''),
+                    subtitle: Text(record['remarks']?.toString() ?? ''),
+                    trailing: Text(record['status']?.toString() ?? ''),
+                  ),
+                ),
             const Divider(height: 32),
             Text('My request history', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
