@@ -37,6 +37,101 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
     return id;
   }
 
+  Future<void> _editTask(Map<String, dynamic> task) async {
+    final rawId = task['id'];
+    final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
+    if (id == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This task has an invalid ID.')),
+      );
+      return;
+    }
+    if ((task['projectId']?.toString() ?? '').isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Link this legacy task to a project before editing it.')),
+      );
+      return;
+    }
+
+    final assigneeController = TextEditingController(
+      text: task['assignedTo']?.toString() ?? '',
+    );
+    final parsedDate = DateTime.tryParse(task['dueDate']?.toString() ?? '');
+    DateTime selectedDate = parsedDate ?? DateTime.now().add(const Duration(days: 2));
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Update task assignment'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Task: ${task['title'] ?? 'Untitled task'}'),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: assigneeController,
+                  decoration: const InputDecoration(
+                    labelText: 'New employee ID',
+                    helperText: 'Employee must already be assigned to this project.',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text('Due date'),
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: Text(_dateLabel(selectedDate.toIso8601String())),
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: selectedDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) setDialogState(() => selectedDate = picked);
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('CANCEL'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('SAVE'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (result == true) {
+      final assignee = assigneeController.text.trim();
+      if (assignee.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter an employee ID.')),
+        );
+      } else {
+        final error = await appState.updateTaskRemote(
+          taskId: id,
+          assignedTo: assignee,
+          dueDate: selectedDate,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error ?? 'Task assignment and deadline updated.')),
+        );
+      }
+    }
+    assigneeController.dispose();
+  }
+
   Future<void> _toggleTask(Map<String, dynamic> task, bool done) async {
     final rawId = task['id'];
     final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
@@ -138,6 +233,11 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                         'Assigned to: ${task['assignedTo'] ?? 'Unassigned'}'
                         ' • Due: ${_dateLabel(task['dueDate'])}',
                       ),
+                    ),
+                    secondary: IconButton(
+                      tooltip: 'Reassign task / change deadline',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _editTask(task),
                     ),
                     activeColor: KnrColors.green,
                   ),
