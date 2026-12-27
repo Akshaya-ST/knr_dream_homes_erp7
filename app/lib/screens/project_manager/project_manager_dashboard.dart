@@ -9,6 +9,7 @@ import 'project_manager_notifications_screen.dart';
 import 'project_manager_profile_screen.dart';
 import 'project_manager_project_updates_screen.dart';
 import 'project_manager_projects_screen.dart';
+import 'project_manager_tasks_screen.dart';
 import 'project_manager_update_details_screen.dart';
 
 class ProjectManagerDashboard extends StatelessWidget {
@@ -166,6 +167,22 @@ class ProjectManagerDashboard extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.work_outline),
                 label: const Text('ASSIGN WORK'),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ProjectManagerTasksScreen(),
+                  ),
+                ),
+                icon: const Icon(Icons.task_alt),
+                label: const Text('VIEW TASKS'),
               ),
             ),
           ),
