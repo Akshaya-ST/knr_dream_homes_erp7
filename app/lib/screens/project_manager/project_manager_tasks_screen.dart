@@ -241,10 +241,12 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                         IconButton(
                           tooltip: 'Task discussion',
                           icon: const Icon(Icons.forum_outlined),
-                          onPressed: () => showDialog<void>(
-                            context: context,
-                            builder: (_) => TaskCommentsDialog(task: task),
-                          ),
+                          onPressed: (task['projectId']?.toString() ?? '').isEmpty
+                              ? null
+                              : () => showDialog<void>(
+                                    context: context,
+                                    builder: (_) => TaskCommentsDialog(task: task),
+                                  ),
                         ),
                         IconButton(
                           tooltip: 'Reassign task / change deadline',
