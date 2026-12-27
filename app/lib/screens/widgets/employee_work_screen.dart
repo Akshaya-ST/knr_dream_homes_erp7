@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/app_state.dart';
 import '../../data/api_client.dart';
 import 'common.dart';
+import 'task_comments_dialog.dart';
 import '../client/client_project_detail_screen.dart';
 
 class EmployeeWorkScreen extends StatefulWidget {
@@ -222,9 +223,24 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                               _dateLabel(task['dueDate']),
                               done ? 'Completed' : 'Pending',
                             ].join(' • ')),
-                            secondary: updating
-                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Icon(Icons.assignment_outlined),
+                            secondary: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Task discussion',
+                                  icon: const Icon(Icons.forum_outlined),
+                                  onPressed: id == null
+                                      ? null
+                                      : () => showDialog<void>(
+                                            context: context,
+                                            builder: (_) => TaskCommentsDialog(task: task),
+                                          ),
+                                ),
+                                updating
+                                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                                    : const Icon(Icons.assignment_outlined),
+                              ],
+                            ),
                           ),
                         );
                       }),
