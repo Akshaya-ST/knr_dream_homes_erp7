@@ -595,6 +595,77 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // ---- Quality, safety and project handover ------------------------------
+  static const List<String> qualityKinds = [
+    'cube-tests', 'certificates', 'leak-tests', 'incidents', 'snags',
+  ];
+  final Map<String, Map<String, List<Map<String, dynamic>>>> remoteQualityRecords = {};
+  final Map<String, Map<String, dynamic>> remoteHandoverChecklists = {};
+  final Set<String> qualityLoading = {};
+  final Map<String, String> qualityErrors = {};
+
+  Future<void> refreshQualityRemote(String projectId) async {
+    qualityLoading.add(projectId);
+    qualityErrors.remove(projectId);
+    notifyListeners();
+    try {
+      final responses = await Future.wait([
+        for (final kind in qualityKinds) api.listQualityRecords(projectId, kind),
+        api.getHandoverChecklist(projectId),
+      ]);
+      final records = <String, List<Map<String, dynamic>>>{};
+      for (var i = 0; i < qualityKinds.length; i++) {
+        records[qualityKinds[i]] = responses[i] as List<Map<String, dynamic>>;
+      }
+      remoteQualityRecords[projectId] = records;
+      remoteHandoverChecklists[projectId] =
+          responses[qualityKinds.length] as Map<String, dynamic>;
+    } on ApiException catch (e) {
+      qualityErrors[projectId] = e.message;
+    } catch (_) {
+      qualityErrors[projectId] =
+          'Unable to load quality records. Check the backend connection.';
+    } finally {
+      qualityLoading.remove(projectId);
+      notifyListeners();
+    }
+  }
+
+  Future<String?> saveQualityRecordRemote({
+    required String projectId,
+    required String kind,
+    required Map<String, dynamic> data,
+  }) async {
+    if (!qualityKinds.contains(kind)) return 'Unsupported quality record type.';
+    try {
+      await api.saveQualityRecord(projectId, kind, data);
+      await refreshQualityRemote(projectId);
+      logAudit(AuditAction.workAssigned, 'Saved $kind record for project $projectId');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save the quality record.';
+    }
+  }
+
+  Future<String?> saveHandoverRemote(
+    String projectId,
+    Map<String, dynamic> checklist,
+  ) async {
+    try {
+      final saved = await api.saveHandoverChecklist(projectId, checklist);
+      remoteHandoverChecklists[projectId] = saved;
+      logAudit(AuditAction.approval, 'Updated project handover checklist for $projectId');
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save the handover checklist.';
+    }
+  }
+
   // ---- Remote notifications ----------------------------------------------
   bool notificationsLoading = false;
   String? notificationsError;
