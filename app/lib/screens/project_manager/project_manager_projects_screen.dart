@@ -2,24 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
-import '../../models/models.dart';
 import '../widgets/common.dart';
 
 enum _ProjectTab { ongoing, completed, startNew }
-
-class _PmProjectItem {
-  _PmProjectItem({
-    required this.id,
-    required this.name,
-    required this.client,
-    required this.status,
-  });
-
-  final String id;
-  final String name;
-  final String client;
-  final ProjectStatus status;
-}
 
 class ProjectManagerProjectsScreen extends StatefulWidget {
   const ProjectManagerProjectsScreen({super.key});
@@ -32,165 +17,159 @@ class ProjectManagerProjectsScreen extends StatefulWidget {
 class _ProjectManagerProjectsScreenState
     extends State<ProjectManagerProjectsScreen> {
   _ProjectTab _selectedTab = _ProjectTab.ongoing;
+  final _nameCtrl = TextEditingController();
+  final _clientCtrl = TextEditingController();
+  bool _creating = false;
 
-  /// Demo catalog of projects belonging to this Project Manager.
-  List<_PmProjectItem> get _myProjects {
-    final pmId = appState.currentUser?.id ?? 'USR-003';
-    if (pmId == 'USR-003') {
-      return [
-        _PmProjectItem(
-          id: 'PRJ-001',
-          name: 'KNR Residence – Kalapatti',
-          client: 'Suresh Kumar',
-          status: ProjectStatus.ongoing,
-        ),
-        _PmProjectItem(
-          id: 'PRJ-002',
-          name: 'KNR Villa – Singanallur',
-          client: 'Priya',
-          status: ProjectStatus.ongoing,
-        ),
-        _PmProjectItem(
-          id: 'PRJ-004',
-          name: 'KNR Dream Home – Avinashi Rd',
-          client: 'Naveen',
-          status: ProjectStatus.completed,
-        ),
-      ];
-    }
-    return [
-      _PmProjectItem(
-        id: 'PRJ-001',
-        name: 'KNR Residence – Kalapatti',
-        client: 'Suresh Kumar',
-        status: ProjectStatus.ongoing,
-      ),
-    ];
+  @override
+  void initState() {
+    super.initState();
+    appState.refreshProjectsRemote();
   }
 
-  List<_PmProjectItem> get _filteredProjects {
-    return _myProjects.where((p) {
-      if (_selectedTab == _ProjectTab.ongoing) {
-        return p.status == ProjectStatus.ongoing ||
-            p.status == ProjectStatus.planning;
-      }
-      if (_selectedTab == _ProjectTab.completed) {
-        return p.status == ProjectStatus.completed;
-      }
-      return false;
-    }).toList();
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _clientCtrl.dispose();
+    super.dispose();
+  }
+
+  String _status(Map<String, dynamic> project) =>
+      (project['status'] ?? 'PLANNING').toString().toUpperCase();
+
+  bool _isCompleted(Map<String, dynamic> project) =>
+      _status(project) == 'COMPLETED';
+
+  List<Map<String, dynamic>> get _filteredProjects =>
+      appState.remoteProjects.where((p) =>
+        _selectedTab == _ProjectTab.completed
+            ? _isCompleted(p)
+            : !_isCompleted(p)).toList();
+
+  Future<void> _createProject() async {
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a project name.')),
+      );
+      return;
+    }
+    setState(() => _creating = true);
+    final error = await appState.createProjectRemote(
+      name: name,
+      client: _clientCtrl.text.trim(),
+    );
+    if (!mounted) return;
+    setState(() => _creating = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error ?? 'Project created successfully.')),
+    );
+    if (error == null) {
+      _nameCtrl.clear();
+      _clientCtrl.clear();
+      setState(() => _selectedTab = _ProjectTab.ongoing);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final showStartNew = _selectedTab == _ProjectTab.startNew;
-
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: const KnrHeader(
-        title: 'Project Manager • Projects',
-        showBack: true,
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: showStartNew
-                ? _buildStartNewProjectView()
-                : _buildProjectList(),
+      appBar: const KnrHeader(title: 'Project Manager • Projects', showBack: true),
+      body: Column(children: [
+        Expanded(
+          child: _selectedTab == _ProjectTab.startNew
+              ? _buildStartNewProjectView()
+              : _buildProjectList(),
+        ),
+        Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: KnrColors.border)),
           ),
-          // Bottom navigation bar: ONGOING | COMPLETED | START A NEW PROJECT
-          Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: KnrColors.border)),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _BottomTabButton(
-                    label: 'ONGOING',
-                    selected: _selectedTab == _ProjectTab.ongoing,
-                    onTap: () =>
-                        setState(() => _selectedTab = _ProjectTab.ongoing),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _BottomTabButton(
-                    label: 'COMPLETED',
-                    selected: _selectedTab == _ProjectTab.completed,
-                    onTap: () =>
-                        setState(() => _selectedTab = _ProjectTab.completed),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  flex: 2,
-                  child: _BottomTabButton(
-                    label: 'START A NEW PROJECT',
-                    selected: _selectedTab == _ProjectTab.startNew,
-                    onTap: () =>
-                        setState(() => _selectedTab = _ProjectTab.startNew),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(children: [
+            Expanded(child: _BottomTabButton(
+              label: 'ONGOING',
+              selected: _selectedTab == _ProjectTab.ongoing,
+              onTap: () => setState(() => _selectedTab = _ProjectTab.ongoing),
+            )),
+            const SizedBox(width: 6),
+            Expanded(child: _BottomTabButton(
+              label: 'COMPLETED',
+              selected: _selectedTab == _ProjectTab.completed,
+              onTap: () => setState(() => _selectedTab = _ProjectTab.completed),
+            )),
+            const SizedBox(width: 6),
+            Expanded(flex: 2, child: _BottomTabButton(
+              label: 'START A NEW PROJECT',
+              selected: _selectedTab == _ProjectTab.startNew,
+              onTap: () => setState(() => _selectedTab = _ProjectTab.startNew),
+            )),
+          ]),
+        ),
+      ]),
     );
   }
 
   Widget _buildProjectList() {
-    final list = _filteredProjects;
-    if (list.isEmpty) {
-      return Center(
-        child: Text(
-          _selectedTab == _ProjectTab.ongoing
-              ? 'No ongoing projects.'
-              : 'No completed projects.',
-          style: const TextStyle(color: Colors.black54),
-        ),
-      );
-    }
-
-    return ListView.separated(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      itemCount: list.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (_, i) {
-        final p = list[i];
-        final color = p.status == ProjectStatus.completed
-            ? KnrColors.green
-            : KnrColors.primary;
-        return Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: KnrColors.border),
-          ),
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: color.withValues(alpha: 0.12),
-              child: Icon(Icons.apartment, color: color),
-            ),
-            title: Text(
-              '${p.id} • ${p.name}',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            subtitle: Text('Client: ${p.client} • ${p.status.label}'),
-            trailing: Chip(
-              label: Text(
-                p.status.label,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: color,
+    return AnimatedBuilder(
+      animation: appState,
+      builder: (context, _) {
+        if (appState.projectsLoading && appState.remoteProjects.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (appState.projectsError != null && appState.remoteProjects.isEmpty) {
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(appState.projectsError!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: appState.refreshProjectsRemote,
+                child: const Text('Retry')),
+            ]),
+          ));
+        }
+        final list = _filteredProjects;
+        if (list.isEmpty) {
+          return Center(child: Text(_selectedTab == _ProjectTab.ongoing
+              ? 'No ongoing projects found in the database.'
+              : 'No completed projects found in the database.'));
+        }
+        return RefreshIndicator(
+          onRefresh: appState.refreshProjectsRemote,
+          child: ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            itemCount: list.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (_, i) {
+              final p = list[i];
+              final status = _status(p);
+              final completed = _isCompleted(p);
+              final color = completed ? KnrColors.green : KnrColors.primary;
+              return Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: const BorderSide(color: KnrColors.border),
                 ),
-              ),
-            ),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: color.withValues(alpha: 0.12),
+                    child: Icon(Icons.apartment, color: color),
+                  ),
+                  title: Text('${p['id'] ?? ''} • ${p['name'] ?? 'Unnamed project'}',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text('Client: ${p['client'] ?? 'Not specified'} • $status'),
+                  trailing: IconButton(
+                    tooltip: 'Refresh projects',
+                    icon: const Icon(Icons.refresh),
+                    onPressed: appState.refreshProjectsRemote,
+                  ),
+                ),
+              );
+            },
           ),
         );
       },
@@ -198,59 +177,29 @@ class _ProjectManagerProjectsScreenState
   }
 
   Widget _buildStartNewProjectView() {
-    final nameCtrl = TextEditingController();
-    final clientCtrl = TextEditingController();
-
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'START A NEW PROJECT',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: KnrColors.primaryDark,
-          ),
-        ),
+        const Text('START A NEW PROJECT', textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800,
+            color: KnrColors.primaryDark)),
         const SizedBox(height: 20),
-        TextField(
-          controller: nameCtrl,
+        TextField(controller: _nameCtrl,
           decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.apartment_outlined),
-            labelText: 'Project Name',
-          ),
-        ),
+            prefixIcon: Icon(Icons.apartment_outlined), labelText: 'Project Name')),
         const SizedBox(height: 14),
-        TextField(
-          controller: clientCtrl,
+        TextField(controller: _clientCtrl,
           decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.person_outline),
-            labelText: 'Client Name / Client ID',
-          ),
-        ),
+            prefixIcon: Icon(Icons.person_outline), labelText: 'Client Name / Client ID')),
         const SizedBox(height: 20),
         FilledButton.icon(
-          onPressed: () {
-            if (nameCtrl.text.trim().isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Please enter a project name.')),
-              );
-              return;
-            }
-            // TODO(backend): POST /projects to create a new project
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'New project request queued: ${nameCtrl.text.trim()}',
-                ),
-              ),
-            );
-            setState(() => _selectedTab = _ProjectTab.ongoing);
-          },
-          icon: const Icon(Icons.add),
-          label: const Text('CREATE PROJECT'),
+          onPressed: _creating ? null : _createProject,
+          icon: _creating
+              ? const SizedBox(width: 18, height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.add),
+          label: Text(_creating ? 'CREATING...' : 'CREATE PROJECT'),
         ),
       ],
     );
@@ -281,20 +230,12 @@ class _BottomTabButton extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? KnrColors.primary : KnrColors.border,
-            ),
+            border: Border.all(color: selected ? KnrColors.primary : KnrColors.border),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: selected ? Colors.white : KnrColors.primaryDark,
-            ),
-          ),
+          child: Text(label, textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800,
+              color: selected ? Colors.white : KnrColors.primaryDark)),
         ),
       ),
     );
