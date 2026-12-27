@@ -99,6 +99,30 @@ public class RbacService {
         .contains(action);
   }
 
+  public Map<String, Set<String>> permissionsFor(String role) {
+    return MATRIX.getOrDefault(role, Map.of());
+  }
+
+  public void requireRoleChangeAllowed(String actorId, String targetId,
+      String actorRole, String currentRole, String newRole) {
+    if (actorId == null || targetId == null || actorId.equals(targetId)) {
+      throw new SecurityException("You cannot change your own role");
+    }
+    if (!MATRIX.containsKey(newRole)) {
+      throw new IllegalArgumentException("Unsupported role: " + newRole);
+    }
+    int actorLevel = hierarchyLevel(actorRole);
+    int currentLevel = hierarchyLevel(currentRole);
+    int newLevel = hierarchyLevel(newRole);
+    if (actorLevel < 0 || currentLevel < 0 || newLevel < 0
+        || currentLevel >= actorLevel || newLevel >= actorLevel) {
+      throw new SecurityException("You may only change users and assign roles below your own access level");
+    }
+    if ("superAdmin".equals(newRole)) {
+      throw new SecurityException("System Admin role cannot be assigned through this operation");
+    }
+  }
+
   public int hierarchyLevel(String role) {
     if (role == null) {
       return -1;
