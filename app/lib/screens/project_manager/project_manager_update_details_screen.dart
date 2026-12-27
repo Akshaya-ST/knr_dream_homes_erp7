@@ -233,6 +233,7 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
     );
     final formKey = GlobalKey<FormState>();
     String? result;
+    var didSave = false;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -274,6 +275,7 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
           FilledButton(
             onPressed: () {
               if (!formKey.currentState!.validate()) return;
+              didSave = true;
               Navigator.pop(dialogContext);
             },
             child: const Text('SAVE'),
@@ -282,7 +284,7 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
       ),
     );
     final progress = int.tryParse(progressCtrl.text);
-    if (progress != null) {
+    if (didSave && progress != null) {
       result = await appState.updateProjectStageRemote(
         projectId: _projectId,
         stageNumber: number,
@@ -305,13 +307,6 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
       appBar: KnrHeader(
         title: 'Project Stages • $_projectId',
         showBack: true,
-        actions: [
-          IconButton(
-            tooltip: 'Refresh stages',
-            onPressed: () => appState.refreshProjectStagesRemote(_projectId),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
       ),
       body: ListenableBuilder(
         listenable: appState,
