@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -148,6 +149,66 @@ class ApiClient {
   Future<List<Map<String, dynamic>>> listProjectDocuments(String id) async =>
       (await _request('GET', '/projects/$id/documents', authenticated: true))
           ['items']?.cast<Map<String, dynamic>>() ?? [];
+
+  Future<List<Map<String, dynamic>>> listProjectMessages(String id) async =>
+      (await _request('GET', '/projects/$id/messages', authenticated: true))
+          ['items']?.cast<Map<String, dynamic>>() ?? [];
+
+  Future<Map<String, dynamic>> sendProjectMessage(String id, String message) =>
+      _request('POST', '/projects/$id/messages',
+          body: {'message': message}, authenticated: true);
+
+  Future<Uint8List> downloadProjectDocument(String projectId, int documentId) async {
+    final token = await readToken();
+    if (token == null || token.isEmpty) {
+      throw ApiException('Your session has expired. Please sign in again.');
+    }
+    final response = await _http.get(
+      _uri('/projects/$projectId/documents/$documentId/download'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      String message = 'Document download failed (${response.statusCode}).';
+      try {
+        final decoded = _decode(response.body);
+        message = decoded['message']?.toString() ?? message;
+      } catch (_) {}
+      throw ApiException(message, statusCode: response.statusCode);
+    }
+    return response.bodyBytes;
+  }
+
+  Future<Map<String, dynamic>> uploadProjectDocument({
+    required String projectId,
+    required Uint8List bytes,
+    required String fileName,
+    required String category,
+    String? stageTag,
+  }) async {
+    final token = await readToken();
+    if (token == null || token.isEmpty) {
+      throw ApiException('Your session has expired. Please sign in again.');
+    }
+    final request = http.MultipartRequest(
+      'POST', _uri('/projects/$projectId/documents/upload'),
+    );
+    request.headers['Authorization'] = 'Bearer $token';
+    request.fields['category'] = category;
+    if (stageTag != null && stageTag.trim().isNotEmpty) {
+      request.fields['stageTag'] = stageTag.trim();
+    }
+    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
+    final streamed = await request.send();
+    final response = await http.Response.fromStream(streamed);
+    final decoded = response.body.isEmpty ? <String, dynamic>{} : _decode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(
+        decoded['message']?.toString() ?? 'Document upload failed (${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
+    }
+    return decoded;
+  }
   Future<List<Map<String, dynamic>>> listProjectStages(String id) async =>
       (await _request('GET', '/projects/$id/stages', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
   Future<Map<String, dynamic>> updateProjectStage(String id, int stage, Map<String, dynamic> data) =>
