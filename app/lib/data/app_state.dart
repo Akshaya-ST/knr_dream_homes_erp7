@@ -1038,6 +1038,57 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<String?> updateUserRoleRemote({
+    required String userId,
+    required UserRole role,
+  }) async {
+    final actor = currentUser;
+    final target = users.where((u) => u.id == userId).firstOrNull;
+    if (actor == null || target == null) return 'User or current session was not found.';
+    if (actor.id == userId) return 'You cannot change your own role.';
+    if (target.role.hierarchyLevel >= actor.role.hierarchyLevel ||
+        role.hierarchyLevel >= actor.role.hierarchyLevel ||
+        role == UserRole.superAdmin) {
+      return 'You can only assign roles below your own access level.';
+    }
+    try {
+      await api.updateUserRole(userId, _roleToApi(role));
+      await refreshUsersRemote();
+      logAudit(AuditAction.userUpdated,
+          'Changed role for $userId to ${role.name}');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to update role. Check the backend connection.';
+    }
+  }
+
+  Future<Map<String, dynamic>?> getUserPermissionsRemote(String userId) async {
+    try {
+      return await api.getUserPermissions(userId);
+    } on ApiException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _roleToApi(UserRole role) {
+    switch (role) {
+      case UserRole.superAdmin: return 'superAdmin';
+      case UserRole.managingDirector: return 'managingDirector';
+      case UserRole.projectManager: return 'projectManager';
+      case UserRole.financeOfficer: return 'financeOfficer';
+      case UserRole.hrAdmin: return 'hrAdmin';
+      case UserRole.siteEngineer: return 'siteEngineer';
+      case UserRole.storePurchaseOfficer: return 'storePurchaseOfficer';
+      case UserRole.trainee: return 'trainee';
+      case UserRole.employee: return 'employee';
+      case UserRole.client: return 'client';
+    }
+  }
+
   Future<String?> setUserActiveRemote(String userId, bool active) async {
     try {
       await api.setUserActive(userId, active);
