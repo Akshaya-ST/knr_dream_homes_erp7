@@ -122,6 +122,19 @@ class ApiClient {
       _request('PATCH', '${ApiConfig.usersEndpoint}/$id/active',
           authenticated: true, body: {'active': active});
 
+  Future<Map<String, dynamic>> updateOwnProfile(String id, Map<String, dynamic> changes) =>
+      _request('PUT', '${ApiConfig.usersEndpoint}/$id', authenticated: true, body: changes);
+
+  Future<void> changeOwnPassword({
+    required String id,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _request('PATCH', '${ApiConfig.usersEndpoint}/$id/password',
+        authenticated: true,
+        body: {'currentPassword': currentPassword, 'newPassword': newPassword});
+  }
+
   // ---- Project management -------------------------------------------------
   Future<List<Map<String, dynamic>>> listProjects() async =>
       (await _request('GET', '/projects', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
