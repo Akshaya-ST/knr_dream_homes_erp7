@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
 import '../widgets/common.dart';
+import '../client/client_project_detail_screen.dart';
 
 enum _ProjectTab { ongoing, completed, startNew }
 
@@ -162,6 +163,12 @@ class _ProjectManagerProjectsScreenState
                   title: Text('${p['id'] ?? ''} • ${p['name'] ?? 'Unnamed project'}',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('Client: ${p['client'] ?? 'Not specified'} • $status'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ClientProjectDetailScreen(project: p),
+                    ),
+                  ),
                   trailing: IconButton(
                     tooltip: 'Refresh projects',
                     icon: const Icon(Icons.refresh),
