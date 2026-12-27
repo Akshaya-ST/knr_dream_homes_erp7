@@ -26,6 +26,7 @@ public class ProjectDocumentStorageService {
   }
 
   public StoredDocument store(String projectId, MultipartFile file) throws IOException {
+    validateProjectId(projectId);
     if (file == null || file.isEmpty()) {
       throw new IllegalArgumentException("Choose a non-empty document.");
     }
@@ -48,15 +49,26 @@ public class ProjectDocumentStorageService {
       throw new SecurityException("Invalid project storage path.");
     }
     Files.createDirectories(projectDirectory);
+    Path realRoot = root.toRealPath();
+    Path realProjectDirectory = projectDirectory.toRealPath();
+    if (!realProjectDirectory.startsWith(realRoot)) {
+      throw new SecurityException("Project storage directory resolves outside the upload root.");
+    }
     String storageKey = UUID.randomUUID() + "." + extension;
-    Path target = projectDirectory.resolve(storageKey).normalize();
-    if (!target.startsWith(projectDirectory)) {
+    Path target = realProjectDirectory.resolve(storageKey).normalize();
+    if (!target.startsWith(realProjectDirectory)) {
       throw new SecurityException("Invalid document storage path.");
     }
     try (var input = file.getInputStream()) {
       Files.copy(input, target);
     }
     return new StoredDocument(storageKey, safeName, mimeTypeForExtension(extension));
+  }
+
+  private void validateProjectId(String projectId) {
+    if (projectId == null || !projectId.matches("[A-Za-z0-9_-]{1,20}")) {
+      throw new IllegalArgumentException("Invalid project identifier for document storage.");
+    }
   }
 
   private void validateFileSignature(String extension, MultipartFile file) throws IOException {
@@ -86,15 +98,28 @@ public class ProjectDocumentStorageService {
   }
 
   public Resource load(String projectId, String storageKey) throws IOException {
+    validateProjectId(projectId);
     if (storageKey == null || !storageKey.matches("[a-fA-F0-9-]{36}\\.(pdf|png|jpg|jpeg|docx|xlsx)")) {
       throw new IllegalArgumentException("This document is not stored in the secure document store.");
     }
     Path projectDirectory = root.resolve(projectId).normalize();
-    Path target = projectDirectory.resolve(storageKey).normalize();
-    if (!target.startsWith(projectDirectory) || !Files.isRegularFile(target) || !Files.isReadable(target)) {
+    if (!projectDirectory.startsWith(root) || !Files.isDirectory(projectDirectory)) {
+      throw new java.nio.file.NoSuchFileException("Project document directory not found.");
+    }
+    Path realRoot = root.toRealPath();
+    Path realProjectDirectory = projectDirectory.toRealPath();
+    if (!realProjectDirectory.startsWith(realRoot)) {
+      throw new SecurityException("Project storage directory resolves outside the upload root.");
+    }
+    Path target = realProjectDirectory.resolve(storageKey).normalize();
+    if (!target.startsWith(realProjectDirectory) || !Files.isRegularFile(target) || !Files.isReadable(target)) {
       throw new java.nio.file.NoSuchFileException("Document file not found.");
     }
-    return new FileSystemResource(target);
+    Path realTarget = target.toRealPath();
+    if (!realTarget.startsWith(realProjectDirectory)) {
+      throw new SecurityException("Document resolves outside its project storage directory.");
+    }
+    return new FileSystemResource(realTarget);
   }
 
   public String contentType(String storageKey) {
