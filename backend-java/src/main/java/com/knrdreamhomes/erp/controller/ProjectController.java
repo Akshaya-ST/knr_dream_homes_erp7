@@ -37,10 +37,10 @@ public class ProjectController {
   @GetMapping
   public List<Project> listAll(Authentication auth) {
     String role = SecurityUtils.role(auth);
-    if (rbac.isAtLeast(role, "projectManager")) {
-      return projectService.listAll();
+    if (java.util.Set.of("employee", "trainee", "siteEngineer", "client").contains(role)) {
+      return projectService.listForUser(SecurityUtils.userId(auth));
     }
-    return projectService.listForUser(SecurityUtils.userId(auth));
+    return projectService.listAll();
   }
 
   @GetMapping("/mine")
