@@ -1154,6 +1154,7 @@ class AppState extends ChangeNotifier {
   Future<String?> createTaskRemote({
     required String title,
     required String description,
+    required String projectId,
     required String assignedTo,
     DateTime? dueDate,
   }) async {
@@ -1162,6 +1163,7 @@ class AppState extends ChangeNotifier {
       await api.createTask({
         'title': title.trim(),
         'project': description.trim(),
+        'projectId': projectId.trim(),
         'assignedTo': assignedTo,
         'dueDate': due.toIso8601String().split('T').first,
         'done': false,
