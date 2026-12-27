@@ -11,7 +11,6 @@ class AppState extends ChangeNotifier {
     _seedUsers();
     _seedNotifications();
     _seedInitialAuditLogs();
-    _seedApprovalRequests();
   }
 
   // ---- Session ------------------------------------------------------------
@@ -252,75 +251,77 @@ class AppState extends ChangeNotifier {
     _auditSeq = 3;
   }
 
-  void _seedApprovalRequests() {
-    approvalRequests.addAll([
-      ApprovalRequest(
-        id: 'APR-001',
-        senderId: 'USR-006',
-        senderName: 'K. Arun',
-        senderRole: 'Finance Officer',
-        title: 'High-Value Cement & Steel PO',
-        message:
-            'Requesting MD authorization for purchase order PO-2026-045 (Cement 500 Bags ₹1,75,000) and steel replenishment for Kalapatti Residence. Vendor: S. R. Traders. Delivery expected within 3 days.',
-        amount: 175000,
-        attachments: const [
-          'PO-2026-045_Quotation.pdf',
-          'Cement_Bill_Estimate.jpg',
-          'Vendor_Agreement_Sheet.pdf',
-        ],
-        timestamp: DateTime.now().subtract(const Duration(minutes: 25)),
-      ),
-      ApprovalRequest(
-        id: 'APR-002',
-        senderId: 'USR-003',
-        senderName: 'S. Prakash',
-        senderRole: 'Project Manager',
-        title: 'Kalapatti BOQ Variation & Extra Foundation Work',
-        message:
-            'Client requested additional foundation reinforcement and drainage modification at Kalapatti. Revised estimate attached. Please review and approve to proceed with subcontractor booking.',
-        amount: 245000,
-        attachments: const [
-          'Kalapatti_Variation_BOQ.pdf',
-          'Foundation_Site_Photo_1.jpg',
-          'Foundation_Site_Photo_2.jpg',
-        ],
-        timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      ),
-    ]);
-  }
+  // ---- Remote approvals ---------------------------------------------------
+  bool approvalsLoading = false;
+  String? approvalsError;
 
-  // ---- MD Approvals API ---------------------------------------------------
   int get pendingMdApprovalsCount => approvalRequests
       .where((r) => r.status == ApprovalRequestStatus.pending)
       .length;
 
-  void proceedApprovalRequest(ApprovalRequest req) {
-    req.status = ApprovalRequestStatus.approved;
-    logAudit(
-      AuditAction.approval,
-      'MD PROCEEDED approval ${req.id} (${req.title}) from ${req.senderName}',
+  ApprovalRequest _approvalFromApi(Map<String, dynamic> data) {
+    final rawStatus = (data['status'] ?? 'PENDING').toString().toUpperCase();
+    final status = switch (rawStatus) {
+      'PROCEEDED' || 'APPROVED' => ApprovalRequestStatus.approved,
+      'TERMINATED' || 'REJECTED' => ApprovalRequestStatus.terminated,
+      'NEED REVIEW' || 'NEED_REVIEW' => ApprovalRequestStatus.needReview,
+      _ => ApprovalRequestStatus.pending,
+    };
+    final rawAttachments = data['attachments'];
+    return ApprovalRequest(
+      id: data['id']?.toString() ?? '',
+      senderId: data['senderId']?.toString() ?? '',
+      senderName: data['senderName']?.toString() ?? 'Unknown requester',
+      senderRole: data['senderRole']?.toString() ?? '',
+      title: data['title']?.toString() ?? 'Approval request',
+      message: data['message']?.toString() ?? '',
+      timestamp: DateTime.tryParse(data['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      amount: (data['amount'] as num?)?.toInt() ?? 0,
+      attachments: rawAttachments is List
+          ? rawAttachments.map((item) => item.toString()).toList()
+          : const [],
+      status: status,
+      responseReason: data['responseReason']?.toString() ?? '',
     );
-    notifyListeners();
   }
 
-  void terminateApprovalRequest(ApprovalRequest req, String reason) {
-    req.status = ApprovalRequestStatus.terminated;
-    req.responseReason = reason;
-    logAudit(
-      AuditAction.rejection,
-      'MD TERMINATED approval ${req.id} — Reason: $reason',
-    );
+  Future<void> refreshApprovalsRemote() async {
+    approvalsLoading = true;
+    approvalsError = null;
     notifyListeners();
+    try {
+      final rows = await api.listApprovals();
+      approvalRequests
+        ..clear()
+        ..addAll(rows.map(_approvalFromApi));
+    } on ApiException catch (e) {
+      approvalsError = e.message;
+    } catch (_) {
+      approvalsError = 'Unable to load approvals. Check the backend connection.';
+    } finally {
+      approvalsLoading = false;
+      notifyListeners();
+    }
   }
 
-  void needReviewApprovalRequest(ApprovalRequest req, String description) {
-    req.status = ApprovalRequestStatus.needReview;
-    req.responseReason = description;
-    logAudit(
-      AuditAction.userUpdated,
-      'MD marked NEED REVIEW for ${req.id} — Area of review: $description',
-    );
-    notifyListeners();
+  Future<String?> respondToApprovalRemote(
+    ApprovalRequest req, {
+    required String status,
+    String reason = '',
+  }) async {
+    try {
+      await api.respondToApproval(req.id, status, reason);
+      await refreshApprovalsRemote();
+      logAudit(
+        status == 'TERMINATED' ? AuditAction.rejection : AuditAction.approval,
+        'Approval ${req.id} updated to $status',
+      );
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to update approval. Check the backend connection.';
+    }
   }
 
   // ---- Notifications API --------------------------------------------------
