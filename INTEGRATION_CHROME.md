@@ -297,7 +297,7 @@ Task discussion now includes a Task Attachments section. Assigned employees, tas
 - The backend checks the extension and file signature, stores files under the configured upload directory in a project/task-specific folder, and uses a random storage key rather than the supplied filename.
 - Attachment metadata stores the original display filename, uploader identity, project/task IDs, and upload timestamp. The file bytes are not stored in PostgreSQL.
 - Uploads create a generic `TASK_ATTACHMENT_UPLOADED` project activity event and notify the task assignee and creator (excluding the uploader).
-- There is no attachment delete endpoint in this integration. Uploaded files are retained until a separate authorized retention workflow is implemented.
+- There is no attachment delete endpoint in this integration. Uploaded files are retained until a separate authorized retention workflow is implemented. File signatures are checked against the allowed extensions, but uploads are not antivirus-scanned; use trusted files only until malware scanning is added.
 
 For an existing database, apply this migration once from the repository root:
 
