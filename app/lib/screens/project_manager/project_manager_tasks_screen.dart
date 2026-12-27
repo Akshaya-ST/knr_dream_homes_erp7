@@ -17,6 +17,7 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
   void initState() {
     super.initState();
     appState.refreshTasksRemote();
+    appState.refreshProjectsRemote();
   }
 
   String _dateLabel(dynamic value) {
@@ -25,6 +26,15 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
     if (parsed == null) return value.toString();
     return '${parsed.day.toString().padLeft(2, '0')}/'
         '${parsed.month.toString().padLeft(2, '0')}/${parsed.year}';
+  }
+
+  String _projectLabel(dynamic projectId) {
+    final id = projectId?.toString() ?? '';
+    if (id.isEmpty) return 'Legacy task (no linked project)';
+    for (final project in appState.remoteProjects) {
+      if (project['id']?.toString() == id) return project['name']?.toString() ?? id;
+    }
+    return id;
   }
 
   Future<void> _toggleTask(Map<String, dynamic> task, bool done) async {
@@ -123,6 +133,7 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                     subtitle: Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
+                        'Project: ${_projectLabel(task['projectId'])}\n'
                         '${description.isEmpty ? 'No description' : description}\n'
                         'Assigned to: ${task['assignedTo'] ?? 'Unassigned'}'
                         ' • Due: ${_dateLabel(task['dueDate'])}',
