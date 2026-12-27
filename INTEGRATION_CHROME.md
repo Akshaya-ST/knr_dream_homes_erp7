@@ -285,3 +285,24 @@ psql -U postgres -d knr_erp_db -f database/migrations/V20261227_05__task_comment
 ```
 
 The updated `database/schema.sql` and backend schema include the table for fresh database setup. Existing task records are retained; discussions require a task linked to a project.
+
+## 20. Task attachments and evidence upload
+
+Task discussion now includes a Task Attachments section. Assigned employees, task creators, and project-manager-level users can upload and download task evidence from the discussion dialog.
+
+- `GET /api/tasks/{taskId}/attachments` lists attachments newest first.
+- `POST /api/tasks/{taskId}/attachments` accepts multipart form data with the field `file`.
+- `GET /api/tasks/{taskId}/attachments/{attachmentId}/download` streams the file after verifying task and project access.
+- Supported formats: PDF, PNG, JPG/JPEG, DOCX, XLSX. Maximum file size: 20 MB.
+- The backend checks the extension and file signature, stores files under the configured upload directory in a project/task-specific folder, and uses a random storage key rather than the supplied filename.
+- Attachment metadata stores the original display filename, uploader identity, project/task IDs, and upload timestamp. The file bytes are not stored in PostgreSQL.
+- Uploads create a generic `TASK_ATTACHMENT_UPLOADED` project activity event and notify the task assignee and creator (excluding the uploader).
+- There is no attachment delete endpoint in this integration. Uploaded files are retained until a separate authorized retention workflow is implemented.
+
+For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_06__task_attachments.sql
+```
+
+The updated `database/schema.sql` and backend schema include the table for fresh database setup. Attachments require the task to be linked to a project. The current browser file picker is implemented for Flutter Web in Chrome.
