@@ -12,6 +12,7 @@ import 'finance_officer_tasks_assigned_screen.dart';
 import 'finance_officer_transactions_screen.dart';
 import 'finance_officer_project_finance_screen.dart';
 import 'finance_officer_reports_screen.dart';
+import '../hr/employee_leave_screen.dart';
 
 class FinanceOfficerDashboard extends StatelessWidget {
   const FinanceOfficerDashboard({super.key});
@@ -112,6 +113,20 @@ class FinanceOfficerDashboard extends StatelessWidget {
                             top: -4,
                             child: UnreadBubbleBadge(count: unread),
                           ),
+                SizedBox(
+                  width: btnWidth,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.event_available_outlined,
+                    label: 'My Leave Requests',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const EmployeeLeaveScreen(),
+                      ),
+                    ),
+                  ),
+                ),
                         ],
                       ),
                     ),
