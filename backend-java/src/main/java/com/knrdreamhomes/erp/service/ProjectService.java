@@ -84,6 +84,14 @@ public class ProjectService {
     }
   }
 
+  public void requireUserAssignedToProject(String projectId, String userId) {
+    getById(projectId);
+    if (userId == null || userId.isBlank()
+        || !assignments.existsByProjectIdAndUserId(projectId, userId)) {
+      throw new SecurityException("The task assignee must be assigned to this project");
+    }
+  }
+
   public List<com.knrdreamhomes.erp.model.ProjectActivity> listActivity(String projectId) {
     getById(projectId);
     return projectActivity.listForProject(projectId);
