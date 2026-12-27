@@ -65,6 +65,9 @@ class BackendCoreTests {
     assertThrows(IllegalArgumentException.class, () -> rbac.requireRoleChangeAllowed(
         "MD-1", "EMP-1", "managingDirector", "employee", "unknownRole"));
     assertTrue(rbac.permissionsFor("hrAdmin").get("hr").contains("approve"));
+    assertTrue(rbac.hasPermission("projectManager", "projects", "view"));
+    assertTrue(rbac.hasPermission("projectManager", "projects", "edit"));
+    assertFalse(rbac.hasPermission("financeOfficer", "projects", "edit"));
     assertDoesNotThrow(() -> rbac.requireRoleAssignmentAllowed("managingDirector", "employee"));
     assertThrows(SecurityException.class,
         () -> rbac.requireRoleAssignmentAllowed("managingDirector", "superAdmin"));
