@@ -20,7 +20,7 @@ END $$;
 
 UPDATE tasks
 SET approval_status = CASE WHEN done = TRUE THEN 'APPROVED' ELSE 'NOT_SUBMITTED' END
-WHERE approval_status IS NULL OR approval_status = '';
+;
 
 CREATE INDEX IF NOT EXISTS idx_tasks_approval_status
   ON tasks(approval_status, submitted_at DESC);
