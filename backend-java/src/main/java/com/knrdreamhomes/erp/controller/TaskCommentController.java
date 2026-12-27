@@ -13,6 +13,7 @@ import com.knrdreamhomes.erp.service.ProjectService;
 import com.knrdreamhomes.erp.service.RbacService;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -86,7 +87,9 @@ public class TaskCommentController {
     }
 
     notifyParticipant(task.getAssignedTo(), authorId, task, author);
-    notifyParticipant(task.getCreatedBy(), authorId, task, author);
+    if (!Objects.equals(task.getAssignedTo(), task.getCreatedBy())) {
+      notifyParticipant(task.getCreatedBy(), authorId, task, author);
+    }
     return ResponseEntity.status(HttpStatus.CREATED).body(saved);
   }
 
