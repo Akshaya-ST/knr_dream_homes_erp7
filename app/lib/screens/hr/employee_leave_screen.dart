@@ -19,6 +19,7 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
   String? error;
   List<Map<String, dynamic>> requests = [];
   List<Map<String, dynamic>> attendanceRows = [];
+  DateTime attendanceMonth = DateTime(DateTime.now().year, DateTime.now().month);
   String? attendanceError;
 
   @override
@@ -41,9 +42,9 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
       List<Map<String, dynamic>> ownAttendance = [];
       String? ownAttendanceError;
       try {
-        final today = DateTime.now();
-        final start = today.subtract(const Duration(days: 30));
-        ownAttendance = await appState.api.listMyAttendance(start, today);
+        final start = DateTime(attendanceMonth.year, attendanceMonth.month, 1);
+        final end = DateTime(attendanceMonth.year, attendanceMonth.month + 1, 0);
+        ownAttendance = await appState.api.listMyAttendance(start, end);
       } catch (e) {
         ownAttendanceError = e.toString();
       }
@@ -58,6 +59,23 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
       if (!mounted) return;
       setState(() { loading = false; error = e.toString(); });
     }
+  }
+
+  int _attendanceCount(String status) => attendanceRows
+      .where((row) => row['status']?.toString().toUpperCase() == status)
+      .length;
+
+  Future<void> _chooseAttendanceMonth() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: attendanceMonth,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+      initialDatePickerMode: DatePickerMode.year,
+    );
+    if (picked == null) return;
+    setState(() => attendanceMonth = DateTime(picked.year, picked.month));
+    await _load();
   }
 
   Future<void> _chooseDate(bool start) async {
@@ -180,8 +198,30 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
               label: Text(submitting ? 'Submitting...' : 'Submit leave request'),
             ),
             const Divider(height: 32),
-            Text('My attendance • last 30 days',
-                style: Theme.of(context).textTheme.titleLarge),
+            Row(
+              children: [
+                Expanded(
+                  child: Text('My monthly attendance',
+                      style: Theme.of(context).textTheme.titleLarge),
+                ),
+                TextButton.icon(
+                  onPressed: _chooseAttendanceMonth,
+                  icon: const Icon(Icons.calendar_month),
+                  label: Text(attendanceMonth.year.toString() + '-' +
+                      attendanceMonth.month.toString().padLeft(2, '0')),
+                ),
+              ],
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Chip(label: Text('Present: ' + _attendanceCount('PRESENT').toString())),
+                Chip(label: Text('Absent: ' + _attendanceCount('ABSENT').toString())),
+                Chip(label: Text('Half day: ' + _attendanceCount('HALF_DAY').toString())),
+                Chip(label: Text('On leave: ' + _attendanceCount('ON_LEAVE').toString())),
+              ],
+            ),
             const SizedBox(height: 8),
             if (attendanceError != null)
               ListTile(
