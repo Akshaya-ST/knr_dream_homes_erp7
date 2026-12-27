@@ -34,6 +34,12 @@ public class TaskItem {
 
   private boolean done;
 
+  @Column(name = "progress_percent", nullable = false)
+  private int progressPercent = 0;
+
+  @Column(name = "progress_updated_at")
+  private LocalDateTime progressUpdatedAt;
+
   @Column(name = "approval_status")
   private String approvalStatus = "NOT_SUBMITTED";
   @Column(name = "submitted_at")
@@ -64,6 +70,10 @@ public class TaskItem {
   public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
   public boolean isDone() { return done; }
   public void setDone(boolean done) { this.done = done; }
+  public int getProgressPercent() { return progressPercent; }
+  public void setProgressPercent(int value) { this.progressPercent = value; }
+  public LocalDateTime getProgressUpdatedAt() { return progressUpdatedAt; }
+  public void setProgressUpdatedAt(LocalDateTime value) { this.progressUpdatedAt = value; }
   public String getApprovalStatus() { return approvalStatus; }
   public void setApprovalStatus(String value) { this.approvalStatus = value; }
   public LocalDateTime getSubmittedAt() { return submittedAt; }
