@@ -6,665 +6,311 @@ import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
 
-class MdApprovalsScreen extends StatelessWidget {
+class MdApprovalsScreen extends StatefulWidget {
   const MdApprovalsScreen({super.key});
+
+  @override
+  State<MdApprovalsScreen> createState() => _MdApprovalsScreenState();
+}
+
+class _MdApprovalsScreenState extends State<MdApprovalsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    appState.refreshApprovalsRemote();
+  }
+
+  Future<void> _respond(
+    ApprovalRequest request, {
+    required String status,
+    String reason = '',
+  }) async {
+    final error = await appState.respondToApprovalRemote(
+      request,
+      status: status,
+      reason: reason,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ?? 'Approval ${request.id} updated to $status.'),
+      ),
+    );
+  }
+
+  Future<void> _showReasonDialog(
+    ApprovalRequest request, {
+    required bool review,
+  }) async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(review ? 'Request Further Review' : 'Terminate Approval'),
+        content: TextField(
+          controller: controller,
+          maxLines: 4,
+          decoration: InputDecoration(
+            labelText: review ? 'Review details' : 'Reason for termination',
+            hintText: 'Enter the reason or clarification required',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('CANCEL'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.isEmpty) return;
+              Navigator.pop(ctx, value);
+            },
+            child: const Text('CONTINUE'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (reason == null || reason.isEmpty || !mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Confirm decision'),
+        content: Text(
+          review
+              ? 'Mark ${request.id} as NEED REVIEW?'
+              : 'Terminate ${request.id}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('BACK'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('CONFIRM'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await _respond(
+        request,
+        status: review ? 'NEED REVIEW' : 'TERMINATED',
+        reason: reason,
+      );
+    }
+  }
+
+  Future<void> _showDetails(ApprovalRequest request) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(request.title),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('${request.id} • ${request.status.label}'),
+              const SizedBox(height: 8),
+              Text('From: ${request.senderName} (${request.senderRole})'),
+              const SizedBox(height: 12),
+              if (request.amount > 0)
+                Text('Requested amount: ${inr(request.amount)}'),
+              const SizedBox(height: 12),
+              Text(request.message),
+              if (request.attachments.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const Text('ATTACHMENTS',
+                    style: TextStyle(fontWeight: FontWeight.w800)),
+                ...request.attachments.map(
+                  (file) => ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.attach_file),
+                    title: Text(file),
+                  ),
+                ),
+              ],
+              if (request.responseReason.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                const Text('RESPONSE REMARKS',
+                    style: TextStyle(fontWeight: FontWeight.w800)),
+                Text(request.responseReason),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('CLOSE'),
+          ),
+          if (request.status == ApprovalRequestStatus.pending) ...[
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _showReasonDialog(request, review: true);
+              },
+              child: const Text('NEED REVIEW'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _showReasonDialog(request, review: false);
+              },
+              child: const Text('TERMINATE'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (confirmContext) => AlertDialog(
+                    title: const Text('Confirm approval'),
+                    content: Text('Proceed with ${request.id}?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(confirmContext, false),
+                        child: const Text('CANCEL'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(confirmContext, true),
+                        child: const Text('PROCEED'),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed == true) {
+                  await _respond(request, status: 'PROCEEDED');
+                }
+              },
+              child: const Text('PROCEED'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
-        final list = appState.approvalRequests;
-
+        final requests = appState.approvalRequests;
         return Scaffold(
           backgroundColor: KnrColors.background,
           appBar: const KnrHeader(
             title: 'MD • Waiting for Approval',
             showBack: true,
           ),
-          body: list.isEmpty
-              ? const Center(
-                  child: Text(
-                    'No approval requests received.',
-                    style: TextStyle(color: Colors.black54),
+          body: RefreshIndicator(
+            onRefresh: appState.refreshApprovalsRemote,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (appState.approvalsLoading && requests.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (appState.approvalsError != null && requests.isEmpty)
+                  Column(
+                    children: [
+                      Text(
+                        appState.approvalsError!,
+                        style: const TextStyle(color: KnrColors.red),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: appState.refreshApprovalsRemote,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('RETRY'),
+                      ),
+                    ],
+                  )
+                else if (requests.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Text(
+                      'No approval requests received from the backend.',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                else ...[
+                  Text(
+                    '${requests.where((r) => r.status == ApprovalRequestStatus.pending).length} PENDING REQUEST(S)',
+                    style: const TextStyle(
+                      color: KnrColors.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                )
-              : ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) {
-                    final req = list[i];
-                    final isPending =
-                        req.status == ApprovalRequestStatus.pending;
-                    return Material(
+                  const SizedBox(height: 12),
+                  ...requests.map((request) {
+                    final pending =
+                        request.status == ApprovalRequestStatus.pending;
+                    return Card(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => _showApprovalDetailPopup(context, req),
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isPending
-                                  ? KnrColors.primary.withValues(alpha: 0.35)
-                                  : KnrColors.border,
-                              width: isPending ? 1.4 : 1,
-                            ),
-                          ),
+                      elevation: 0,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: pending
+                              ? KnrColors.primary.withValues(alpha: 0.35)
+                              : KnrColors.border,
+                        ),
+                      ),
+                      child: ListTile(
+                        onTap: () => _showDetails(request),
+                        contentPadding: const EdgeInsets.all(14),
+                        title: Text(
+                          request.title,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 8),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 18,
-                                    backgroundColor:
-                                        KnrColors.primary.withValues(alpha: 0.12),
-                                    child: const Icon(
-                                      Icons.fact_check_outlined,
-                                      size: 20,
-                                      color: KnrColors.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      req.title,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                  _StatusChip(status: req.status),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
+                              Text(request.message,
+                                  maxLines: 3, overflow: TextOverflow.ellipsis),
+                              const SizedBox(height: 7),
                               Text(
-                                req.message,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.black87,
-                                  height: 1.35,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      'From: ${req.senderName} (${req.senderRole})',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: KnrColors.muted,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  if (req.amount > 0)
-                                    Text(
-                                      inr(req.amount),
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                        color: KnrColors.primary,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${req.id} • ${dmy(req.timestamp)} • ${req.attachments.length} attachment(s)',
+                                'From: ${request.senderName} • ${dmy(request.timestamp)}',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   color: KnrColors.muted,
                                 ),
                               ),
+                              if (request.amount > 0) Text(inr(request.amount)),
+                              const SizedBox(height: 5),
+                              Text(
+                                request.status.label,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: pending
+                                      ? KnrColors.amber
+                                      : KnrColors.primary,
+                                ),
+                              ),
                             ],
                           ),
                         ),
+                        trailing: const Icon(Icons.chevron_right),
                       ),
                     );
-                  },
-                ),
-        );
-      },
-    );
-  }
-
-  void _showApprovalDetailPopup(BuildContext context, ApprovalRequest req) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 620),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: const BoxDecoration(
-                  color: KnrColors.primary,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      tooltip: 'Back',
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                    Expanded(
-                      child: Text(
-                        req.id,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    _StatusChip(status: req.status),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        req.title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: KnrColors.primaryDark,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'From: ${req.senderName} (${req.senderRole}) • ${dmy(req.timestamp)}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: KnrColors.muted,
-                        ),
-                      ),
-                      if (req.amount > 0) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: KnrColors.primary.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            'Requested Amount: ${inr(req.amount)}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: KnrColors.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-                      const Text(
-                        'MESSAGE / DETAILS',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: KnrColors.primary,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        req.message,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          height: 1.45,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      if (req.attachments.isNotEmpty) ...[
-                        const SizedBox(height: 18),
-                        const Text(
-                          'IMAGES / FILES ATTACHED',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: KnrColors.primary,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        ...req.attachments.map(
-                          (file) => Card(
-                            elevation: 0,
-                            margin: const EdgeInsets.only(bottom: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              side: const BorderSide(color: KnrColors.border),
-                            ),
-                            child: ListTile(
-                              dense: true,
-                              leading: Icon(
-                                file.toLowerCase().endsWith('.jpg') ||
-                                        file.toLowerCase().endsWith('.png')
-                                    ? Icons.image_outlined
-                                    : Icons.attach_file,
-                                color: KnrColors.primary,
-                              ),
-                              title: Text(
-                                file,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              trailing: const Icon(
-                                Icons.open_in_new,
-                                size: 18,
-                                color: KnrColors.muted,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (req.responseReason.isNotEmpty) ...[
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: KnrColors.background,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: KnrColors.border),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'MD RESPONSE REMARKS',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: KnrColors.primary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                req.responseReason,
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              if (req.status == ApprovalRequestStatus.pending)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: const BoxDecoration(
-                    border: Border(top: BorderSide(color: KnrColors.border)),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: KnrColors.green,
-                            minimumSize: const Size.fromHeight(44),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                          ),
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            _showProceedConfirmation(context, req);
-                          },
-                          child: const Text('PROCEED',
-                              style: TextStyle(fontSize: 11.5)),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: KnrColors.red,
-                            minimumSize: const Size.fromHeight(44),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                          ),
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            _showReasonDialog(
-                              context,
-                              req,
-                              title: 'Reason for Termination',
-                              hint:
-                                  'Type a detailed paragraph explaining the reason for termination...',
-                              isReview: false,
-                            );
-                          },
-                          child: const Text('TERMINATE',
-                              style: TextStyle(fontSize: 11.5)),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: KnrColors.amber,
-                            minimumSize: const Size.fromHeight(44),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                          ),
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            _showReasonDialog(
-                              context,
-                              req,
-                              title: 'Area of Review or Description',
-                              hint:
-                                  'Describe the area of review or additional clarification needed...',
-                              isReview: true,
-                            );
-                          },
-                          child: const Text('NEED REVIEW',
-                              style: TextStyle(fontSize: 11.5)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showProceedConfirmation(BuildContext context, ApprovalRequest req) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                  const Text(
-                    'Confirm Proceed',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                  ),
+                  }),
                 ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Are you sure you want to PROCEED and approve ${req.id} (${req.title})?\n\nThe requester (${req.senderName}) will be notified.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13.5),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('CANCEL'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: KnrColors.green,
-                      ),
-                      onPressed: () {
-                        appState.proceedApprovalRequest(req);
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              '${req.id} approved. Notification sent to ${req.senderName}.',
-                            ),
-                          ),
-                        );
-                      },
-                      child: const Text('CONFIRM'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showReasonDialog(
-    BuildContext context,
-    ApprovalRequest req, {
-    required String title,
-    required String hint,
-    required bool isReview,
-  }) {
-    final reasonCtrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: reasonCtrl,
-                  maxLines: 5,
-                  decoration: InputDecoration(
-                    hintText: hint,
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        child: const Text('BACK'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor:
-                              isReview ? KnrColors.amber : KnrColors.red,
-                        ),
-                        onPressed: () {
-                          final text = reasonCtrl.text.trim();
-                          if (text.isEmpty) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Please enter a reason/description before confirming.'),
-                              ),
-                            );
-                            return;
-                          }
-                          Navigator.pop(ctx);
-                          _showSecondConfirm(
-                            context,
-                            req,
-                            reason: text,
-                            isReview: isReview,
-                          );
-                        },
-                        child: const Text('NEXT'),
-                      ),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  void _showSecondConfirm(
-    BuildContext context,
-    ApprovalRequest req, {
-    required String reason,
-    required bool isReview,
-  }) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                  Text(
-                    isReview ? 'Confirm Need Review' : 'Confirm Termination',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                isReview
-                    ? 'Mark ${req.id} as NEED REVIEW with the description provided?\n\nThe requester (${req.senderName}) will be notified.'
-                    : 'Terminate ${req.id} with the reason provided?\n\nThe requester (${req.senderName}) will be notified.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13.5),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('CANCEL'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor:
-                            isReview ? KnrColors.amber : KnrColors.red,
-                      ),
-                      onPressed: () {
-                        if (isReview) {
-                          appState.needReviewApprovalRequest(req, reason);
-                        } else {
-                          appState.terminateApprovalRequest(req, reason);
-                        }
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              isReview
-                                  ? '${req.id} marked NEED REVIEW. Notification sent to ${req.senderName}.'
-                                  : '${req.id} terminated. Notification sent to ${req.senderName}.',
-                            ),
-                          ),
-                        );
-                      },
-                      child: const Text('CONFIRM'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-  final ApprovalRequestStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = switch (status) {
-      ApprovalRequestStatus.pending => KnrColors.amber,
-      ApprovalRequestStatus.approved => KnrColors.green,
-      ApprovalRequestStatus.terminated => KnrColors.red,
-      ApprovalRequestStatus.needReview => KnrColors.primary,
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        status.label,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          color: color,
-        ),
-      ),
+        );
+      },
     );
   }
 }

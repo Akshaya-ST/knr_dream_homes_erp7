@@ -9,6 +9,7 @@ import 'trainee_profile_screen.dart';
 import 'trainee_project_updates_screen.dart';
 import 'trainee_projects_assigned_screen.dart';
 import 'trainee_tasks_assigned_screen.dart';
+import '../hr/employee_leave_screen.dart';
 
 class TraineeDashboard extends StatelessWidget {
   const TraineeDashboard({super.key});
@@ -75,6 +76,20 @@ class TraineeDashboard extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             builder: (_) => const TraineeProjectUpdatesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.event_available_outlined,
+                        label: 'My Leave Requests',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const EmployeeLeaveScreen(),
                           ),
                         ),
                       ),

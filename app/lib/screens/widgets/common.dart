@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
 import 'search_popup_window.dart';
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
@@ -37,6 +38,7 @@ class KnrHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
+
     return AppBar(
       backgroundColor: KnrColors.primary,
       foregroundColor: Colors.white,
@@ -59,7 +61,6 @@ class KnrHeader extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
-        // Search icon (left of Notifications) — common for whole app
         IconButton(
           icon: const Icon(Icons.search),
           tooltip: 'Search',
@@ -71,7 +72,9 @@ class KnrHeader extends StatelessWidget implements PreferredSizeWidget {
             tooltip: 'Notifications',
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => notificationsPage!),
+              MaterialPageRoute(
+                builder: (_) => notificationsPage!,
+              ),
             ),
           ),
         if (showProfileAndAlerts && profilePage != null)
@@ -80,7 +83,9 @@ class KnrHeader extends StatelessWidget implements PreferredSizeWidget {
             tooltip: 'Profile',
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => profilePage!),
+              MaterialPageRoute(
+                builder: (_) => profilePage!,
+              ),
             ),
           ),
         if (showLoginButton)
@@ -96,7 +101,10 @@ class KnrHeader extends StatelessWidget implements PreferredSizeWidget {
               onPressed: onLoginTap,
               child: const Text(
                 'LOGIN',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
               ),
             ),
           ),
@@ -105,8 +113,16 @@ class KnrHeader extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
+// DASHBOARD BODY
+// -----------------------------------------------------------------------------
+
 class DashboardBody extends StatelessWidget {
-  const DashboardBody({super.key, required this.title});
+  const DashboardBody({
+    super.key,
+    required this.title,
+  });
+
   final String title;
 
   @override
@@ -125,7 +141,10 @@ class DashboardBody extends StatelessWidget {
   }
 }
 
-/// Reusable square grid button with smooth tap feedback.
+// -----------------------------------------------------------------------------
+// DASHBOARD SQUARE BUTTON
+// -----------------------------------------------------------------------------
+
 class DashboardSquareButton extends StatelessWidget {
   const DashboardSquareButton({
     super.key,
@@ -151,12 +170,18 @@ class DashboardSquareButton extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFDDE5F0)),
+            border: Border.all(
+              color: const Color(0xFFDDE5F0),
+            ),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: const Color(0xFF0F4E91), size: 30),
+              Icon(
+                icon,
+                color: const Color(0xFF0F4E91),
+                size: 30,
+              ),
               const SizedBox(height: 8),
               Text(
                 label,
@@ -175,8 +200,16 @@ class DashboardSquareButton extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
+// ROLE PROFILE SCAFFOLD
+// -----------------------------------------------------------------------------
+
 class RoleProfileScaffold extends StatelessWidget {
-  const RoleProfileScaffold({super.key, required this.roleTitle});
+  const RoleProfileScaffold({
+    super.key,
+    required this.roleTitle,
+  });
+
   final String roleTitle;
 
   @override
@@ -186,6 +219,11 @@ class RoleProfileScaffold extends StatelessWidget {
       builder: (context, _) {
         final user = appState.currentUser;
 
+        // FIX: Role is obtained from the current user.
+        // RoleProfileScaffold does not have a widget.role property.
+        final notifications =
+            user == null ? [] : appState.notificationsFor(user.role);
+
         final canManageUsers = user != null &&
             (user.role == UserRole.superAdmin ||
                 user.role == UserRole.managingDirector ||
@@ -193,102 +231,152 @@ class RoleProfileScaffold extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: KnrColors.background,
-          appBar: KnrHeader(title: roleTitle, showBack: true),
-          body: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            children: [
-              Center(
-                child: CircleAvatar(
-                  radius: 44,
-                  backgroundColor: const Color(0xFFE8F0FA),
-                  backgroundImage: user?.profileImageBytes != null
-                      ? MemoryImage(user!.profileImageBytes!)
-                      : null,
-                  child: user?.profileImageBytes == null
-                      ? const Icon(Icons.person,
-                          size: 46, color: Color(0xFF0F4E91))
-                      : null,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                user?.fullName ?? '—',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${user?.displayRole ?? roleTitle} • ${user?.employeeCode ?? ''}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                user?.email ?? '',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
-              ),
-              const SizedBox(height: 20),
-              _ProfileActionButton(
-                icon: Icons.edit_outlined,
-                label: 'Edit Profile',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const EditProfileScreen()),
-                ),
-              ),
-              const SizedBox(height: 10),
-              _ProfileActionButton(
-                icon: Icons.history,
-                label: 'Audit Trail',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const AuditTrailScreen()),
-                ),
-              ),
-              if (canManageUsers) ...[
-                const SizedBox(height: 10),
-                _ProfileActionButton(
-                  icon: Icons.admin_panel_settings_outlined,
-                  label: 'Users & Access Control',
-                  onTap: () {
-                    final page = switch (user.role) {
-                      UserRole.managingDirector => const MdUsersScreen(),
-                      UserRole.projectManager =>
-                        const ProjectManagerUsersScreen(),
-                      _ => const UsersAccessDashboard(),
-                    };
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => page),
-                    );
-                  },
-                ),
-              ],
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: KnrColors.red,
-                  minimumSize: const Size.fromHeight(50),
-                ),
-                onPressed: () {
-                  appState.logout();
-                  Navigator.of(context).popUntil((r) => r.isFirst);
-                },
-                icon: const Icon(Icons.logout),
-                label: const Text('LOGOUT'),
-              ),
-            ],
+          appBar: KnrHeader(
+            title: roleTitle,
+            showBack: true,
           ),
+          body: appState.notificationsLoading && notifications.isEmpty
+              ? const Center(
+                  child: CircularProgressIndicator(),
+                )
+              : appState.notificationsError != null && notifications.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(appState.notificationsError!),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: appState.refreshNotificationsRemote,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Center(
+                          child: CircleAvatar(
+                            radius: 44,
+                            backgroundColor: const Color(0xFFE8F0FA),
+                            backgroundImage: user?.profileImageBytes != null
+                                ? MemoryImage(
+                                    user!.profileImageBytes!,
+                                  )
+                                : null,
+                            child: user?.profileImageBytes == null
+                                ? const Icon(
+                                    Icons.person,
+                                    size: 46,
+                                    color: Color(0xFF0F4E91),
+                                  )
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          user?.fullName ?? '—',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${user?.displayRole ?? roleTitle} • '
+                          '${user?.employeeCode ?? ''}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.black54,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          user?.email ?? '',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.black54,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        _ProfileActionButton(
+                          icon: Icons.edit_outlined,
+                          label: 'Edit Profile',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const EditProfileScreen(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _ProfileActionButton(
+                          icon: Icons.history,
+                          label: 'Audit Trail',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AuditTrailScreen(),
+                            ),
+                          ),
+                        ),
+                        if (canManageUsers) ...[
+                          const SizedBox(height: 10),
+                          _ProfileActionButton(
+                            icon: Icons.admin_panel_settings_outlined,
+                            label: 'Users & Access Control',
+                            onTap: () {
+                              final page = switch (user.role) {
+                                UserRole.managingDirector =>
+                                  const MdUsersScreen(),
+                                UserRole.projectManager =>
+                                  const ProjectManagerUsersScreen(),
+                                _ => const UsersAccessDashboard(),
+                              };
+
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => page,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: KnrColors.red,
+                            minimumSize: const Size.fromHeight(50),
+                          ),
+                          onPressed: () {
+                            appState.logout();
+                            Navigator.of(context).popUntil(
+                              (route) => route.isFirst,
+                            );
+                          },
+                          icon: const Icon(Icons.logout),
+                          label: const Text('LOGOUT'),
+                        ),
+                      ],
+                    ),
         );
       },
     );
   }
 }
+
+// -----------------------------------------------------------------------------
+// PROFILE ACTION BUTTON
+// -----------------------------------------------------------------------------
 
 class _ProfileActionButton extends StatelessWidget {
   const _ProfileActionButton({
@@ -307,20 +395,36 @@ class _ProfileActionButton extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: KnrColors.border),
+        side: const BorderSide(
+          color: KnrColors.border,
+        ),
       ),
       child: ListTile(
-        leading: Icon(icon, color: KnrColors.primary),
-        title:
-            Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        trailing: const Icon(Icons.chevron_right, color: KnrColors.muted),
+        leading: Icon(
+          icon,
+          color: KnrColors.primary,
+        ),
+        title: Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        trailing: const Icon(
+          Icons.chevron_right,
+          color: KnrColors.muted,
+        ),
         onTap: onTap,
       ),
     );
   }
 }
 
-class RoleNotificationsScaffold extends StatelessWidget {
+// -----------------------------------------------------------------------------
+// ROLE NOTIFICATIONS SCAFFOLD
+// -----------------------------------------------------------------------------
+
+class RoleNotificationsScaffold extends StatefulWidget {
   const RoleNotificationsScaffold({
     super.key,
     required this.roleTitle,
@@ -331,52 +435,95 @@ class RoleNotificationsScaffold extends StatelessWidget {
   final UserRole role;
 
   @override
+  State<RoleNotificationsScaffold> createState() =>
+      _RoleNotificationsScaffoldState();
+}
+
+class _RoleNotificationsScaffoldState extends State<RoleNotificationsScaffold> {
+  @override
+  void initState() {
+    super.initState();
+    appState.refreshNotificationsRemote();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
-        final generalUnread =
-            appState.unreadCountForPriority(role, NotificationPriority.normal);
-        final importantUnread =
-            appState.unreadCountForPriority(role, NotificationPriority.high);
+        final generalUnread = appState.unreadCountForPriority(
+          widget.role,
+          NotificationPriority.normal,
+        );
+
+        final importantUnread = appState.unreadCountForPriority(
+          widget.role,
+          NotificationPriority.high,
+        );
+
+        final notifications = appState.notificationsFor(widget.role);
 
         return Scaffold(
           backgroundColor: Colors.white,
-          appBar: KnrHeader(title: '$roleTitle Notifications', showBack: true),
-          body: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(20),
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _PrioritySquare(
-                    label: 'General\nUpdates',
-                    icon: Icons.campaign_outlined,
-                    color: KnrColors.primary,
-                    unread: generalUnread,
-                    onTap: () => _openCategory(
-                      context,
-                      NotificationPriority.normal,
-                      'General Updates',
-                    ),
-                  ),
-                  const SizedBox(width: 20),
-                  _PrioritySquare(
-                    label: 'Important',
-                    icon: Icons.priority_high_rounded,
-                    color: KnrColors.red,
-                    unread: importantUnread,
-                    onTap: () => _openCategory(
-                      context,
-                      NotificationPriority.high,
-                      'Important',
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          appBar: KnrHeader(
+            title: '${widget.roleTitle} Notifications',
+            showBack: true,
           ),
+          body: appState.notificationsLoading && notifications.isEmpty
+              ? const Center(
+                  child: CircularProgressIndicator(),
+                )
+              : appState.notificationsError != null && notifications.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(appState.notificationsError!),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: appState.refreshNotificationsRemote,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(20),
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _PrioritySquare(
+                              label: 'General\nUpdates',
+                              icon: Icons.campaign_outlined,
+                              color: KnrColors.primary,
+                              unread: generalUnread,
+                              onTap: () => _openCategory(
+                                context,
+                                NotificationPriority.normal,
+                                'General Updates',
+                              ),
+                            ),
+                            const SizedBox(width: 20),
+                            _PrioritySquare(
+                              label: 'Important',
+                              icon: Icons.priority_high_rounded,
+                              color: KnrColors.red,
+                              unread: importantUnread,
+                              onTap: () => _openCategory(
+                                context,
+                                NotificationPriority.high,
+                                'Important',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
         );
       },
     );
@@ -387,13 +534,14 @@ class RoleNotificationsScaffold extends StatelessWidget {
     NotificationPriority priority,
     String title,
   ) {
-    appState.markCategoryRead(role, priority);
+    appState.markCategoryRead(widget.role, priority);
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => _PriorityNotificationList(
-          roleTitle: roleTitle,
-          role: role,
+          roleTitle: widget.roleTitle,
+          role: widget.role,
           priority: priority,
           title: title,
         ),
@@ -401,6 +549,10 @@ class RoleNotificationsScaffold extends StatelessWidget {
     );
   }
 }
+
+// -----------------------------------------------------------------------------
+// PRIORITY SQUARE
+// -----------------------------------------------------------------------------
 
 class _PrioritySquare extends StatelessWidget {
   const _PrioritySquare({
@@ -434,7 +586,9 @@ class _PrioritySquare extends StatelessWidget {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                    color: color.withValues(alpha: 0.35), width: 1.5),
+                  color: color.withValues(alpha: 0.35),
+                  width: 1.5,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.06),
@@ -446,7 +600,11 @@ class _PrioritySquare extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 38, color: color),
+                  Icon(
+                    icon,
+                    size: 38,
+                    color: color,
+                  ),
                   const SizedBox(height: 10),
                   Text(
                     label,
@@ -473,6 +631,10 @@ class _PrioritySquare extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
+// PRIORITY NOTIFICATION LIST
+// -----------------------------------------------------------------------------
+
 class _PriorityNotificationList extends StatelessWidget {
   const _PriorityNotificationList({
     required this.roleTitle,
@@ -488,60 +650,144 @@ class _PriorityNotificationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = appState.notificationsByPriority(role, priority);
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: KnrHeader(title: '$roleTitle • $title', showBack: true),
-      body: items.isEmpty
-          ? const Center(
-              child: Text('No messages',
-                  style: TextStyle(color: Colors.black54)),
-            )
-          : ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (_, i) {
-                final n = items[i];
-                return ListTile(
-                  leading: Icon(
-                    priority == NotificationPriority.high
-                        ? Icons.priority_high_rounded
-                        : Icons.notifications_active_outlined,
-                    color: priority == NotificationPriority.high
-                        ? KnrColors.red
-                        : KnrColors.primary,
+      appBar: KnrHeader(
+        title: '$roleTitle • $title',
+        showBack: true,
+      ),
+      body: ListenableBuilder(
+        listenable: appState,
+        builder: (context, _) {
+          final items = appState.notificationsByPriority(role, priority);
+
+          if (appState.notificationsLoading && items.isEmpty) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (appState.notificationsError != null && items.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(appState.notificationsError!),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: appState.refreshNotificationsRemote,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          if (items.isEmpty) {
+            return const Center(
+              child: Text(
+                'No messages',
+                style: TextStyle(color: Colors.black54),
+              ),
+            );
+          }
+
+          return ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (_, i) {
+              final n = items[i];
+
+              return ListTile(
+                onTap: () async {
+                  final error = await appState.markReadRemote(n);
+
+                  if (error != null && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(error)),
+                    );
+                  }
+                },
+                leading: Icon(
+                  priority == NotificationPriority.high
+                      ? Icons.priority_high_rounded
+                      : Icons.notifications_active_outlined,
+                  color: priority == NotificationPriority.high
+                      ? KnrColors.red
+                      : KnrColors.primary,
+                ),
+                title: Text(
+                  n.title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: n.read ? Colors.black54 : Colors.black,
                   ),
-                  title: Text(n.title,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(n.body),
-                  trailing: Text(
-                    n.timeLabel,
-                    style:
-                        const TextStyle(fontSize: 11, color: Colors.black54),
-                  ),
-                );
-              },
-            ),
+                ),
+                subtitle: Text(n.body),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!n.read)
+                      const Icon(
+                        Icons.circle,
+                        size: 8,
+                        color: KnrColors.primary,
+                      ),
+                    const SizedBox(width: 8),
+                    Text(
+                      n.timeLabel,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
 
+// -----------------------------------------------------------------------------
+// UNREAD BADGE
+// -----------------------------------------------------------------------------
+
 class UnreadBubbleBadge extends StatelessWidget {
-  const UnreadBubbleBadge({super.key, required this.count});
+  const UnreadBubbleBadge({
+    super.key,
+    required this.count,
+  });
+
   final int count;
 
   @override
   Widget build(BuildContext context) {
-    if (count <= 0) return const SizedBox.shrink();
+    if (count <= 0) {
+      return const SizedBox.shrink();
+    }
+
     return Container(
       padding: const EdgeInsets.all(5),
-      constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+      constraints: const BoxConstraints(
+        minWidth: 22,
+        minHeight: 22,
+      ),
       decoration: BoxDecoration(
         color: KnrColors.red,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(
+          color: Colors.white,
+          width: 2,
+        ),
       ),
       alignment: Alignment.center,
       child: Text(
@@ -555,6 +801,10 @@ class UnreadBubbleBadge extends StatelessWidget {
     );
   }
 }
+
+// -----------------------------------------------------------------------------
+// DASHBOARD IMAGE CAROUSEL
+// -----------------------------------------------------------------------------
 
 class DashboardImageCarousel extends StatefulWidget {
   const DashboardImageCarousel({
@@ -583,11 +833,18 @@ class _DashboardImageCarouselState extends State<DashboardImageCarousel> {
   @override
   void initState() {
     super.initState();
+
     if (_count > 1) {
-      _timer = Timer.periodic(const Duration(seconds: 4), (_) {
-        if (!mounted) return;
-        setState(() => _index = (_index + 1) % _count);
-      });
+      _timer = Timer.periodic(
+        const Duration(seconds: 4),
+        (_) {
+          if (!mounted) return;
+
+          setState(() {
+            _index = (_index + 1) % _count;
+          });
+        },
+      );
     }
   }
 
@@ -599,12 +856,18 @@ class _DashboardImageCarouselState extends State<DashboardImageCarousel> {
 
   void _prev() {
     if (_count <= 1) return;
-    setState(() => _index = (_index - 1 + _count) % _count);
+
+    setState(() {
+      _index = (_index - 1 + _count) % _count;
+    });
   }
 
   void _next() {
     if (_count <= 1) return;
-    setState(() => _index = (_index + 1) % _count);
+
+    setState(() {
+      _index = (_index + 1) % _count;
+    });
   }
 
   Widget _slideContent() {
@@ -616,6 +879,7 @@ class _DashboardImageCarouselState extends State<DashboardImageCarousel> {
         errorBuilder: (_, __, ___) => _placeholderSlide(_index + 1),
       );
     }
+
     if (widget.assetPaths.isNotEmpty) {
       return Image.asset(
         widget.assetPaths[_index],
@@ -624,6 +888,7 @@ class _DashboardImageCarouselState extends State<DashboardImageCarousel> {
         errorBuilder: (_, __, ___) => _placeholderSlide(_index + 1),
       );
     }
+
     return _placeholderSlide(1);
   }
 
@@ -635,8 +900,11 @@ class _DashboardImageCarouselState extends State<DashboardImageCarousel> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.home_work_outlined,
-              size: 42, color: KnrColors.primary),
+          const Icon(
+            Icons.home_work_outlined,
+            size: 42,
+            color: KnrColors.primary,
+          ),
           const SizedBox(height: 6),
           Text(
             'KNR Dream Homes • Slide $number',
@@ -666,7 +934,9 @@ class _DashboardImageCarouselState extends State<DashboardImageCarousel> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: KnrColors.border),
+              border: Border.all(
+                color: KnrColors.border,
+              ),
             ),
             clipBehavior: Clip.antiAlias,
             child: Stack(
@@ -704,13 +974,13 @@ class _DashboardImageCarouselState extends State<DashboardImageCarousel> {
             children: List.generate(
               totalDots,
               (i) => Container(
-                margin: const EdgeInsets.symmetric(horizontal: 3),
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 3,
+                ),
                 width: i == activeDot ? 16 : 7,
                 height: 7,
                 decoration: BoxDecoration(
-                  color: i == activeDot
-                      ? KnrColors.primary
-                      : KnrColors.border,
+                  color: i == activeDot ? KnrColors.primary : KnrColors.border,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -722,8 +992,16 @@ class _DashboardImageCarouselState extends State<DashboardImageCarousel> {
   }
 }
 
+// -----------------------------------------------------------------------------
+// CAROUSEL ARROW BUTTON
+// -----------------------------------------------------------------------------
+
 class _ArrowButton extends StatelessWidget {
-  const _ArrowButton({required this.icon, required this.onTap});
+  const _ArrowButton({
+    required this.icon,
+    required this.onTap,
+  });
+
   final IconData icon;
   final VoidCallback onTap;
 
@@ -737,7 +1015,11 @@ class _ArrowButton extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(6),
-          child: Icon(icon, color: KnrColors.primary, size: 22),
+          child: Icon(
+            icon,
+            color: KnrColors.primary,
+            size: 22,
+          ),
         ),
       ),
     );

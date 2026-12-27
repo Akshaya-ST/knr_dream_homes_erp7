@@ -13,8 +13,13 @@ class ProjectManagerUsersScreen extends StatefulWidget {
       _ProjectManagerUsersScreenState();
 }
 
-class _ProjectManagerUsersScreenState
-    extends State<ProjectManagerUsersScreen> {
+class _ProjectManagerUsersScreenState extends State<ProjectManagerUsersScreen> {
+  @override
+  void initState() {
+    super.initState();
+    appState.refreshUsersRemote();
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -28,37 +33,55 @@ class _ProjectManagerUsersScreenState
             title: 'Project Manager • Users & Access Control',
             showBack: true,
           ),
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              FilledButton.icon(
-                onPressed: roles.isEmpty
-                    ? null
-                    : () => _showCreateNewUserDialog(context),
-                icon: const Icon(Icons.person_add_alt_1),
-                label: const Text('+ CREATE NEW USER'),
-              ),
-              const SizedBox(height: 16),
-              ...appState.users.map((u) {
-                return Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      child: Text(u.fullName.isNotEmpty ? u.fullName[0] : '?'),
+          body: appState.usersLoading && appState.users.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (appState.usersError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          appState.usersError!,
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    FilledButton.icon(
+                      onPressed: roles.isEmpty
+                          ? null
+                          : () => _showCreateNewUserDialog(context),
+                      icon: const Icon(Icons.person_add_alt_1),
+                      label: const Text('+ CREATE NEW USER'),
                     ),
-                    title: Text(
-                      '${u.fullName} (@${u.username})',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      'Designation: ${u.role.label}\n'
-                      'Email: ${u.email} • Code: ${u.employeeCode} • Active: ${u.active}',
-                    ),
-                    isThreeLine: true,
-                  ),
-                );
-              }),
-            ],
-          ),
+                    const SizedBox(height: 16),
+                    ...appState.users.map((u) {
+                      return Card(
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            child: Text(
+                              u.fullName.isNotEmpty
+                                  ? u.fullName[0].toUpperCase()
+                                  : '?',
+                            ),
+                          ),
+                          title: Text(
+                            '${u.fullName} (@${u.username})',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Designation: ${u.role.label}\n'
+                            'Email: ${u.email} • '
+                            'Code: ${u.employeeCode} • '
+                            'Active: ${u.active}',
+                          ),
+                          isThreeLine: true,
+                        ),
+                      );
+                    }),
+                  ],
+                ),
         );
       },
     );
@@ -66,11 +89,16 @@ class _ProjectManagerUsersScreenState
 
   void _showCreateNewUserDialog(BuildContext context) {
     final roles = appState.currentCreatableRoles;
+
+    if (roles.isEmpty) return;
+
     final nameCtrl = TextEditingController();
     final userCtrl = TextEditingController();
     final passCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
+
     UserRole selectedRole = roles.first;
+    bool isCreating = false;
 
     showDialog(
       context: context,
@@ -83,79 +111,141 @@ class _ProjectManagerUsersScreenState
               children: [
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'NAME'),
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'NAME',
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: userCtrl,
-                  decoration: const InputDecoration(labelText: 'USER_NAME'),
+                  decoration: const InputDecoration(
+                    labelText: 'USER_NAME',
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: passCtrl,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'PASSWORD'),
+                  decoration: const InputDecoration(
+                    labelText: 'PASSWORD',
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration:
-                      const InputDecoration(labelText: 'EMAIL ADDRESS'),
+                  decoration: const InputDecoration(
+                    labelText: 'EMAIL ADDRESS',
+                  ),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<UserRole>(
                   value: selectedRole,
-                  decoration: const InputDecoration(labelText: 'DESIGNATION'),
-                  items: roles
-                      .map((r) => DropdownMenuItem(
-                            value: r,
-                            child: Text(r.label),
-                          ))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDialog(() => selectedRole = v);
-                  },
+                  decoration: const InputDecoration(
+                    labelText: 'DESIGNATION',
+                  ),
+                  items: roles.map((r) {
+                    return DropdownMenuItem<UserRole>(
+                      value: r,
+                      child: Text(r.label),
+                    );
+                  }).toList(),
+                  onChanged: isCreating
+                      ? null
+                      : (value) {
+                          if (value != null) {
+                            setDialog(() {
+                              selectedRole = value;
+                            });
+                          }
+                        },
                 ),
               ],
             ),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx),
+              onPressed: isCreating ? null : () => Navigator.pop(ctx),
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () {
-                final created = appState.createUserSimple(
-                  fullName: nameCtrl.text.trim(),
-                  username: userCtrl.text.trim(),
-                  password: passCtrl.text,
-                  email: emailCtrl.text.trim(),
-                  designation: selectedRole,
-                );
-                if (created != null) {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                          'User created. Welcome email sent to ${created.email}. OTP will be emailed on first login.'),
-                    ),
-                  );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                          'Could not create user: duplicate username/email or unauthorized role.'),
-                    ),
-                  );
-                }
-              },
-              child: const Text('Create'),
+              onPressed: isCreating
+                  ? null
+                  : () async {
+                      final name = nameCtrl.text.trim();
+                      final username = userCtrl.text.trim();
+                      final password = passCtrl.text;
+                      final email = emailCtrl.text.trim();
+
+                      if (name.isEmpty ||
+                          username.isEmpty ||
+                          password.isEmpty ||
+                          email.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Please fill in all fields.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+
+                      setDialog(() {
+                        isCreating = true;
+                      });
+
+                      final error = await appState.createUserRemote(
+                        fullName: name,
+                        username: username,
+                        password: password,
+                        email: email,
+                        designation: selectedRole,
+                      );
+
+                      if (!mounted) return;
+
+                      if (error == null) {
+                        Navigator.pop(ctx);
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'User $username created successfully.',
+                            ),
+                          ),
+                        );
+                      } else {
+                        setDialog(() {
+                          isCreating = false;
+                        });
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(error),
+                          ),
+                        );
+                      }
+                    },
+              child: isCreating
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Text('Create'),
             ),
           ],
         ),
       ),
-    );
+    ).then((_) {
+      nameCtrl.dispose();
+      userCtrl.dispose();
+      passCtrl.dispose();
+      emailCtrl.dispose();
+    });
   }
 }

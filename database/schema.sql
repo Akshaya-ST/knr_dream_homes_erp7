@@ -123,6 +123,34 @@ CREATE TABLE IF NOT EXISTS project_documents (
   uploaded_at TIMESTAMP DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS project_messages (
+  id SERIAL PRIMARY KEY,
+  project_id VARCHAR(20) NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  sender_id VARCHAR(20) NOT NULL REFERENCES users(id),
+  sender_name VARCHAR(120) NOT NULL,
+  sender_role VARCHAR(40) NOT NULL,
+  message VARCHAR(4000) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_messages_project_created
+  ON project_messages(project_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS project_activities (
+  id BIGSERIAL PRIMARY KEY,
+  project_id VARCHAR(20) NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  actor_id VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
+  actor_name VARCHAR(120) NOT NULL,
+  actor_role VARCHAR(40),
+  event_type VARCHAR(50) NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  detail VARCHAR(1000),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_activities_project_created
+  ON project_activities(project_id, created_at DESC);
+
 -- 3. MATERIALS, PROCUREMENT & LABOUR -----------------------------------
 CREATE TABLE IF NOT EXISTS material_plans (
   id SERIAL PRIMARY KEY,
@@ -290,7 +318,43 @@ CREATE TABLE IF NOT EXISTS handover_checklists (
   closed_on TIMESTAMP
 );
 
--- 6. APPROVALS, NOTIFICATIONS, TASKS & AUDIT ---------------------------
+-- 6. HR ATTENDANCE & LEAVE ---------------------------------------------
+CREATE TABLE IF NOT EXISTS attendance_records (
+  id VARCHAR(40) PRIMARY KEY,
+  user_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  attendance_date DATE NOT NULL,
+  status VARCHAR(20) NOT NULL CHECK (status IN ('PRESENT', 'ABSENT', 'HALF_DAY', 'ON_LEAVE')),
+  check_in TIMESTAMP,
+  check_out TIMESTAMP,
+  remarks TEXT,
+  marked_by VARCHAR(20) NOT NULL REFERENCES users(id),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT uk_attendance_user_date UNIQUE (user_id, attendance_date),
+  CONSTRAINT ck_attendance_time_order CHECK (check_out IS NULL OR check_in IS NULL OR check_out >= check_in)
+);
+
+CREATE TABLE IF NOT EXISTS leave_requests (
+  id VARCHAR(40) PRIMARY KEY,
+  user_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  leave_type VARCHAR(40) NOT NULL CHECK (leave_type IN ('CASUAL', 'SICK', 'EARNED', 'UNPAID', 'OTHER')),
+  from_date DATE NOT NULL,
+  to_date DATE NOT NULL,
+  reason TEXT NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+  reviewer_id VARCHAR(20) REFERENCES users(id),
+  review_reason TEXT,
+  applied_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  reviewed_at TIMESTAMP,
+  CONSTRAINT ck_leave_date_order CHECK (to_date >= from_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance_records(attendance_date);
+CREATE INDEX IF NOT EXISTS idx_attendance_user_date ON attendance_records(user_id, attendance_date DESC);
+CREATE INDEX IF NOT EXISTS idx_leave_user_applied ON leave_requests(user_id, applied_at DESC);
+CREATE INDEX IF NOT EXISTS idx_leave_status_applied ON leave_requests(status, applied_at DESC);
+
+-- 7. APPROVALS, NOTIFICATIONS, TASKS & AUDIT ---------------------------
 CREATE TABLE IF NOT EXISTS approval_requests (
   id VARCHAR(30) PRIMARY KEY,
   sender_id VARCHAR(20) REFERENCES users(id),
@@ -323,12 +387,63 @@ CREATE TABLE IF NOT EXISTS tasks (
   id SERIAL PRIMARY KEY,
   title VARCHAR(200),
   project VARCHAR(200),
+  project_id VARCHAR(20),
   due_date DATE,
   assigned_to VARCHAR(20),
   created_by VARCHAR(20),
   done BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMP DEFAULT NOW()
+  approval_status VARCHAR(30) NOT NULL DEFAULT 'NOT_SUBMITTED',
+  submitted_at TIMESTAMP,
+  reviewed_by VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at TIMESTAMP,
+  review_remarks VARCHAR(2000),
+  progress_percent INTEGER NOT NULL DEFAULT 0,
+  progress_updated_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW(),
+  CONSTRAINT chk_tasks_progress_percent CHECK (progress_percent >= 0 AND progress_percent <= 100),
+  CONSTRAINT fk_tasks_project FOREIGN KEY (project_id)
+    REFERENCES projects(id) ON DELETE SET NULL
 );
+
+CREATE TABLE IF NOT EXISTS task_progress_updates (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  author_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  progress_percent INTEGER NOT NULL CHECK (progress_percent >= 0 AND progress_percent <= 99),
+  note VARCHAR(500),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_task_progress_task_created
+  ON task_progress_updates(task_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS task_comments (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  author_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  author_name VARCHAR(120) NOT NULL,
+  author_role VARCHAR(40) NOT NULL,
+  message VARCHAR(4000) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_task_comments_task_created
+  ON task_comments(task_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS task_attachments (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  project_id VARCHAR(20) NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  file_name VARCHAR(255) NOT NULL,
+  storage_key VARCHAR(80) NOT NULL,
+  uploaded_by VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  uploaded_by_name VARCHAR(120) NOT NULL,
+  uploaded_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT uq_task_attachment_storage UNIQUE (storage_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_task_attachments_task_uploaded
+  ON task_attachments(task_id, uploaded_at DESC);
 
 CREATE TABLE IF NOT EXISTS audit_logs (
   id VARCHAR(20) PRIMARY KEY,
@@ -345,3 +460,4 @@ CREATE INDEX IF NOT EXISTS idx_stages_project ON project_stages(project_id, stag
 CREATE INDEX IF NOT EXISTS idx_documents_project ON project_documents(project_id, category);
 CREATE INDEX IF NOT EXISTS idx_notifications_role ON notifications(user_role, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_approvals_status ON approval_requests(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tasks_project_due ON tasks(project_id, due_date ASC);

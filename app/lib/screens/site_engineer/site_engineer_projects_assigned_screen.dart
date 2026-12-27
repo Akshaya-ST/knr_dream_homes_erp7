@@ -1,20 +1,12 @@
-
 import 'package:flutter/material.dart';
 
-import '../widgets/common.dart';
+import '../widgets/employee_work_screen.dart';
 
 class SiteEngineerProjectsAssignedScreen extends StatelessWidget {
   const SiteEngineerProjectsAssignedScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Colors.white,
-      appBar: KnrHeader(
-        title: 'Site Engineer • Projects Assigned',
-        showBack: true,
-      ),
-      body: DashboardBody(title: 'PROJECTS ASSIGNED'),
-    );
-  }
+  Widget build(BuildContext context) => const EmployeeWorkScreen(
+        title: 'Site Engineer • My Projects & Tasks',
+      );
 }

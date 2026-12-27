@@ -128,6 +128,38 @@ public class UserService {
   }
 
   @Transactional
+  public void changeOwnPassword(String id, String currentPassword, String newPassword) {
+    User existing = getById(id);
+    if (currentPassword == null || currentPassword.isBlank()
+        || !encoder.matches(currentPassword, existing.getPasswordHash())) {
+      throw new SecurityException("Current password is incorrect");
+    }
+    if (newPassword == null || newPassword.length() < 8
+        || newPassword.length() > 128
+        || newPassword.chars().noneMatch(Character::isLetter)
+        || newPassword.chars().noneMatch(Character::isDigit)) {
+      throw new IllegalArgumentException("New password must be 8-128 characters and contain letters and numbers");
+    }
+    if (encoder.matches(newPassword, existing.getPasswordHash())) {
+      throw new IllegalArgumentException("New password must be different from the current password");
+    }
+    existing.setPasswordHash(encoder.encode(newPassword));
+    users.save(existing);
+    audit.log(id, id, "passwordChanged", "Changed account password");
+  }
+
+  @Transactional
+  public User updateRole(String id, String role, String actorId) {
+    User existing = getById(id);
+    String previousRole = existing.getRole();
+    existing.setRole(role);
+    User saved = users.save(existing);
+    audit.log(actorId, actorId, "userRoleUpdated",
+        "Changed role for " + saved.getUsername() + " from " + previousRole + " to " + role);
+    return saved;
+  }
+
+  @Transactional
   public User setActive(String id, boolean active, String actorId) {
     User existing = getById(id);
     existing.setActive(active);

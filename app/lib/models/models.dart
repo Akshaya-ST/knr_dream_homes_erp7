@@ -20,9 +20,13 @@ class AppNotification {
     required this.timeLabel,
     required this.kind,
     required this.priority,
+    this.id,
+    this.createdAt,
     this.read = false,
   });
 
+  final int? id;
+  final DateTime? createdAt;
   final String title;
   final String body;
   final String timeLabel;
@@ -141,7 +145,8 @@ class AppUser {
 
   bool get isOtpValidWithin12Hours {
     if (otpVerifiedAt == null) return false;
-    return DateTime.now().difference(otpVerifiedAt!) < const Duration(hours: 12);
+    return DateTime.now().difference(otpVerifiedAt!) <
+        const Duration(hours: 12);
   }
 }
 

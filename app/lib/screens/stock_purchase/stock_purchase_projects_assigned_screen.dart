@@ -16,4 +16,4 @@ class StockPurchaseProjectsAssignedScreen extends StatelessWidget {
       body: DashboardBody(title: 'PROJECTS ASSIGNED'),
     );
   }
-}   
+}

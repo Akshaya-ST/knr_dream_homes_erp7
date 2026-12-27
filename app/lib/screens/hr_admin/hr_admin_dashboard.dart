@@ -4,11 +4,15 @@ import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
 import 'hr_admin_active_employees_screen.dart';
+import 'hr_admin_employees_screen.dart';
 import 'hr_admin_notifications_screen.dart';
 import 'hr_admin_profile_screen.dart';
+import 'hr_admin_reports_screen.dart';
 import 'hr_admin_project_updates_screen.dart';
 import 'hr_admin_projects_assigned_screen.dart';
 import 'hr_admin_tasks_assigned_screen.dart';
+import 'hr_admin_attendance_leave_screen.dart';
+import '../hr/employee_leave_screen.dart';
 
 class HrAdminDashboard extends StatelessWidget {
   const HrAdminDashboard({super.key});
@@ -69,13 +73,69 @@ class HrAdminDashboard extends StatelessWidget {
                       width: btnWidth,
                       height: 140,
                       child: DashboardSquareButton(
+                        icon: Icons.badge_outlined,
+                        label: 'Employee Directory',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const HrAdminEmployeesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.analytics_outlined,
+                        label: 'Workforce Reports',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const HrAdminReportsScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
                         icon: Icons.track_changes,
                         label: 'Project Updates',
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
+                            builder: (_) => const HrAdminProjectUpdatesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.fact_check_outlined,
+                        label: 'Attendance & Leave',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
                             builder: (_) =>
-                                const HrAdminProjectUpdatesScreen(),
+                                const HrAdminAttendanceLeaveScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.event_available_outlined,
+                        label: 'My Leave Requests',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const EmployeeLeaveScreen(),
                           ),
                         ),
                       ),

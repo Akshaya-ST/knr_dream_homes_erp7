@@ -4,11 +4,14 @@ import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
 import 'site_engineer_active_employees_screen.dart';
+import 'site_engineer_quality_screen.dart';
+import 'site_engineer_labour_screen.dart';
 import 'site_engineer_notifications_screen.dart';
 import 'site_engineer_profile_screen.dart';
 import 'site_engineer_project_updates_screen.dart';
 import 'site_engineer_projects_assigned_screen.dart';
 import 'site_engineer_tasks_assigned_screen.dart';
+import '../hr/employee_leave_screen.dart';
 
 class SiteEngineerDashboard extends StatelessWidget {
   const SiteEngineerDashboard({super.key});
@@ -76,6 +79,48 @@ class SiteEngineerDashboard extends StatelessWidget {
                           MaterialPageRoute(
                             builder: (_) =>
                                 const SiteEngineerProjectUpdatesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.fact_check_outlined,
+                        label: 'Quality & Safety',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const SiteEngineerQualityScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.engineering_outlined,
+                        label: 'Labour Management',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const SiteEngineerLabourScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.event_available_outlined,
+                        label: 'My Leave Requests',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const EmployeeLeaveScreen(),
                           ),
                         ),
                       ),

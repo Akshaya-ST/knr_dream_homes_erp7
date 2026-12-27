@@ -9,9 +9,23 @@ import 'md_approvals_screen.dart';
 import 'md_notifications_screen.dart';
 import 'md_profile_screen.dart';
 import 'md_project_updates_screen.dart';
+import 'md_projects_screen.dart';
+import '../hr/employee_leave_screen.dart';
 
-class MdDashboard extends StatelessWidget {
+class MdDashboard extends StatefulWidget {
   const MdDashboard({super.key});
+
+  @override
+  State<MdDashboard> createState() => _MdDashboardState();
+}
+
+class _MdDashboardState extends State<MdDashboard> {
+  @override
+  void initState() {
+    super.initState();
+    appState.refreshApprovalsRemote();
+    appState.refreshProjectsRemote();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +84,34 @@ class MdDashboard extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             builder: (_) => const MdProjectUpdatesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.event_available_outlined,
+                        label: 'My Leave Requests',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const EmployeeLeaveScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.apartment_outlined,
+                        label: 'Projects',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MdProjectsScreen(),
                           ),
                         ),
                       ),

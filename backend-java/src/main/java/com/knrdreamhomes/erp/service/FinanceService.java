@@ -1,7 +1,6 @@
 package com.knrdreamhomes.erp.service;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -87,7 +86,11 @@ public class FinanceService {
   public ProjectFinancialClosure getClosure(String projectId) {
     String requiredProjectId = Objects.requireNonNull(projectId, "Project id is required");
     return closures.findById(requiredProjectId)
-        .orElseThrow(() -> new NoSuchElementException("Financial closure not found for project: " + requiredProjectId));
+        .orElseGet(() -> {
+          ProjectFinancialClosure empty = new ProjectFinancialClosure();
+          empty.setProjectId(requiredProjectId);
+          return empty;
+        });
   }
 
   @Transactional

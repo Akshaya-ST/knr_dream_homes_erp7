@@ -38,12 +38,45 @@ class BackendCoreTests {
     assertTrue(rbac.hasPermission("managingDirector", "finance", "approve"));
     assertTrue(rbac.hasPermission("managingDirector", "users", "create"));
     assertTrue(rbac.hasPermission("managingDirector", "users", "edit"));
+    assertTrue(rbac.hasPermission("managingDirector", "hr", "approve"));
+    assertTrue(rbac.hasPermission("hrAdmin", "hr", "view"));
+    assertTrue(rbac.hasPermission("hrAdmin", "hr", "edit"));
+    assertTrue(rbac.hasPermission("hrAdmin", "hr", "approve"));
+    assertFalse(rbac.hasPermission("employee", "hr", "approve"));
     assertTrue(rbac.hasPermission("employee", "projects", "view"));
     assertFalse(rbac.hasPermission("employee", "finance", "create"));
     assertFalse(rbac.hasPermission("client", "users", "view"));
+    assertTrue(rbac.hasPermission("client", "projects", "view"));
+    assertFalse(rbac.hasPermission("client", "site", "create"));
+    assertTrue(rbac.hasPermission("projectManager", "site", "create"));
+    assertTrue(rbac.hasPermission("siteEngineer", "site", "create"));
     assertTrue(rbac.isAtLeast("projectManager", "siteEngineer"));
     assertFalse(rbac.isAtLeast("client", "employee"));
     assertThrows(SecurityException.class, () -> rbac.requirePermission("client", "users", "edit"));
+  }
+
+  @Test
+  void roleChangesCannotSelfEscalateOrGrantEqualHigherRoles() {
+    RbacService rbac = new RbacService();
+    assertDoesNotThrow(() -> rbac.requireRoleChangeAllowed(
+        "MD-1", "EMP-1", "managingDirector", "employee", "siteEngineer"));
+    assertThrows(SecurityException.class, () -> rbac.requireRoleChangeAllowed(
+        "MD-1", "MD-1", "managingDirector", "managingDirector", "employee"));
+    assertThrows(SecurityException.class, () -> rbac.requireRoleChangeAllowed(
+        "MD-1", "EMP-1", "managingDirector", "employee", "managingDirector"));
+    assertThrows(SecurityException.class, () -> rbac.requireRoleChangeAllowed(
+        "MD-1", "EMP-1", "managingDirector", "employee", "superAdmin"));
+    assertThrows(IllegalArgumentException.class, () -> rbac.requireRoleChangeAllowed(
+        "MD-1", "EMP-1", "managingDirector", "employee", "unknownRole"));
+    assertTrue(rbac.permissionsFor("hrAdmin").get("hr").contains("approve"));
+    assertTrue(rbac.hasPermission("projectManager", "projects", "view"));
+    assertTrue(rbac.hasPermission("projectManager", "projects", "edit"));
+    assertFalse(rbac.hasPermission("financeOfficer", "projects", "edit"));
+    assertDoesNotThrow(() -> rbac.requireRoleAssignmentAllowed("managingDirector", "employee"));
+    assertThrows(SecurityException.class,
+        () -> rbac.requireRoleAssignmentAllowed("managingDirector", "superAdmin"));
+    assertThrows(SecurityException.class,
+        () -> rbac.requireRoleAssignmentAllowed("projectManager", "managingDirector"));
   }
 
   @Test

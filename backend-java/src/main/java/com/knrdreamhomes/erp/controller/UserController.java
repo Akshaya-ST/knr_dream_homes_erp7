@@ -54,7 +54,13 @@ public class UserController {
 
   @PostMapping
   public ResponseEntity<User> create(@RequestBody Map<String, Object> body, Authentication auth) {
-    rbac.requirePermission(SecurityUtils.role(auth), "users", "create");
+    String actorRole = SecurityUtils.role(auth);
+    rbac.requirePermission(actorRole, "users", "create");
+    String requestedRole = asString(body.get("role"));
+    if (requestedRole == null || requestedRole.isBlank()) {
+      requestedRole = "employee";
+    }
+    rbac.requireRoleAssignmentAllowed(actorRole, requestedRole.trim());
     User req = new User();
     req.setFullName(asString(body.get("fullName")));
     req.setUsername(asString(body.get("username")));
@@ -76,6 +82,47 @@ public class UserController {
       rbac.requirePermission(SecurityUtils.role(auth), "users", "edit");
     }
     return userService.updateProfile(id, patch, actorId);
+  }
+
+  @PatchMapping("/{id}/password")
+  public ResponseEntity<Void> changeOwnPassword(
+      @PathVariable String id,
+      @RequestBody Map<String, String> body,
+      Authentication auth) {
+    String actorId = SecurityUtils.userId(auth);
+    if (!actorId.equals(id)) {
+      throw new SecurityException("You can only change your own password");
+    }
+    userService.changeOwnPassword(id, body.get("currentPassword"), body.get("newPassword"));
+    return ResponseEntity.noContent().build();
+  }
+
+  @PatchMapping("/{id}/role")
+  public User updateRole(
+      @PathVariable String id,
+      @RequestBody Map<String, String> body,
+      Authentication auth) {
+    String actorId = SecurityUtils.userId(auth);
+    String actorRole = SecurityUtils.role(auth);
+    rbac.requirePermission(actorRole, "users", "edit");
+    String newRole = body.get("role");
+    if (newRole == null || newRole.isBlank()) {
+      throw new IllegalArgumentException("role is required");
+    }
+    User target = userService.getById(id);
+    rbac.requireRoleChangeAllowed(actorId, id, actorRole, target.getRole(), newRole.trim());
+    return userService.updateRole(id, newRole.trim(), actorId);
+  }
+
+  @GetMapping("/{id}/permissions")
+  public Map<String, Object> getEffectivePermissions(
+      @PathVariable String id, Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "users", "view");
+    User target = userService.getById(id);
+    return Map.of(
+        "userId", target.getId(),
+        "role", target.getRole(),
+        "permissions", rbac.permissionsFor(target.getRole()));
   }
 
   @PatchMapping("/{id}/active")

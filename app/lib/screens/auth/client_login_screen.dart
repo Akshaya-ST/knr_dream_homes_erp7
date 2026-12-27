@@ -11,11 +11,14 @@ class ClientLoginScreen extends StatefulWidget {
 }
 
 class _ClientLoginScreenState extends State<ClientLoginScreen> {
-  final _id = TextEditingController(text: 'client');
-  final _pw = TextEditingController(text: 'Client@123');
+  final _id = TextEditingController();
+  final _pw = TextEditingController();
   final _otp = TextEditingController();
+
   String? _error;
   bool _otpStep = false;
+  bool _obscure = true;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -26,27 +29,92 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
   }
 
   Future<void> _submitPassword() async {
-    setState(() => _error = null);
-    final err = appState.login(_id.text, _pw.text, clientPortal: true);
+    if (_loading) return;
+
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+
+    final err = await appState.loginRemote(
+      _id.text.trim(),
+      _pw.text,
+      clientPortal: true,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _loading = false;
+    });
+
     if (err != null) {
-      setState(() => _error = err);
+      setState(() {
+        _error = err;
+      });
       return;
     }
+
     if (appState.awaitingOtp) {
-      setState(() => _otpStep = true);
+      setState(() {
+        _otpStep = true;
+      });
       return;
     }
-    Navigator.of(context).popUntil((r) => r.isFirst);
+
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   Future<void> _submitOtp() async {
-    setState(() => _error = null);
-    final err = await appState.verifyOtpRemote(_otp.text);
+    if (_loading) return;
+
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+
+    final err = await appState.verifyOtpRemote(_otp.text.trim());
+
+    if (!mounted) return;
+
+    setState(() {
+      _loading = false;
+    });
+
     if (err != null) {
-      setState(() => _error = err);
+      setState(() {
+        _error = err;
+      });
       return;
     }
-    Navigator.of(context).popUntil((r) => r.isFirst);
+
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  Future<void> _resendOtp() async {
+    if (_loading) return;
+
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+
+    final err = await appState.resendOtpRemote();
+
+    if (!mounted) return;
+
+    setState(() {
+      _loading = false;
+      _error = err;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          err ?? 'OTP request completed.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -70,14 +138,20 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
           Text(
             _otpStep ? 'Enter development OTP' : 'KNR Client Portal',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 6),
           if (_otpStep) ...[
-            Text(
-              'Enter the 6-digit development OTP shown in the project setup instructions.',
+            const Text(
+              'Enter the OTP provided by the authentication system.',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.black54,
+              ),
             ),
             const SizedBox(height: 6),
           ],
@@ -85,75 +159,94 @@ class _ClientLoginScreenState extends State<ClientLoginScreen> {
           if (!_otpStep) ...[
             TextField(
               controller: _id,
+              enabled: !_loading,
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.person_outline),
-                labelText: 'Client ID / Mobile / Email',
+                labelText: 'Client ID / Username / Mobile / Email',
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _pw,
-              obscureText: true,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.lock_outline),
+              enabled: !_loading,
+              obscureText: _obscure,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.lock_outline),
                 labelText: 'Password',
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscure
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _obscure = !_obscure;
+                    });
+                  },
+                ),
               ),
             ),
           ] else ...[
             TextField(
               controller: _otp,
+              enabled: !_loading,
               keyboardType: TextInputType.number,
               maxLength: 6,
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.pin_outlined),
                 labelText: '6-digit OTP',
-                helperText: 'Required once every 12 hours',
               ),
             ),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () async {
-                  final err = await appState.resendOtpRemote();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(err ?? 'OTP request completed.'),
-                    ),
-                  );
-                },
+                onPressed: _loading ? null : _resendOtp,
                 child: const Text('Resend OTP'),
               ),
             ),
           ],
           if (_error != null) ...[
             const SizedBox(height: 6),
-            Text(_error!, style: const TextStyle(color: Colors.red)),
+            Text(
+              _error!,
+              style: const TextStyle(color: Colors.red),
+            ),
           ],
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: _otpStep ? _submitOtp : _submitPassword,
-            child: Text(_otpStep ? 'VERIFY OTP & LOGIN' : 'LOGIN AS CLIENT'),
+            onPressed:
+                _loading ? null : (_otpStep ? _submitOtp : _submitPassword),
+            child: _loading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : Text(
+                    _otpStep ? 'VERIFY OTP & LOGIN' : 'LOGIN AS CLIENT',
+                  ),
           ),
           if (_otpStep) ...[
             const SizedBox(height: 8),
             TextButton(
-              onPressed: () {
-                appState.cancelOtp();
-                setState(() {
-                  _otpStep = false;
-                  _otp.clear();
-                  _error = null;
-                });
-              },
+              onPressed: _loading
+                  ? null
+                  : () {
+                      appState.cancelOtp();
+
+                      setState(() {
+                        _otpStep = false;
+                        _otp.clear();
+                        _error = null;
+                      });
+                    },
               child: const Text('Back to password'),
             ),
           ],
-          const SizedBox(height: 14),
-          const Text(
-            'Demo client: client / Client@123\nDemo OTP: 123456',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: Colors.black54),
-          ),
         ],
       ),
     );

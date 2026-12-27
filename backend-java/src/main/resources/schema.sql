@@ -323,12 +323,63 @@ CREATE TABLE IF NOT EXISTS tasks (
   id SERIAL PRIMARY KEY,
   title VARCHAR(200),
   project VARCHAR(200),
+  project_id VARCHAR(20),
   due_date DATE,
   assigned_to VARCHAR(20),
   created_by VARCHAR(20),
   done BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMP DEFAULT NOW()
+  approval_status VARCHAR(30) NOT NULL DEFAULT 'NOT_SUBMITTED',
+  submitted_at TIMESTAMP,
+  reviewed_by VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at TIMESTAMP,
+  review_remarks VARCHAR(2000),
+  progress_percent INTEGER NOT NULL DEFAULT 0,
+  progress_updated_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW(),
+  CONSTRAINT chk_tasks_progress_percent CHECK (progress_percent >= 0 AND progress_percent <= 100),
+  CONSTRAINT fk_tasks_project FOREIGN KEY (project_id)
+    REFERENCES projects(id) ON DELETE SET NULL
 );
+
+CREATE TABLE IF NOT EXISTS task_progress_updates (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  author_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  progress_percent INTEGER NOT NULL CHECK (progress_percent >= 0 AND progress_percent <= 99),
+  note VARCHAR(500),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_task_progress_task_created
+  ON task_progress_updates(task_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS task_comments (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  author_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  author_name VARCHAR(120) NOT NULL,
+  author_role VARCHAR(40) NOT NULL,
+  message VARCHAR(4000) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_task_comments_task_created
+  ON task_comments(task_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS task_attachments (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  project_id VARCHAR(20) NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  file_name VARCHAR(255) NOT NULL,
+  storage_key VARCHAR(80) NOT NULL,
+  uploaded_by VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  uploaded_by_name VARCHAR(120) NOT NULL,
+  uploaded_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT uq_task_attachment_storage UNIQUE (storage_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_task_attachments_task_uploaded
+  ON task_attachments(task_id, uploaded_at DESC);
 
 CREATE TABLE IF NOT EXISTS audit_logs (
   id VARCHAR(20) PRIMARY KEY,

@@ -4,11 +4,14 @@ import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
 import 'stock_purchase_active_employees_screen.dart';
+import 'stock_purchase_materials_screen.dart';
+import 'stock_purchase_reports_screen.dart';
 import 'stock_purchase_notifications_screen.dart';
 import 'stock_purchase_profile_screen.dart';
 import 'stock_purchase_project_updates_screen.dart';
 import 'stock_purchase_projects_assigned_screen.dart';
 import 'stock_purchase_tasks_assigned_screen.dart';
+import '../hr/employee_leave_screen.dart';
 
 class StockPurchaseDashboard extends StatelessWidget {
   const StockPurchaseDashboard({super.key});
@@ -82,6 +85,49 @@ class StockPurchaseDashboard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.inventory_2_outlined,
+                        label: 'Materials & Inventory',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const StockPurchaseMaterialsScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.analytics_outlined,
+                        label: 'Inventory Reports',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const StockPurchaseReportsScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.event_available_outlined,
+                        label: 'My Leave Requests',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const EmployeeLeaveScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -97,8 +143,8 @@ class StockPurchaseDashboard extends StatelessWidget {
                             width: double.infinity,
                             child: FilledButton.icon(
                               onPressed: () {
-                                appState
-                                    .markTasksRead(UserRole.storePurchaseOfficer);
+                                appState.markTasksRead(
+                                    UserRole.storePurchaseOfficer);
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(

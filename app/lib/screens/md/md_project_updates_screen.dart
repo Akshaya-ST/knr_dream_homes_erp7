@@ -14,4 +14,3 @@ class MdProjectUpdatesScreen extends StatelessWidget {
     );
   }
 }
-

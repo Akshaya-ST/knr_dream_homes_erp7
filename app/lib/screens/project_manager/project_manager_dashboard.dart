@@ -9,7 +9,11 @@ import 'project_manager_notifications_screen.dart';
 import 'project_manager_profile_screen.dart';
 import 'project_manager_project_updates_screen.dart';
 import 'project_manager_projects_screen.dart';
+import 'project_manager_tasks_screen.dart';
+import 'project_manager_reports_screen.dart';
 import 'project_manager_update_details_screen.dart';
+import '../site_engineer/site_engineer_quality_screen.dart';
+import '../hr/employee_leave_screen.dart';
 
 class ProjectManagerDashboard extends StatelessWidget {
   const ProjectManagerDashboard({super.key});
@@ -100,6 +104,20 @@ class ProjectManagerDashboard extends StatelessWidget {
                   width: btnWidth,
                   height: 140,
                   child: DashboardSquareButton(
+                    icon: Icons.fact_check_outlined,
+                    label: 'Quality & Handover',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SiteEngineerQualityScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: btnWidth,
+                  height: 140,
+                  child: DashboardSquareButton(
                     icon: Icons.assignment_ind_outlined,
                     label: 'Allocate Project',
                     onTap: () => Navigator.push(
@@ -125,6 +143,34 @@ class ProjectManagerDashboard extends StatelessWidget {
                     ),
                   ),
                 ),
+                SizedBox(
+                  width: btnWidth,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.analytics_outlined,
+                    label: 'Project Reports',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ProjectManagerReportsScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: btnWidth,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.event_available_outlined,
+                    label: 'My Leave Requests',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const EmployeeLeaveScreen(),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -137,8 +183,7 @@ class ProjectManagerDashboard extends StatelessWidget {
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) =>
-                        const ProjectManagerUpdateDetailsScreen(),
+                    builder: (_) => const ProjectManagerUpdateDetailsScreen(),
                   ),
                 ),
                 icon: const Icon(Icons.edit_note),
@@ -166,6 +211,22 @@ class ProjectManagerDashboard extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.work_outline),
                 label: const Text('ASSIGN WORK'),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ProjectManagerTasksScreen(),
+                  ),
+                ),
+                icon: const Icon(Icons.task_alt),
+                label: const Text('VIEW TASKS'),
               ),
             ),
           ),

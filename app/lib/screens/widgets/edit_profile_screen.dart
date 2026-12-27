@@ -1,11 +1,7 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
-import '../../core/format.dart';
-import '../../core/theme.dart';
 import '../../data/app_state.dart';
-import '../widgets/common.dart';
+import 'common.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -15,135 +11,261 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  late TextEditingController _fullName;
-  late TextEditingController _email;
-  late TextEditingController _contact;
-  late TextEditingController _dob;
-  late TextEditingController _homeAddress;
-  late TextEditingController _emergencyContact;
-  late TextEditingController _emergencyAddress;
-  late TextEditingController _socialLinks;
-  late TextEditingController _designation;
-  Uint8List? _imageBytes;
+  late final TextEditingController _fullName;
+  late final TextEditingController _contact;
+  late final TextEditingController _dob;
+  late final TextEditingController _homeAddress;
+  late final TextEditingController _emergencyContact;
+  late final TextEditingController _emergencyAddress;
+  late final TextEditingController _socialLinks;
+
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    final u = appState.currentUser;
-    _fullName = TextEditingController(text: u?.fullName ?? '');
-    _email = TextEditingController(text: u?.email ?? '');
-    _contact = TextEditingController(text: u?.mobile ?? '');
+
+    final user = appState.currentUser;
+
+    _fullName = TextEditingController(text: user?.fullName ?? '');
+    _contact = TextEditingController(text: user?.mobile ?? '');
+
+    final dob = user?.dateOfBirth;
     _dob = TextEditingController(
-        text: u?.dateOfBirth != null ? dmy(u!.dateOfBirth!) : '');
-    _homeAddress = TextEditingController(text: u?.homeAddress ?? '');
-    _emergencyContact =
-        TextEditingController(text: u?.emergencyContactNumber ?? '');
-    _emergencyAddress =
-        TextEditingController(text: u?.emergencyContactAddress ?? '');
-    _socialLinks = TextEditingController(text: u?.socialMediaLinks ?? '');
-    _designation = TextEditingController(text: u?.designation ?? '—');
-    _imageBytes = u?.profileImageBytes;
+      text: dob == null
+          ? ''
+          : '${dob.day.toString().padLeft(2, '0')}-'
+              '${dob.month.toString().padLeft(2, '0')}-${dob.year}',
+    );
+
+    _homeAddress = TextEditingController(text: user?.homeAddress ?? '');
+
+    _emergencyContact = TextEditingController(
+      text: user?.emergencyContactNumber ?? '',
+    );
+
+    _emergencyAddress = TextEditingController(
+      text: user?.emergencyContactAddress ?? '',
+    );
+
+    _socialLinks = TextEditingController(
+      text: user?.socialMediaLinks ?? '',
+    );
   }
 
   @override
   void dispose() {
     _fullName.dispose();
-    _email.dispose();
     _contact.dispose();
     _dob.dispose();
     _homeAddress.dispose();
     _emergencyContact.dispose();
     _emergencyAddress.dispose();
     _socialLinks.dispose();
-    _designation.dispose();
     super.dispose();
   }
 
-  DateTime? _parseDob(String text) {
-    final p = text.trim().split('-');
-    if (p.length != 3) return null;
-    final d = int.tryParse(p[0]);
-    final m = int.tryParse(p[1]);
-    final y = int.tryParse(p[2]);
-    if (d == null || m == null || y == null) return null;
-    return DateTime(y, m, d);
+  String? _isoDate(String value) {
+    if (value.trim().isEmpty) return null;
+
+    final parts = value.trim().split('-');
+
+    if (parts.length != 3) {
+      return 'Enter date as dd-MM-yyyy.';
+    }
+
+    final day = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final year = int.tryParse(parts[2]);
+
+    if (day == null || month == null || year == null) {
+      return 'Enter a valid date.';
+    }
+
+    final date = DateTime(year, month, day);
+
+    if (date.year != year ||
+        date.month != month ||
+        date.day != day ||
+        date.isAfter(DateTime.now())) {
+      return 'Enter a valid date that is not in the future.';
+    }
+
+    return '${year.toString().padLeft(4, '0')}-'
+        '${month.toString().padLeft(2, '0')}-'
+        '${day.toString().padLeft(2, '0')}';
   }
 
-  void _save() {
-    appState.updateProfile(
-      fullName: _fullName.text.trim(),
-      email: _email.text.trim(),
-      contactNumber: _contact.text.trim(),
-      dateOfBirth: _parseDob(_dob.text),
-      homeAddress: _homeAddress.text.trim(),
-      emergencyContactNumber: _emergencyContact.text.trim(),
-      emergencyContactAddress: _emergencyAddress.text.trim(),
-      socialMediaLinks: _socialLinks.text.trim(),
-      profileImageBytes: _imageBytes,
-    );
-    Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profile updated')),
-    );
-  }
+  Future<void> _save() async {
+    final date = _isoDate(_dob.text);
 
-  void _simulatePickPhoto() {
-    // TODO(backend/storage): integrate image_picker + upload endpoint.
-    // For demo, show a snackbar instead of assigning invalid image bytes.
+    if (_dob.text.trim().isNotEmpty && date == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid date.')),
+      );
+      return;
+    }
+
+    setState(() => _saving = true);
+
+    final error = await appState.updateProfileRemote(
+      fullName: _fullName.text,
+      contactNumber: _contact.text,
+      dateOfBirth: date,
+      homeAddress: _homeAddress.text,
+      emergencyContactNumber: _emergencyContact.text,
+      emergencyContactAddress: _emergencyAddress.text,
+      socialMediaLinks: _socialLinks.text,
+    );
+
+    if (!mounted) return;
+
+    setState(() => _saving = false);
+
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error)),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Profile picture upload will connect to backend storage.'),
+        content: Text('Profile saved to the server.'),
       ),
     );
+
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _changePassword() async {
+    final current = TextEditingController();
+    final next = TextEditingController();
+    final confirm = TextEditingController();
+
+    final formKey = GlobalKey<FormState>();
+
+    try {
+      final values = await showDialog<List<String>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Change Password'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: current,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Current password',
+                    ),
+                    validator: (value) =>
+                        value == null || value.isEmpty ? 'Required' : null,
+                  ),
+                  TextFormField(
+                    controller: next,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'New password',
+                    ),
+                    validator: (value) => value == null || value.length < 8
+                        ? 'Use at least 8 characters'
+                        : null,
+                  ),
+                  TextFormField(
+                    controller: confirm,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm new password',
+                    ),
+                    validator: (value) =>
+                        value != next.text ? 'Passwords do not match' : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState?.validate() == true) {
+                  Navigator.of(dialogContext).pop([
+                    current.text,
+                    next.text,
+                  ]);
+                }
+              },
+              child: const Text('Update password'),
+            ),
+          ],
+        ),
+      );
+
+      if (values == null || !mounted) return;
+
+      final error = await appState.changeOwnPasswordRemote(
+        currentPassword: values[0],
+        newPassword: values[1],
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error ?? 'Password changed successfully.',
+          ),
+        ),
+      );
+    } finally {
+      current.dispose();
+      next.dispose();
+      confirm.dispose();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final user = appState.currentUser;
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: const KnrHeader(title: 'Edit Profile', showBack: true),
+      appBar: const KnrHeader(
+        title: 'Edit Profile',
+        showBack: true,
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Center(
-            child: Stack(
-              children: [
-                CircleAvatar(
-                  radius: 48,
-                  backgroundColor: const Color(0xFFE8F0FA),
-                  backgroundImage:
-                      _imageBytes != null ? MemoryImage(_imageBytes!) : null,
-                  child: _imageBytes == null
-                      ? const Icon(Icons.person,
-                          size: 48, color: Color(0xFF0F4E91))
-                      : null,
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: KnrColors.primary,
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.camera_alt,
-                          size: 16, color: Colors.white),
-                      onPressed: _simulatePickPhoto,
-                    ),
-                  ),
-                ),
-              ],
+          const CircleAvatar(
+            radius: 42,
+            backgroundColor: Color(0xFFE8F0FA),
+            child: Icon(
+              Icons.person,
+              size: 46,
+              color: Color(0xFF0F4E91),
             ),
           ),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: _simulatePickPhoto,
-            child: const Text('Change Profile Picture'),
+          const SizedBox(height: 8),
+          Center(
+            child: Text(
+              user?.employeeCode ?? '',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           TextField(
             controller: _fullName,
-            decoration: const InputDecoration(labelText: 'Full Name'),
+            decoration: const InputDecoration(
+              labelText: 'Full Name',
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -158,54 +280,78 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           TextField(
             controller: _homeAddress,
             maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Home Address'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _designation,
-            enabled: false,
             decoration: const InputDecoration(
-              labelText: 'Designation (Set by Superior — Non-editable)',
+              labelText: 'Home Address',
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Email Address'),
+          TextFormField(
+            initialValue: user?.email ?? '',
+            readOnly: true,
+            decoration: const InputDecoration(
+              labelText: 'Email Address',
+              helperText:
+                  'Email changes require a separate verified-email workflow.',
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _contact,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Contact Number'),
+            decoration: const InputDecoration(
+              labelText: 'Contact Number',
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _emergencyContact,
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
-                labelText: 'Emergency Contact Number'),
+              labelText: 'Emergency Contact Number',
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _emergencyAddress,
             maxLines: 2,
             decoration: const InputDecoration(
-                labelText: 'Emergency Contact Address'),
+              labelText: 'Emergency Contact Address',
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _socialLinks,
             decoration: const InputDecoration(
               labelText: 'Social Media Links (optional)',
-              helperText: 'Not mandatory',
             ),
           ),
           const SizedBox(height: 22),
           FilledButton(
-            onPressed: _save,
-            child: const Text('SAVE PROFILE'),
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Text('SAVE PROFILE'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _changePassword,
+            icon: const Icon(Icons.lock_outline),
+            label: const Text('CHANGE PASSWORD'),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Profile photo upload is not enabled yet because this project does not currently include a secure file-storage endpoint.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.black54,
+              fontSize: 12,
+            ),
           ),
         ],
       ),

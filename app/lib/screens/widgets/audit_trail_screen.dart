@@ -29,8 +29,8 @@ class AuditTrailScreen extends StatelessWidget {
                   itemBuilder: (_, i) {
                     final l = logs[i];
                     return ListTile(
-                      leading: const Icon(Icons.history,
-                          color: KnrColors.primary),
+                      leading:
+                          const Icon(Icons.history, color: KnrColors.primary),
                       title: Text(
                         '${l.action.name.toUpperCase()} — ${l.detail}',
                         style: const TextStyle(fontWeight: FontWeight.w600),
