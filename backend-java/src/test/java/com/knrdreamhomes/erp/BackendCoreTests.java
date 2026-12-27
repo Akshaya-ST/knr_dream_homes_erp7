@@ -38,6 +38,11 @@ class BackendCoreTests {
     assertTrue(rbac.hasPermission("managingDirector", "finance", "approve"));
     assertTrue(rbac.hasPermission("managingDirector", "users", "create"));
     assertTrue(rbac.hasPermission("managingDirector", "users", "edit"));
+    assertTrue(rbac.hasPermission("managingDirector", "hr", "approve"));
+    assertTrue(rbac.hasPermission("hrAdmin", "hr", "view"));
+    assertTrue(rbac.hasPermission("hrAdmin", "hr", "edit"));
+    assertTrue(rbac.hasPermission("hrAdmin", "hr", "approve"));
+    assertFalse(rbac.hasPermission("employee", "hr", "approve"));
     assertTrue(rbac.hasPermission("employee", "projects", "view"));
     assertFalse(rbac.hasPermission("employee", "finance", "create"));
     assertFalse(rbac.hasPermission("client", "users", "view"));
