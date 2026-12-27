@@ -387,12 +387,14 @@ CREATE TABLE IF NOT EXISTS tasks (
   id SERIAL PRIMARY KEY,
   title VARCHAR(200),
   project VARCHAR(200),
-  project_id VARCHAR(20) REFERENCES projects(id) ON DELETE SET NULL,
+  project_id VARCHAR(20),
   due_date DATE,
   assigned_to VARCHAR(20),
   created_by VARCHAR(20),
   done BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMP DEFAULT NOW()
+  created_at TIMESTAMP DEFAULT NOW(),
+  CONSTRAINT fk_tasks_project FOREIGN KEY (project_id)
+    REFERENCES projects(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS audit_logs (
@@ -410,3 +412,4 @@ CREATE INDEX IF NOT EXISTS idx_stages_project ON project_stages(project_id, stag
 CREATE INDEX IF NOT EXISTS idx_documents_project ON project_documents(project_id, category);
 CREATE INDEX IF NOT EXISTS idx_notifications_role ON notifications(user_role, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_approvals_status ON approval_requests(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tasks_project_due ON tasks(project_id, due_date ASC);
