@@ -35,6 +35,12 @@ class _ProjectManagerAssignWorkScreenState
   String _selectedTask = 'Custom';
 
   @override
+  void initState() {
+    super.initState();
+    appState.refreshUsersRemote();
+  }
+
+  @override
   void dispose() {
     _empIdCtrl.dispose();
     _descCtrl.dispose();
@@ -136,30 +142,33 @@ class _ProjectManagerAssignWorkScreenState
                         style: FilledButton.styleFrom(
                           backgroundColor: KnrColors.green,
                         ),
-                        onPressed: () {
-                          final ok = appState.assignWorkToUser(
-                            userIdOrCode: user.id,
-                            taskTitle: _selectedTask == 'Custom'
+                        onPressed: () async {
+                          final error = await appState.createTaskRemote(
+                            title: _selectedTask == 'Custom'
                                 ? 'Custom Task'
                                 : _selectedTask,
                             description: desc,
+                            assignedTo: user.id,
                           );
-                          Navigator.pop(ctx);
-                          if (ok) {
+                          if (!mounted) return;
+                          if (error != null) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Task assigned to ${user.fullName}. Notification sent.',
-                                ),
-                              ),
+                              SnackBar(content: Text(error)),
                             );
-                            setState(() {
-                              _empIdCtrl.clear();
-                              _descCtrl.clear();
-                              _matchedUser = null;
-                              _selectedTask = 'Custom';
-                            });
+                            return;
                           }
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Task assigned to ${user.fullName}.'),
+                            ),
+                          );
+                          setState(() {
+                            _empIdCtrl.clear();
+                            _descCtrl.clear();
+                            _matchedUser = null;
+                            _selectedTask = 'Custom';
+                          });
                         },
                         child: const Text('CONFIRM'),
                       ),
