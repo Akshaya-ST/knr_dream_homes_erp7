@@ -9,6 +9,7 @@ import 'finance_officer_profile_screen.dart';
 import 'finance_officer_project_updates_screen.dart';
 import 'finance_officer_projects_assigned_screen.dart';
 import 'finance_officer_tasks_assigned_screen.dart';
+import 'finance_officer_transactions_screen.dart';
 
 class FinanceOfficerDashboard extends StatelessWidget {
   const FinanceOfficerDashboard({super.key});
@@ -123,6 +124,21 @@ class FinanceOfficerDashboard extends StatelessWidget {
                           MaterialPageRoute(
                             builder: (_) =>
                                 const FinanceOfficerProjectsAssignedScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.account_balance_wallet_outlined,
+                        label: 'Finance Transactions',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const FinanceOfficerTransactionsScreen(),
                           ),
                         ),
                       ),
