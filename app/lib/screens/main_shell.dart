@@ -32,7 +32,6 @@ class MainShell extends StatelessWidget {
       UserRole.projectManager => const ProjectManagerDashboard(),
       UserRole.trainee => const TraineeDashboard(),
       UserRole.employee => const EmployeeDashboard(),
-      
     };
   }
 }

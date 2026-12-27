@@ -25,27 +25,44 @@ class _ProjectActivityScreenState extends State<ProjectActivityScreen> {
   }
 
   Future<void> _load() async {
-    setState(() { loading = true; error = null; });
+    setState(() {
+      loading = true;
+      error = null;
+    });
     try {
       final rows = await appState.api.listProjectActivity(projectId);
       if (!mounted) return;
-      setState(() { activities = rows; loading = false; });
+      setState(() {
+        activities = rows;
+        loading = false;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() { error = e.toString(); loading = false; });
+      setState(() {
+        error = e.toString();
+        loading = false;
+      });
     }
   }
 
   IconData _eventIcon(String type) {
     switch (type) {
-      case 'PROJECT_CREATED': return Icons.add_business_outlined;
-      case 'PROJECT_UPDATED': return Icons.edit_note_outlined;
-      case 'STAGE_UPDATED': return Icons.timeline_outlined;
-      case 'DOCUMENT_UPLOADED': return Icons.upload_file_outlined;
-      case 'MESSAGE_SENT': return Icons.forum_outlined;
-      case 'USER_ASSIGNED': return Icons.person_add_alt_1_outlined;
-      case 'USER_UNASSIGNED': return Icons.person_remove_outlined;
-      default: return Icons.history_outlined;
+      case 'PROJECT_CREATED':
+        return Icons.add_business_outlined;
+      case 'PROJECT_UPDATED':
+        return Icons.edit_note_outlined;
+      case 'STAGE_UPDATED':
+        return Icons.timeline_outlined;
+      case 'DOCUMENT_UPLOADED':
+        return Icons.upload_file_outlined;
+      case 'MESSAGE_SENT':
+        return Icons.forum_outlined;
+      case 'USER_ASSIGNED':
+        return Icons.person_add_alt_1_outlined;
+      case 'USER_UNASSIGNED':
+        return Icons.person_remove_outlined;
+      default:
+        return Icons.history_outlined;
     }
   }
 
@@ -91,18 +108,19 @@ class _ProjectActivityScreenState extends State<ProjectActivityScreen> {
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(20),
-                  child: Text('No activity has been recorded for this project yet.'),
+                  child: Text(
+                      'No activity has been recorded for this project yet.'),
                 ),
               ),
             for (final activity in activities)
               Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 8),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   leading: CircleAvatar(
-                    child: Icon(_eventIcon(
-                      activity['eventType']?.toString() ?? '')),
+                    child: Icon(
+                        _eventIcon(activity['eventType']?.toString() ?? '')),
                   ),
                   title: Text(
                     activity['title']?.toString() ?? 'Project activity',

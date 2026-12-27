@@ -28,7 +28,8 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
 
   Future<void> _submitPassword() async {
     setState(() => _error = null);
-    final err = await appState.loginRemote(_id.text, _pw.text, clientPortal: false);
+    final err =
+        await appState.loginRemote(_id.text, _pw.text, clientPortal: false);
     if (err != null) {
       setState(() => _error = err);
       return;
@@ -112,8 +113,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.pin_outlined),
                 labelText: '6-digit OTP',
-                helperText:
-                    'Development demo OTP: 123456',
+                helperText: 'Development demo OTP: 123456',
               ),
             ),
             Align(
@@ -123,7 +123,8 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
                   final err = await appState.resendOtpRemote();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(err ?? 'Demo OTP remains 123456. No email is sent in this development build.'),
+                      content: Text(err ??
+                          'Demo OTP remains 123456. No email is sent in this development build.'),
                     ),
                   );
                 },

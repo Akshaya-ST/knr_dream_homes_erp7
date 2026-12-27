@@ -145,7 +145,8 @@ class AppUser {
 
   bool get isOtpValidWithin12Hours {
     if (otpVerifiedAt == null) return false;
-    return DateTime.now().difference(otpVerifiedAt!) < const Duration(hours: 12);
+    return DateTime.now().difference(otpVerifiedAt!) <
+        const Duration(hours: 12);
   }
 }
 

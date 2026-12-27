@@ -31,7 +31,10 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
   }
 
   Future<void> _load() async {
-    setState(() { loading = true; error = null; });
+    setState(() {
+      loading = true;
+      error = null;
+    });
     try {
       final id = widget.project['id'].toString();
       final results = await Future.wait([
@@ -46,7 +49,10 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() { error = e.toString(); loading = false; });
+      setState(() {
+        error = e.toString();
+        loading = false;
+      });
     }
   }
 
@@ -55,10 +61,12 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
     return RegExp(r'^[a-fA-F0-9-]{36}[.](pdf|png|jpg|jpeg|docx|xlsx)$')
         .hasMatch(key);
   }
+
   Future<void> _downloadDocument(Map<String, dynamic> doc) async {
     try {
       final id = widget.project['id'].toString();
-      final bytes = await appState.api.downloadProjectDocument(id, doc['id'] as int);
+      final bytes =
+          await appState.api.downloadProjectDocument(id, doc['id'] as int);
       final blob = html.Blob([bytes]);
       final url = html.Url.createObjectUrlFromBlob(blob);
       final anchor = html.AnchorElement(href: url)
@@ -127,17 +135,26 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Project information', style: Theme.of(context).textTheme.titleLarge),
-            ListTile(title: const Text('Project ID'), subtitle: Text(project['id']?.toString() ?? '-')),
-            ListTile(title: const Text('Status'), subtitle: Text(project['status']?.toString() ?? '-')),
-            ListTile(title: const Text('Target date'), subtitle: Text(project['targetDate']?.toString() ?? '-')),
+            Text('Project information',
+                style: Theme.of(context).textTheme.titleLarge),
+            ListTile(
+                title: const Text('Project ID'),
+                subtitle: Text(project['id']?.toString() ?? '-')),
+            ListTile(
+                title: const Text('Status'),
+                subtitle: Text(project['status']?.toString() ?? '-')),
+            ListTile(
+                title: const Text('Target date'),
+                subtitle: Text(project['targetDate']?.toString() ?? '-')),
             const Divider(),
-            Text('Project stages', style: Theme.of(context).textTheme.titleLarge),
+            Text('Project stages',
+                style: Theme.of(context).textTheme.titleLarge),
             if (loading) const LinearProgressIndicator(),
             if (error != null)
               ListTile(
                 title: Text(error!),
-                trailing: TextButton(onPressed: _load, child: const Text('Retry')),
+                trailing:
+                    TextButton(onPressed: _load, child: const Text('Retry')),
               ),
             if (!loading && error == null && stages.isEmpty)
               const Text('No stage details are available.'),
@@ -147,7 +164,8 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                   title: Text(stage['name']?.toString() ??
                       'Stage ${stage['stageNumber'] ?? ''}'),
                   subtitle: Text(stage['remarks']?.toString() ?? ''),
-                  trailing: Text('${(stage['progress'] as num?)?.toStringAsFixed(0) ?? '0'}%'),
+                  trailing: Text(
+                      '${(stage['progress'] as num?)?.toStringAsFixed(0) ?? '0'}%'),
                 ),
               ),
             const Divider(),
@@ -157,13 +175,18 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                   child: Text('Project documents',
                       style: Theme.of(context).textTheme.titleLarge),
                 ),
-                if (const {UserRole.projectManager, UserRole.siteEngineer, UserRole.managingDirector}
-                    .contains(appState.currentUser?.role))
+                if (const {
+                  UserRole.projectManager,
+                  UserRole.siteEngineer,
+                  UserRole.managingDirector
+                }.contains(appState.currentUser?.role))
                   IconButton(
                     tooltip: 'Upload document',
                     onPressed: uploading ? null : _uploadDocument,
                     icon: uploading
-                        ? const SizedBox(width: 18, height: 18,
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.upload_file),
                   ),
@@ -180,7 +203,8 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                     doc['category']?.toString() ?? 'General',
                     if (doc['stageTag'] != null) doc['stageTag'].toString(),
                     if (doc['uploadedAt'] != null) doc['uploadedAt'].toString(),
-                    if (!_isSecureDocument(doc)) 'Re-upload required for secure download',
+                    if (!_isSecureDocument(doc))
+                      'Re-upload required for secure download',
                   ].join(' • ')),
                   trailing: _isSecureDocument(doc) && doc['id'] is int
                       ? IconButton(
@@ -214,7 +238,8 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text('Access is controlled by your account permissions and project assignment rules.'),
+            const Text(
+                'Access is controlled by your account permissions and project assignment rules.'),
           ],
         ),
       ),

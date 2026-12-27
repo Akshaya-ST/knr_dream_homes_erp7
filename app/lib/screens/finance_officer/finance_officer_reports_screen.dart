@@ -22,7 +22,10 @@ class _FinanceOfficerReportsScreenState
   }
 
   Future<void> _load() async {
-    setState(() { loading = true; error = null; });
+    setState(() {
+      loading = true;
+      error = null;
+    });
     await Future.wait([
       appState.refreshProjectsRemote(),
       appState.refreshFinanceTransactionsRemote(),
@@ -75,10 +78,10 @@ class _FinanceOfficerReportsScreenState
           final costs = appState.remoteProjectCostItems.values
               .expand((items) => items)
               .toList();
-          final estimated = costs.fold<int>(
-              0, (s, r) => s + _number(r['estimatedCost']));
-          final actual = costs.fold<int>(
-              0, (s, r) => s + _number(r['actualCost']));
+          final estimated =
+              costs.fold<int>(0, (s, r) => s + _number(r['estimatedCost']));
+          final actual =
+              costs.fold<int>(0, (s, r) => s + _number(r['actualCost']));
           return RefreshIndicator(
             onRefresh: _load,
             child: ListView(
@@ -98,7 +101,8 @@ class _FinanceOfficerReportsScreenState
                     style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 12),
                 GridView.count(
-                  crossAxisCount: MediaQuery.of(context).size.width > 650 ? 4 : 2,
+                  crossAxisCount:
+                      MediaQuery.of(context).size.width > 650 ? 4 : 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisSpacing: 10,
@@ -106,13 +110,20 @@ class _FinanceOfficerReportsScreenState
                   childAspectRatio: 1.65,
                   children: [
                     _metric('Total income', _money(income), Icons.trending_up),
-                    _metric('Total expenses', _money(expenses), Icons.trending_down),
-                    _metric('Net cash movement', _money(income - expenses), Icons.account_balance),
-                    _metric('Recorded transactions', '${transactions.length}', Icons.receipt_long),
-                    _metric('Estimated project costs', _money(estimated), Icons.request_quote),
-                    _metric('Actual project costs', _money(actual), Icons.payments),
-                    _metric('Cost variance', _money(actual - estimated), Icons.compare_arrows),
-                    _metric('Projects included', '${appState.remoteProjects.length}', Icons.apartment),
+                    _metric('Total expenses', _money(expenses),
+                        Icons.trending_down),
+                    _metric('Net cash movement', _money(income - expenses),
+                        Icons.account_balance),
+                    _metric('Recorded transactions', '${transactions.length}',
+                        Icons.receipt_long),
+                    _metric('Estimated project costs', _money(estimated),
+                        Icons.request_quote),
+                    _metric(
+                        'Actual project costs', _money(actual), Icons.payments),
+                    _metric('Cost variance', _money(actual - estimated),
+                        Icons.compare_arrows),
+                    _metric('Projects included',
+                        '${appState.remoteProjects.length}', Icons.apartment),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -120,7 +131,8 @@ class _FinanceOfficerReportsScreenState
                     style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 if (appState.remoteProjects.isEmpty && !loading)
-                  const Card(child: Padding(
+                  const Card(
+                      child: Padding(
                     padding: EdgeInsets.all(16),
                     child: Text('No projects are available for this account.'),
                   ))
@@ -129,13 +141,15 @@ class _FinanceOfficerReportsScreenState
                     Builder(builder: (context) {
                       final id = project['id']?.toString() ?? '';
                       final name = project['name']?.toString() ?? id;
-                      final items = appState.remoteProjectCostItems[id] ?? const [];
+                      final items =
+                          appState.remoteProjectCostItems[id] ?? const [];
                       final projectEstimated = items.fold<int>(
                           0, (s, r) => s + _number(r['estimatedCost']));
                       final projectActual = items.fold<int>(
                           0, (s, r) => s + _number(r['actualCost']));
-                      final projectTransactions = transactions.where(
-                          (r) => r['projectId']?.toString() == id).toList();
+                      final projectTransactions = transactions
+                          .where((r) => r['projectId']?.toString() == id)
+                          .toList();
                       final projectIncome = projectTransactions
                           .where((r) => r['income'] == true)
                           .fold<int>(0, (s, r) => s + _number(r['amount']));
@@ -147,20 +161,28 @@ class _FinanceOfficerReportsScreenState
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ExpansionTile(
                           title: Text(name,
-                              style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text('Estimated: ${_money(projectEstimated)} • Actual: ${_money(projectActual)}'),
-                          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(
+                              'Estimated: ${_money(projectEstimated)} • Actual: ${_money(projectActual)}'),
+                          childrenPadding:
+                              const EdgeInsets.fromLTRB(16, 0, 16, 16),
                           children: [
                             if (projectError != null)
-                              Align(alignment: Alignment.centerLeft,
-                                child: Text(projectError,
-                                    style: const TextStyle(color: Colors.red))),
+                              Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(projectError,
+                                      style:
+                                          const TextStyle(color: Colors.red))),
                             _detail('Cost items', '${items.length}'),
                             _detail('Estimated cost', _money(projectEstimated)),
                             _detail('Actual cost', _money(projectActual)),
-                            _detail('Cost variance', _money(projectActual - projectEstimated)),
-                            _detail('Transaction income', _money(projectIncome)),
-                            _detail('Transaction expenses', _money(projectExpenses)),
+                            _detail('Cost variance',
+                                _money(projectActual - projectEstimated)),
+                            _detail(
+                                'Transaction income', _money(projectIncome)),
+                            _detail('Transaction expenses',
+                                _money(projectExpenses)),
                           ],
                         ),
                       );
@@ -170,7 +192,8 @@ class _FinanceOfficerReportsScreenState
                     style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 if (transactions.isEmpty && !loading)
-                  const Card(child: Padding(
+                  const Card(
+                      child: Padding(
                     padding: EdgeInsets.all(16),
                     child: Text('No finance transactions have been recorded.'),
                   ))
@@ -208,25 +231,27 @@ class _FinanceOfficerReportsScreenState
   }
 
   Widget _metric(String label, String value, IconData icon) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Icon(icon, size: 20),
-          Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-          Text(label, style: const TextStyle(fontSize: 11)),
-        ],
-      ),
-    ),
-  );
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Icon(icon, size: 20),
+              Text(value,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.bold)),
+              Text(label, style: const TextStyle(fontSize: 11)),
+            ],
+          ),
+        ),
+      );
 
   Widget _detail(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(children: [
-      Expanded(child: Text(label)),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
-    ]),
-  );
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Expanded(child: Text(label)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ]),
+      );
 }

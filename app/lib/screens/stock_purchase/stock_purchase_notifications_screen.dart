@@ -13,4 +13,4 @@ class StockPurchaseNotificationsScreen extends StatelessWidget {
       role: UserRole.storePurchaseOfficer,
     );
   }
-} 
+}

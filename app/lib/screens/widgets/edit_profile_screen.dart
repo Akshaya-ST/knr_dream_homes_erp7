@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../data/app_state.dart';
@@ -39,8 +38,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               '${dob.month.toString().padLeft(2, '0')}-${dob.year}',
     );
 
-    _homeAddress =
-        TextEditingController(text: user?.homeAddress ?? '');
+    _homeAddress = TextEditingController(text: user?.homeAddress ?? '');
 
     _emergencyContact = TextEditingController(
       text: user?.emergencyContactNumber ?? '',
@@ -165,9 +163,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       labelText: 'Current password',
                     ),
                     validator: (value) =>
-                        value == null || value.isEmpty
-                            ? 'Required'
-                            : null,
+                        value == null || value.isEmpty ? 'Required' : null,
                   ),
                   TextFormField(
                     controller: next,
@@ -175,10 +171,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     decoration: const InputDecoration(
                       labelText: 'New password',
                     ),
-                    validator: (value) =>
-                        value == null || value.length < 8
-                            ? 'Use at least 8 characters'
-                            : null,
+                    validator: (value) => value == null || value.length < 8
+                        ? 'Use at least 8 characters'
+                        : null,
                   ),
                   TextFormField(
                     controller: confirm,
@@ -187,9 +182,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       labelText: 'Confirm new password',
                     ),
                     validator: (value) =>
-                        value != next.text
-                            ? 'Passwords do not match'
-                            : null,
+                        value != next.text ? 'Passwords do not match' : null,
                   ),
                 ],
               ),
@@ -197,8 +190,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(),
+              onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('Cancel'),
             ),
             FilledButton(
@@ -269,7 +261,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           const SizedBox(height: 20),
-
           TextField(
             controller: _fullName,
             decoration: const InputDecoration(
@@ -277,7 +268,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
-
           TextField(
             controller: _dob,
             keyboardType: TextInputType.datetime,
@@ -287,7 +277,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
-
           TextField(
             controller: _homeAddress,
             maxLines: 2,
@@ -296,7 +285,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
-
           TextFormField(
             initialValue: user?.email ?? '',
             readOnly: true,
@@ -307,7 +295,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
-
           TextField(
             controller: _contact,
             keyboardType: TextInputType.phone,
@@ -316,7 +303,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
-
           TextField(
             controller: _emergencyContact,
             keyboardType: TextInputType.phone,
@@ -325,7 +311,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
-
           TextField(
             controller: _emergencyAddress,
             maxLines: 2,
@@ -334,7 +319,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
-
           TextField(
             controller: _socialLinks,
             decoration: const InputDecoration(
@@ -342,7 +326,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           const SizedBox(height: 22),
-
           FilledButton(
             onPressed: _saving ? null : _save,
             child: _saving
@@ -356,14 +339,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 : const Text('SAVE PROFILE'),
           ),
           const SizedBox(height: 12),
-
           OutlinedButton.icon(
             onPressed: _changePassword,
             icon: const Icon(Icons.lock_outline),
             label: const Text('CHANGE PASSWORD'),
           ),
           const SizedBox(height: 16),
-
           const Text(
             'Profile photo upload is not enabled yet because this project does not currently include a secure file-storage endpoint.',
             textAlign: TextAlign.center,

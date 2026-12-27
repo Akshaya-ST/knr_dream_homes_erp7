@@ -19,7 +19,8 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
   String? error;
   List<Map<String, dynamic>> requests = [];
   List<Map<String, dynamic>> attendanceRows = [];
-  DateTime attendanceMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime attendanceMonth =
+      DateTime(DateTime.now().year, DateTime.now().month);
   String? attendanceError;
 
   @override
@@ -35,7 +36,10 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
   }
 
   Future<void> _load() async {
-    setState(() { loading = true; error = null; });
+    setState(() {
+      loading = true;
+      error = null;
+    });
     try {
       final rows = await appState.api.listLeaveRequests();
       final userId = appState.currentUser?.id;
@@ -43,21 +47,26 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
       String? ownAttendanceError;
       try {
         final start = DateTime(attendanceMonth.year, attendanceMonth.month, 1);
-        final end = DateTime(attendanceMonth.year, attendanceMonth.month + 1, 0);
+        final end =
+            DateTime(attendanceMonth.year, attendanceMonth.month + 1, 0);
         ownAttendance = await appState.api.listMyAttendance(start, end);
       } catch (e) {
         ownAttendanceError = e.toString();
       }
       if (!mounted) return;
       setState(() {
-        requests = rows.where((r) => r['userId']?.toString() == userId).toList();
+        requests =
+            rows.where((r) => r['userId']?.toString() == userId).toList();
         attendanceRows = ownAttendance;
         attendanceError = ownAttendanceError;
         loading = false;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() { loading = false; error = e.toString(); });
+      setState(() {
+        loading = false;
+        error = e.toString();
+      });
     }
   }
 
@@ -79,7 +88,9 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
   }
 
   Future<void> _chooseDate(bool start) async {
-    final initial = start ? (fromDate ?? DateTime.now()) : (toDate ?? fromDate ?? DateTime.now());
+    final initial = start
+        ? (fromDate ?? DateTime.now())
+        : (toDate ?? fromDate ?? DateTime.now());
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
@@ -114,7 +125,10 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
       setState(() => error = 'Enter a reason for the leave request.');
       return;
     }
-    setState(() { submitting = true; error = null; });
+    setState(() {
+      submitting = true;
+      error = null;
+    });
     try {
       await appState.api.applyLeaveRequest({
         'leaveType': leaveType,
@@ -124,14 +138,21 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
       });
       reason.clear();
       if (!mounted) return;
-      setState(() { submitting = false; fromDate = null; toDate = null; });
+      setState(() {
+        submitting = false;
+        fromDate = null;
+        toDate = null;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Leave request submitted to HR.')),
       );
       await _load();
     } catch (e) {
       if (!mounted) return;
-      setState(() { submitting = false; error = e.toString(); });
+      setState(() {
+        submitting = false;
+        error = e.toString();
+      });
     }
   }
 
@@ -145,11 +166,13 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Apply for leave', style: Theme.of(context).textTheme.titleLarge),
+            Text('Apply for leave',
+                style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               value: leaveType,
-              decoration: const InputDecoration(labelText: 'Leave type', border: OutlineInputBorder()),
+              decoration: const InputDecoration(
+                  labelText: 'Leave type', border: OutlineInputBorder()),
               items: const [
                 DropdownMenuItem(value: 'CASUAL', child: Text('Casual leave')),
                 DropdownMenuItem(value: 'SICK', child: Text('Sick leave')),
@@ -157,17 +180,21 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
                 DropdownMenuItem(value: 'UNPAID', child: Text('Unpaid leave')),
                 DropdownMenuItem(value: 'OTHER', child: Text('Other')),
               ],
-              onChanged: submitting ? null : (v) => setState(() => leaveType = v ?? 'CASUAL'),
+              onChanged: submitting
+                  ? null
+                  : (v) => setState(() => leaveType = v ?? 'CASUAL'),
             ),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: OutlinedButton.icon(
+              Expanded(
+                  child: OutlinedButton.icon(
                 onPressed: submitting ? null : () => _chooseDate(true),
                 icon: const Icon(Icons.calendar_today),
                 label: Text('From: ${_date(fromDate)}'),
               )),
               const SizedBox(width: 8),
-              Expanded(child: OutlinedButton.icon(
+              Expanded(
+                  child: OutlinedButton.icon(
                 onPressed: submitting ? null : () => _chooseDate(false),
                 icon: const Icon(Icons.event),
                 label: Text('To: ${_date(toDate)}'),
@@ -193,9 +220,13 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
             FilledButton.icon(
               onPressed: submitting ? null : _submit,
               icon: submitting
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.send),
-              label: Text(submitting ? 'Submitting...' : 'Submit leave request'),
+              label:
+                  Text(submitting ? 'Submitting...' : 'Submit leave request'),
             ),
             const Divider(height: 32),
             Row(
@@ -207,8 +238,8 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
                 TextButton.icon(
                   onPressed: _chooseAttendanceMonth,
                   icon: const Icon(Icons.calendar_month),
-                  label: Text(attendanceMonth.year.toString() + '-' +
-                      attendanceMonth.month.toString().padLeft(2, '0')),
+                  label: Text(
+                      '${attendanceMonth.year}-${attendanceMonth.month.toString().padLeft(2, '0')}'),
                 ),
               ],
             ),
@@ -216,22 +247,24 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                Chip(label: Text('Present: ' + _attendanceCount('PRESENT').toString())),
-                Chip(label: Text('Absent: ' + _attendanceCount('ABSENT').toString())),
-                Chip(label: Text('Half day: ' + _attendanceCount('HALF_DAY').toString())),
-                Chip(label: Text('On leave: ' + _attendanceCount('ON_LEAVE').toString())),
+                Chip(label: Text('Present: ${_attendanceCount('PRESENT')}')),
+                Chip(label: Text('Absent: ${_attendanceCount('ABSENT')}')),
+                Chip(label: Text('Half day: ${_attendanceCount('HALF_DAY')}')),
+                Chip(label: Text('On leave: ${_attendanceCount('ON_LEAVE')}')),
               ],
             ),
             const SizedBox(height: 8),
             if (attendanceError != null)
               ListTile(
                 title: Text(attendanceError!),
-                trailing: TextButton(onPressed: _load, child: const Text('Retry')),
+                trailing:
+                    TextButton(onPressed: _load, child: const Text('Retry')),
               )
             else if (attendanceRows.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(12),
-                child: Text('No attendance records found for the last 30 days.'),
+                child:
+                    Text('No attendance records found for the last 30 days.'),
               )
             else
               for (final record in attendanceRows)
@@ -244,17 +277,20 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
                   ),
                 ),
             const Divider(height: 32),
-            Text('My request history', style: Theme.of(context).textTheme.titleLarge),
+            Text('My request history',
+                style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
             if (loading && requests.isEmpty)
-              const Center(child: Padding(
+              const Center(
+                  child: Padding(
                 padding: EdgeInsets.all(24),
                 child: CircularProgressIndicator(),
               ))
             else if (error != null && requests.isEmpty)
               ListTile(
                 title: Text(error!),
-                trailing: TextButton(onPressed: _load, child: const Text('Retry')),
+                trailing:
+                    TextButton(onPressed: _load, child: const Text('Retry')),
               )
             else if (requests.isEmpty)
               const Padding(
@@ -265,7 +301,8 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
               for (final request in requests)
                 Card(
                   child: ListTile(
-                    title: Text('${request['leaveType'] ?? 'Leave'} • ${request['status'] ?? 'PENDING'}'),
+                    title: Text(
+                        '${request['leaveType'] ?? 'Leave'} • ${request['status'] ?? 'PENDING'}'),
                     subtitle: Text(
                       '${request['fromDate'] ?? ''} to ${request['toDate'] ?? ''}\n'
                       '${request['reason'] ?? ''}'

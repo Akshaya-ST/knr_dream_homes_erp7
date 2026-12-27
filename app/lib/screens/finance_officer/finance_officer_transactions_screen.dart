@@ -88,7 +88,8 @@ class _FinanceOfficerTransactionsScreenState
                         final name = project['name']?.toString() ?? id;
                         return DropdownMenuItem(
                           value: id,
-                          child: Text('$name ($id)', overflow: TextOverflow.ellipsis),
+                          child: Text('$name ($id)',
+                              overflow: TextOverflow.ellipsis),
                         );
                       }),
                     ],
@@ -164,7 +165,9 @@ class _FinanceOfficerTransactionsScreenState
                   ? null
                   : () async {
                       final amount = int.tryParse(amountController.text.trim());
-                      if (titleController.text.trim().isEmpty || amount == null || amount <= 0) {
+                      if (titleController.text.trim().isEmpty ||
+                          amount == null ||
+                          amount <= 0) {
                         setDialogState(() => formError =
                             'Enter a title and a valid amount greater than zero.');
                         return;
@@ -173,8 +176,11 @@ class _FinanceOfficerTransactionsScreenState
                         saving = true;
                         formError = null;
                       });
-                      final error = await appState.createFinanceTransactionRemote(
-                        projectId: selectedProjectId.isEmpty ? null : selectedProjectId,
+                      final error =
+                          await appState.createFinanceTransactionRemote(
+                        projectId: selectedProjectId.isEmpty
+                            ? null
+                            : selectedProjectId,
                         title: titleController.text,
                         note: noteController.text,
                         amount: amount,
@@ -234,14 +240,16 @@ class _FinanceOfficerTransactionsScreenState
               children: [
                 Row(
                   children: [
-                    Expanded(child: _SummaryCard(
+                    Expanded(
+                        child: _SummaryCard(
                       title: 'Income',
                       amount: _money(income),
                       icon: Icons.trending_up,
                       color: Colors.green,
                     )),
                     const SizedBox(width: 10),
-                    Expanded(child: _SummaryCard(
+                    Expanded(
+                        child: _SummaryCard(
                       title: 'Expenses',
                       amount: _money(expenses),
                       icon: Icons.trending_down,
@@ -262,7 +270,8 @@ class _FinanceOfficerTransactionsScreenState
                     const Expanded(
                       child: Text(
                         'Recent transactions',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                     ),
                     IconButton(
@@ -279,7 +288,8 @@ class _FinanceOfficerTransactionsScreenState
                     padding: EdgeInsets.all(28),
                     child: Center(child: CircularProgressIndicator()),
                   )
-                else if (appState.financeTransactionsError != null && rows.isEmpty)
+                else if (appState.financeTransactionsError != null &&
+                    rows.isEmpty)
                   _MessagePanel(
                     message: appState.financeTransactionsError!,
                     actionLabel: 'Retry',
@@ -301,14 +311,17 @@ class _FinanceOfficerTransactionsScreenState
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: (isIncome ? Colors.green : Colors.deepOrange)
-                              .withValues(alpha: 0.12),
+                          backgroundColor:
+                              (isIncome ? Colors.green : Colors.deepOrange)
+                                  .withValues(alpha: 0.12),
                           child: Icon(
                             isIncome ? Icons.south_west : Icons.north_east,
                             color: isIncome ? Colors.green : Colors.deepOrange,
                           ),
                         ),
-                        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        title: Text(title,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text([
                           if (note.isNotEmpty) note,
                           if (projectId.isNotEmpty) 'Project: $projectId',

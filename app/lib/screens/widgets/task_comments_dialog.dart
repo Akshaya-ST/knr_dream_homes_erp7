@@ -71,7 +71,8 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
       await _loadComments();
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } catch (_) {
       if (mounted) {
@@ -98,7 +99,8 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
     if (file.size > 20 * 1024 * 1024) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Attachments must be 20 MB or smaller.')),
+          const SnackBar(
+              content: Text('Attachments must be 20 MB or smaller.')),
         );
       }
       return;
@@ -121,7 +123,8 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
       );
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } catch (_) {
       if (mounted) {
@@ -149,7 +152,8 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
       html.Url.revokeObjectUrl(url);
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } catch (_) {
       if (mounted) {
@@ -189,15 +193,20 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
                             children: [
                               Text(_error!, textAlign: TextAlign.center),
                               const SizedBox(height: 8),
-                              TextButton(onPressed: _loadComments, child: const Text('RETRY')),
+                              TextButton(
+                                  onPressed: _loadComments,
+                                  child: const Text('RETRY')),
                             ],
                           ),
                         )
                       : _comments.isEmpty
-                          ? const Center(child: Text('No comments yet. Start the discussion.'))
+                          ? const Center(
+                              child: Text(
+                                  'No comments yet. Start the discussion.'))
                           : ListView.separated(
                               itemCount: _comments.length,
-                              separatorBuilder: (_, __) => const Divider(height: 16),
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 16),
                               itemBuilder: (context, index) {
                                 final comment = _comments[index];
                                 return Column(
@@ -207,13 +216,17 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            comment['authorName']?.toString() ?? 'User',
-                                            style: const TextStyle(fontWeight: FontWeight.w700),
+                                            comment['authorName']?.toString() ??
+                                                'User',
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700),
                                           ),
                                         ),
                                         Text(
                                           _dateLabel(comment['createdAt']),
-                                          style: Theme.of(context).textTheme.bodySmall,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
                                         ),
                                       ],
                                     ),
@@ -234,7 +247,9 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
                 TextButton.icon(
                   onPressed: _uploading ? null : _uploadAttachment,
                   icon: _uploading
-                      ? const SizedBox(width: 16, height: 16,
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.attach_file),
                   label: const Text('UPLOAD'),
@@ -257,9 +272,13 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
                           dense: true,
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.insert_drive_file_outlined),
-                          title: Text(attachment['fileName']?.toString() ?? 'Attachment',
-                              maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(attachment['uploadedByName']?.toString() ?? ''),
+                          title: Text(
+                              attachment['fileName']?.toString() ??
+                                  'Attachment',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
+                          subtitle: Text(
+                              attachment['uploadedByName']?.toString() ?? ''),
                           trailing: IconButton(
                             tooltip: 'Download attachment',
                             icon: const Icon(Icons.download_outlined),
@@ -284,11 +303,16 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('CLOSE')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('CLOSE')),
         FilledButton.icon(
           onPressed: _sending ? null : _postComment,
           icon: _sending
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.send),
           label: const Text('POST COMMENT'),
         ),

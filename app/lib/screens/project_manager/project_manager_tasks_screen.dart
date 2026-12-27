@@ -35,7 +35,8 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
     final id = projectId?.toString() ?? '';
     if (id.isEmpty) return 'Legacy task (no linked project)';
     for (final project in appState.remoteProjects) {
-      if (project['id']?.toString() == id) return project['name']?.toString() ?? id;
+      if (project['id']?.toString() == id)
+        return project['name']?.toString() ?? id;
     }
     return id;
   }
@@ -51,7 +52,9 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
     }
     if ((task['projectId']?.toString() ?? '').isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Link this legacy task to a project before editing it.')),
+        const SnackBar(
+            content:
+                Text('Link this legacy task to a project before editing it.')),
       );
       return;
     }
@@ -60,7 +63,8 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
       text: task['assignedTo']?.toString() ?? '',
     );
     final parsedDate = DateTime.tryParse(task['dueDate']?.toString() ?? '');
-    DateTime selectedDate = parsedDate ?? DateTime.now().add(const Duration(days: 2));
+    DateTime selectedDate =
+        parsedDate ?? DateTime.now().add(const Duration(days: 2));
 
     final result = await showDialog<bool>(
       context: context,
@@ -78,7 +82,8 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                   controller: assigneeController,
                   decoration: const InputDecoration(
                     labelText: 'Assigned user account ID',
-                    helperText: 'Enter the account ID (for example, USR-123). The user must already be assigned to this project.',
+                    helperText:
+                        'Enter the account ID (for example, USR-123). The user must already be assigned to this project.',
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -94,7 +99,8 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                       firstDate: DateTime(2020),
                       lastDate: DateTime(2100),
                     );
-                    if (picked != null) setDialogState(() => selectedDate = picked);
+                    if (picked != null)
+                      setDialogState(() => selectedDate = picked);
                   },
                 ),
               ],
@@ -128,7 +134,8 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
         );
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error ?? 'Task assignment and deadline updated.')),
+          SnackBar(
+              content: Text(error ?? 'Task assignment and deadline updated.')),
         );
       }
     }
@@ -149,13 +156,19 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
           minLines: 2,
           maxLines: 4,
           decoration: InputDecoration(
-            labelText: decision == 'REJECTED' ? 'Rejection remarks (required)' : 'Remarks (optional)',
+            labelText: decision == 'REJECTED'
+                ? 'Rejection remarks (required)'
+                : 'Remarks (optional)',
             border: const OutlineInputBorder(),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('CANCEL')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('CANCEL')),
+          FilledButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, controller.text.trim()),
               child: Text(decision)),
         ],
       ),
@@ -176,11 +189,15 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
         SnackBar(content: Text('Task ${decision.toLowerCase()} successfully.')),
       );
     } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to submit the task review.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to submit the task review.')),
+        );
+      }
     }
   }
 
@@ -268,7 +285,9 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                   ),
                   child: CheckboxListTile(
                     value: done,
-                    onChanged: done ? (value) => _toggleTask(task, value ?? false) : null,
+                    onChanged: done
+                        ? (value) => _toggleTask(task, value ?? false)
+                        : null,
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(
                       title,
@@ -293,7 +312,10 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                             children: [
                               Expanded(
                                 child: LinearProgressIndicator(
-                                  value: ((task['progressPercent'] as num?)?.toDouble() ?? 0) / 100,
+                                  value: ((task['progressPercent'] as num?)
+                                              ?.toDouble() ??
+                                          0) /
+                                      100,
                                   minHeight: 6,
                                 ),
                               ),
@@ -311,39 +333,49 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                         IconButton(
                           tooltip: 'View progress history',
                           icon: const Icon(Icons.timeline_outlined),
-                          onPressed: (task['projectId']?.toString() ?? '').isEmpty ? null : () async {
-                            await showDialog<bool>(
-                              context: context,
-                              builder: (_) => TaskProgressDialog(task: task, allowUpdate: false),
-                            );
-                            await appState.refreshTasksRemote();
-                          },
+                          onPressed:
+                              (task['projectId']?.toString() ?? '').isEmpty
+                                  ? null
+                                  : () async {
+                                      await showDialog<bool>(
+                                        context: context,
+                                        builder: (_) => TaskProgressDialog(
+                                            task: task, allowUpdate: false),
+                                      );
+                                      await appState.refreshTasksRemote();
+                                    },
                         ),
                         if (task['approvalStatus'] == 'PENDING_REVIEW') ...[
                           IconButton(
                             tooltip: 'Approve task',
-                            icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+                            icon: const Icon(Icons.check_circle_outline,
+                                color: Colors.green),
                             onPressed: () => _reviewTask(task, 'APPROVED'),
                           ),
                           IconButton(
                             tooltip: 'Reject task',
-                            icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+                            icon: const Icon(Icons.cancel_outlined,
+                                color: Colors.red),
                             onPressed: () => _reviewTask(task, 'REJECTED'),
                           ),
                         ] else
                           Tooltip(
-                            message: 'Review status: ${task['approvalStatus'] ?? 'NOT_SUBMITTED'}',
-                            child: const Icon(Icons.fact_check_outlined, size: 20),
+                            message:
+                                'Review status: ${task['approvalStatus'] ?? 'NOT_SUBMITTED'}',
+                            child:
+                                const Icon(Icons.fact_check_outlined, size: 20),
                           ),
                         IconButton(
                           tooltip: 'Task discussion',
                           icon: const Icon(Icons.forum_outlined),
-                          onPressed: (task['projectId']?.toString() ?? '').isEmpty
-                              ? null
-                              : () => showDialog<void>(
-                                    context: context,
-                                    builder: (_) => TaskCommentsDialog(task: task),
-                                  ),
+                          onPressed:
+                              (task['projectId']?.toString() ?? '').isEmpty
+                                  ? null
+                                  : () => showDialog<void>(
+                                        context: context,
+                                        builder: (_) =>
+                                            TaskCommentsDialog(task: task),
+                                      ),
                         ),
                         IconButton(
                           tooltip: 'Reassign task / change deadline',

@@ -49,8 +49,7 @@ class _StockPurchaseReportsScreenState
     });
   }
 
-  double _num(dynamic value) =>
-      double.tryParse(value?.toString() ?? '') ?? 0;
+  double _num(dynamic value) => double.tryParse(value?.toString() ?? '') ?? 0;
 
   String _qty(double value) =>
       value.toStringAsFixed(value == value.roundToDouble() ? 0 : 2);
@@ -75,11 +74,14 @@ class _StockPurchaseReportsScreenState
         builder: (context, _) {
           final projects = appState.remoteProjects;
           final plans = appState.remoteMaterialPlans.values
-              .expand((rows) => rows).toList();
+              .expand((rows) => rows)
+              .toList();
           final grns = appState.remoteGoodsReceipts.values
-              .expand((rows) => rows).toList();
+              .expand((rows) => rows)
+              .toList();
           final issues = appState.remoteMaterialIssues.values
-              .expand((rows) => rows).toList();
+              .expand((rows) => rows)
+              .toList();
 
           final plannedQty =
               plans.fold<double>(0, (s, r) => s + _num(r['plannedQty']));
@@ -95,8 +97,8 @@ class _StockPurchaseReportsScreenState
               grns.fold<double>(0, (s, r) => s + _num(r['receivedQty']));
           final issuedQty =
               issues.fold<double>(0, (s, r) => s + _num(r['quantity']));
-          final estimatedValue = plans.fold<double>(
-              0, (s, r) => s + _num(r['plannedQty']) * _num(r['estimatedRate']));
+          final estimatedValue = plans.fold<double>(0,
+              (s, r) => s + _num(r['plannedQty']) * _num(r['estimatedRate']));
           final actualValue = plans.fold<double>(
               0, (s, r) => s + _num(r['actualQty']) * _num(r['actualRate']));
           final materialNames = plans
@@ -131,17 +133,30 @@ class _StockPurchaseReportsScreenState
                   childAspectRatio: 1.65,
                   children: [
                     _metric('Projects', '${projects.length}', Icons.apartment),
-                    _metric('Material types', '${materialNames.length}', Icons.category_outlined),
-                    _metric('Planned quantity', _qty(plannedQty), Icons.assignment_outlined),
-                    _metric('Quantity received', _qty(receivedQty), Icons.move_to_inbox_outlined),
-                    _metric('Plan issued quantity', _qty(plannedIssued), Icons.outbox_outlined),
-                    _metric('Issue records quantity', _qty(issuedQty), Icons.local_shipping_outlined),
-                    _metric('Recorded actual quantity', _qty(actualQty), Icons.fact_check_outlined),
-                    _metric('Recorded wastage', _qty(wastageQty), Icons.delete_outline),
-                    _metric('Returned quantity', _qty(returnedQty), Icons.keyboard_return),
-                    _metric('Estimated plan value', _money(estimatedValue), Icons.request_quote_outlined),
-                    _metric('Actual plan value', _money(actualValue), Icons.payments_outlined),
-                    _metric('Plan value variance', _money(actualValue - estimatedValue), Icons.compare_arrows),
+                    _metric('Material types', '${materialNames.length}',
+                        Icons.category_outlined),
+                    _metric('Planned quantity', _qty(plannedQty),
+                        Icons.assignment_outlined),
+                    _metric('Quantity received', _qty(receivedQty),
+                        Icons.move_to_inbox_outlined),
+                    _metric('Plan issued quantity', _qty(plannedIssued),
+                        Icons.outbox_outlined),
+                    _metric('Issue records quantity', _qty(issuedQty),
+                        Icons.local_shipping_outlined),
+                    _metric('Recorded actual quantity', _qty(actualQty),
+                        Icons.fact_check_outlined),
+                    _metric('Recorded wastage', _qty(wastageQty),
+                        Icons.delete_outline),
+                    _metric('Returned quantity', _qty(returnedQty),
+                        Icons.keyboard_return),
+                    _metric('Estimated plan value', _money(estimatedValue),
+                        Icons.request_quote_outlined),
+                    _metric('Actual plan value', _money(actualValue),
+                        Icons.payments_outlined),
+                    _metric(
+                        'Plan value variance',
+                        _money(actualValue - estimatedValue),
+                        Icons.compare_arrows),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -179,7 +194,8 @@ class _StockPurchaseReportsScreenState
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ExpansionTile(
                         title: Text(name,
-                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(
                           'Plans: ${projectPlans.length} • GRNs: ${projectGrns.length} • Issues: ${projectIssues.length}',
                         ),
@@ -194,7 +210,8 @@ class _StockPurchaseReportsScreenState
                             ),
                           _detail('Planned quantity', _qty(pQty)),
                           _detail('Received quantity', _qty(rQty)),
-                          _detail('Issued quantity from issue records', _qty(iQty)),
+                          _detail(
+                              'Issued quantity from issue records', _qty(iQty)),
                           _detail('Recorded wastage', _qty(wQty)),
                           const Divider(),
                           const Align(

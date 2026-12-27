@@ -106,8 +106,7 @@ class HrAdminDashboard extends StatelessWidget {
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                const HrAdminProjectUpdatesScreen(),
+                            builder: (_) => const HrAdminProjectUpdatesScreen(),
                           ),
                         ),
                       ),
@@ -121,7 +120,8 @@ class HrAdminDashboard extends StatelessWidget {
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const HrAdminAttendanceLeaveScreen(),
+                            builder: (_) =>
+                                const HrAdminAttendanceLeaveScreen(),
                           ),
                         ),
                       ),

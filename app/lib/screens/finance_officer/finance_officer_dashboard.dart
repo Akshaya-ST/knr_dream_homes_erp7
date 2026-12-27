@@ -113,20 +113,20 @@ class FinanceOfficerDashboard extends StatelessWidget {
                             top: -4,
                             child: UnreadBubbleBadge(count: unread),
                           ),
-                SizedBox(
-                  width: btnWidth,
-                  height: 140,
-                  child: DashboardSquareButton(
-                    icon: Icons.event_available_outlined,
-                    label: 'My Leave Requests',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const EmployeeLeaveScreen(),
-                      ),
-                    ),
-                  ),
-                ),
+                          SizedBox(
+                            width: btnWidth,
+                            height: 140,
+                            child: DashboardSquareButton(
+                              icon: Icons.event_available_outlined,
+                              label: 'My Leave Requests',
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const EmployeeLeaveScreen(),
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),

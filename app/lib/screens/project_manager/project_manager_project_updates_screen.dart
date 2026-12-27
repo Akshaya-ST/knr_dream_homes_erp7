@@ -112,12 +112,16 @@ class _ProjectManagerProjectUpdatesScreenState
                   final count = stages.length;
                   final total = stages.fold<int>(
                     0,
-                    (sum, stage) => sum + ((stage['progress'] as num?)?.toInt() ?? 0),
+                    (sum, stage) =>
+                        sum + ((stage['progress'] as num?)?.toInt() ?? 0),
                   );
                   final average = count == 0 ? 0 : (total / count).round();
-                  final completed = stages.where(
-                    (stage) => ((stage['progress'] as num?)?.toInt() ?? 0) >= 100,
-                  ).length;
+                  final completed = stages
+                      .where(
+                        (stage) =>
+                            ((stage['progress'] as num?)?.toInt() ?? 0) >= 100,
+                      )
+                      .length;
                   return Card(
                     elevation: 0,
                     margin: const EdgeInsets.only(bottom: 12),
@@ -126,7 +130,8 @@ class _ProjectManagerProjectUpdatesScreenState
                       side: const BorderSide(color: KnrColors.border),
                     ),
                     child: ListTile(
-                      leading: const Icon(Icons.track_changes, color: KnrColors.primary),
+                      leading: const Icon(Icons.track_changes,
+                          color: KnrColors.primary),
                       title: Text(
                         '${project['id']} — ${project['name'] ?? 'Project'}',
                         style: const TextStyle(fontWeight: FontWeight.w700),
@@ -136,7 +141,8 @@ class _ProjectManagerProjectUpdatesScreenState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('$average% overall stage progress • $completed/$count stages completed'),
+                            Text(
+                                '$average% overall stage progress • $completed/$count stages completed'),
                             const SizedBox(height: 7),
                             LinearProgressIndicator(value: average / 100),
                             const SizedBox(height: 5),
@@ -149,7 +155,8 @@ class _ProjectManagerProjectUpdatesScreenState
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const ProjectManagerUpdateDetailsScreen(),
+                          builder: (_) =>
+                              const ProjectManagerUpdateDetailsScreen(),
                         ),
                       ),
                     ),

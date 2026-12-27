@@ -67,8 +67,8 @@ class _SearchPopupWindowState extends State<SearchPopupWindow> {
     ];
 
     for (final p in projectCatalog) {
-      final hay = '${p['id']} ${p['name']} ${p['city']} ${p['location']}'
-          .toLowerCase();
+      final hay =
+          '${p['id']} ${p['name']} ${p['city']} ${p['location']}'.toLowerCase();
       if (hay.contains(q)) {
         results.add(
           SearchResultItem(
@@ -128,7 +128,8 @@ class _SearchPopupWindowState extends State<SearchPopupWindow> {
               // Top bar with back button + title
               Container(
                 color: KnrColors.primary,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                 child: Row(
                   children: [
                     IconButton(

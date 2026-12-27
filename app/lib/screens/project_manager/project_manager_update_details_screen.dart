@@ -168,7 +168,8 @@ class _ProjectManagerUpdateDetailsScreenState
               ..._myProjects.map((project) {
                 final id = project['id']?.toString() ?? '';
                 final name = project['name']?.toString() ?? 'Project';
-                final client = project['client']?.toString() ?? 'Client not set';
+                final client =
+                    project['client']?.toString() ?? 'Client not set';
                 final status = project['status']?.toString() ?? 'PLANNING';
                 final location = [
                   project['siteAddress']?.toString(),
@@ -182,13 +183,16 @@ class _ProjectManagerUpdateDetailsScreenState
                   ),
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
-                    leading: const Icon(Icons.apartment, color: KnrColors.primary),
+                    leading:
+                        const Icon(Icons.apartment, color: KnrColors.primary),
                     title: Text(
                       '$id • $name',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
-                      [client, status, location].where((v) => v.isNotEmpty).join(' • '),
+                      [client, status, location]
+                          .where((v) => v.isNotEmpty)
+                          .join(' • '),
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
@@ -297,7 +301,9 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
     remarksCtrl.dispose();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(result ?? (didSave ? 'Stage progress saved.' : 'No changes saved.'))),
+      SnackBar(
+          content: Text(result ??
+              (didSave ? 'Stage progress saved.' : 'No changes saved.'))),
     );
   }
 
@@ -349,7 +355,8 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
                       Text(error, style: const TextStyle(color: KnrColors.red)),
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
-                        onPressed: () => appState.refreshProjectStagesRemote(_projectId),
+                        onPressed: () =>
+                            appState.refreshProjectStagesRemote(_projectId),
                         icon: const Icon(Icons.refresh),
                         label: const Text('RETRY'),
                       ),
@@ -369,8 +376,10 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
                     final title = stage['name']?.toString() ?? 'Project stage';
                     final progress = (stage['progress'] as num?)?.toInt() ?? 0;
                     final remarks = stage['remarks']?.toString() ?? '';
-                    final inspection = stage['inspectionStatus']?.toString() ?? 'pending';
-                    final approval = stage['approvalStatus']?.toString() ?? 'pending';
+                    final inspection =
+                        stage['inspectionStatus']?.toString() ?? 'pending';
+                    final approval =
+                        stage['approvalStatus']?.toString() ?? 'pending';
                     return Card(
                       elevation: 0,
                       margin: const EdgeInsets.only(bottom: 12),
@@ -388,16 +397,21 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
                                 Expanded(
                                   child: Text(
                                     'Stage $number • $title',
-                                    style: const TextStyle(fontWeight: FontWeight.w700),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700),
                                   ),
                                 ),
-                                Text('$progress%', style: const TextStyle(fontWeight: FontWeight.w800)),
+                                Text('$progress%',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w800)),
                               ],
                             ),
                             const SizedBox(height: 10),
-                            LinearProgressIndicator(value: progress.clamp(0, 100) / 100),
+                            LinearProgressIndicator(
+                                value: progress.clamp(0, 100) / 100),
                             const SizedBox(height: 12),
-                            Text('Inspection: $inspection  •  Approval: $approval'),
+                            Text(
+                                'Inspection: $inspection  •  Approval: $approval'),
                             if (remarks.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               Text('Remarks: $remarks'),

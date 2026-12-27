@@ -51,9 +51,11 @@ class _HrAdminReportsScreenState extends State<HrAdminReportsScreen> {
     setState(() {
       loading = false;
       if (appState.usersError != null || appState.projectsError != null) {
-        error = 'Employee or project data could not be fully loaded. Refresh after checking the backend connection and your access permissions.';
+        error =
+            'Employee or project data could not be fully loaded. Refresh after checking the backend connection and your access permissions.';
       } else if (assignmentFailures.isNotEmpty) {
-        error = 'Some project assignment lists could not be loaded. Allocation figures may be incomplete.';
+        error =
+            'Some project assignment lists could not be loaded. Allocation figures may be incomplete.';
       }
     });
   }
@@ -130,15 +132,22 @@ class _HrAdminReportsScreenState extends State<HrAdminReportsScreen> {
                   mainAxisSpacing: 10,
                   childAspectRatio: 1.7,
                   children: [
-                    _metric('Total employees', staff.length, Icons.people_outline),
+                    _metric(
+                        'Total employees', staff.length, Icons.people_outline),
                     _metric('Active employees', active, Icons.person_outline),
-                    _metric('Inactive employees', inactive, Icons.person_off_outlined),
-                    _metric('Departments', departments.length, Icons.business_outlined),
+                    _metric('Inactive employees', inactive,
+                        Icons.person_off_outlined),
+                    _metric('Departments', departments.length,
+                        Icons.business_outlined),
                     _metric('Roles', roles.length, Icons.badge_outlined),
-                    _metric('Projects', appState.remoteProjects.length, Icons.apartment),
-                    _metric('Employees assigned to projects', assignedStaff, Icons.assignment_ind_outlined),
-                    _metric('Employees without project allocation', unassignedStaff, Icons.person_search_outlined),
-                    _metric('Assigned to multiple projects', multiProjectStaff, Icons.hub_outlined),
+                    _metric('Projects', appState.remoteProjects.length,
+                        Icons.apartment),
+                    _metric('Employees assigned to projects', assignedStaff,
+                        Icons.assignment_ind_outlined),
+                    _metric('Employees without project allocation',
+                        unassignedStaff, Icons.person_search_outlined),
+                    _metric('Assigned to multiple projects', multiProjectStaff,
+                        Icons.hub_outlined),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -176,7 +185,8 @@ class _HrAdminReportsScreenState extends State<HrAdminReportsScreen> {
                       return Card(
                         child: ExpansionTile(
                           title: Text(name,
-                              style: const TextStyle(fontWeight: FontWeight.w700)),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text('${ids.length} assigned employee(s)'),
                           childrenPadding:
                               const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -199,7 +209,8 @@ class _HrAdminReportsScreenState extends State<HrAdminReportsScreen> {
                                 Align(
                                   alignment: Alignment.centerLeft,
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 3),
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 3),
                                     child: Text('• $name'),
                                   ),
                                 ),
@@ -256,7 +267,8 @@ class _HrAdminReportsScreenState extends State<HrAdminReportsScreen> {
                       children: [
                         Expanded(child: Text(entry.key)),
                         Text('${entry.value}',
-                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
                       ],
                     ),
                     const SizedBox(height: 5),

@@ -50,7 +50,10 @@ class _ProjectManagerAllocateProjectScreenState
   Future<void> _loadAssignments() async {
     final projectId = _projectIdCtrl.text.trim();
     if (projectId.isEmpty) {
-      setState(() { _isError = true; _message = 'Enter a project ID to view its assignments.'; });
+      setState(() {
+        _isError = true;
+        _message = 'Enter a project ID to view its assignments.';
+      });
       return;
     }
     setState(() => _assignmentsLoading = true);
@@ -69,10 +72,15 @@ class _ProjectManagerAllocateProjectScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Remove project access?'),
-        content: const Text('This employee or client will no longer be assigned to this project.'),
+        content: const Text(
+            'This employee or client will no longer be assigned to this project.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Remove')),
         ],
       ),
     );
@@ -152,13 +160,14 @@ class _ProjectManagerAllocateProjectScreenState
           ),
           const SizedBox(height: 20),
           if (_loading) const LinearProgressIndicator(),
-          if (!_loading) Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              '${appState.users.length} users and ${appState.remoteProjects.length} projects loaded from the backend.',
-              style: const TextStyle(color: KnrColors.muted, fontSize: 12),
+          if (!_loading)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                '${appState.users.length} users and ${appState.remoteProjects.length} projects loaded from the backend.',
+                style: const TextStyle(color: KnrColors.muted, fontSize: 12),
+              ),
             ),
-          ),
           TextField(
             controller: _userIdCtrl,
             decoration: const InputDecoration(
@@ -178,7 +187,9 @@ class _ProjectManagerAllocateProjectScreenState
           FilledButton.icon(
             onPressed: (_saving || _loading) ? null : _assign,
             icon: _saving
-                ? const SizedBox(width: 18, height: 18,
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.check_circle_outline),
             label: Text(_saving ? 'SAVING...' : 'ASSIGN PROJECT'),
@@ -191,7 +202,9 @@ class _ProjectManagerAllocateProjectScreenState
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: (_saving || _loading || _assignmentsLoading) ? null : _loadAssignments,
+            onPressed: (_saving || _loading || _assignmentsLoading)
+                ? null
+                : _loadAssignments,
             icon: const Icon(Icons.people_alt_outlined),
             label: const Text('VIEW PROJECT ASSIGNMENTS'),
           ),
@@ -199,7 +212,8 @@ class _ProjectManagerAllocateProjectScreenState
           if (!_assignmentsLoading && _assignments.isNotEmpty) ...[
             const SizedBox(height: 16),
             const Text('CURRENT PROJECT ASSIGNMENTS',
-                style: TextStyle(fontWeight: FontWeight.w800, color: KnrColors.primaryDark)),
+                style: TextStyle(
+                    fontWeight: FontWeight.w800, color: KnrColors.primaryDark)),
             ..._assignments.map((assignment) {
               final userId = assignment['userId']?.toString() ?? '';
               return Card(
@@ -210,7 +224,8 @@ class _ProjectManagerAllocateProjectScreenState
                   trailing: IconButton(
                     tooltip: 'Remove assignment',
                     onPressed: _saving ? null : () => _removeAssignment(userId),
-                    icon: const Icon(Icons.person_remove_alt_1, color: KnrColors.red),
+                    icon: const Icon(Icons.person_remove_alt_1,
+                        color: KnrColors.red),
                   ),
                 ),
               );
@@ -219,13 +234,17 @@ class _ProjectManagerAllocateProjectScreenState
           if (!_assignmentsLoading && appState.projectAssignmentsError != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text(appState.projectAssignmentsError!, style: const TextStyle(color: KnrColors.red)),
+              child: Text(appState.projectAssignmentsError!,
+                  style: const TextStyle(color: KnrColors.red)),
             ),
-          if (_assignmentsRequested && !_assignmentsLoading &&
-              appState.projectAssignmentsError == null && _assignments.isEmpty)
+          if (_assignmentsRequested &&
+              !_assignmentsLoading &&
+              appState.projectAssignmentsError == null &&
+              _assignments.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 12),
-              child: Text('No assignments loaded. Enter a valid project ID and select View Project Assignments.'),
+              child: Text(
+                  'No assignments loaded. Enter a valid project ID and select View Project Assignments.'),
             ),
           if (_message != null) ...[
             const SizedBox(height: 16),

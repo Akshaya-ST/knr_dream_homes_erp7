@@ -180,7 +180,8 @@ class _ProjectManagerAssignWorkScreenState
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Task assigned to ${user.fullName}.'),
+                              content:
+                                  Text('Task assigned to ${user.fullName}.'),
                             ),
                           );
                           setState(() {
@@ -342,29 +343,39 @@ class _ProjectManagerAssignWorkScreenState
             const SizedBox(height: 18),
             const Text(
               'SELECT PROJECT',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                  color: KnrColors.primary, letterSpacing: 0.8),
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: KnrColors.primary,
+                  letterSpacing: 0.8),
             ),
             const SizedBox(height: 8),
             if (appState.projectsLoading && appState.remoteProjects.isEmpty)
               const LinearProgressIndicator()
             else if (appState.remoteProjects.isEmpty)
-              Text(appState.projectsError ?? 'No projects are available. Retry loading projects.',
+              Text(
+                  appState.projectsError ??
+                      'No projects are available. Retry loading projects.',
                   style: const TextStyle(color: KnrColors.red))
             else
               DropdownButtonFormField<String>(
                 value: appState.remoteProjects.any((project) =>
-                    project['id']?.toString() == _selectedProjectId)
-                    ? _selectedProjectId : null,
+                        project['id']?.toString() == _selectedProjectId)
+                    ? _selectedProjectId
+                    : null,
                 decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.apartment_outlined), labelText: 'Project'),
+                    prefixIcon: Icon(Icons.apartment_outlined),
+                    labelText: 'Project'),
                 items: appState.remoteProjects.map((project) {
                   final id = project['id']?.toString() ?? '';
                   final name = project['name']?.toString() ?? id;
                   return DropdownMenuItem<String>(
-                    value: id, child: Text('$name ($id)', overflow: TextOverflow.ellipsis));
+                      value: id,
+                      child:
+                          Text('$name ($id)', overflow: TextOverflow.ellipsis));
                 }).toList(),
-                onChanged: (value) => setState(() => _selectedProjectId = value),
+                onChanged: (value) =>
+                    setState(() => _selectedProjectId = value),
               ),
             const SizedBox(height: 18),
             const Text(

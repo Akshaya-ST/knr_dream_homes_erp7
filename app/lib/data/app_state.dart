@@ -200,7 +200,8 @@ class AppState extends ChangeNotifier {
       senderRole: data['senderRole']?.toString() ?? '',
       title: data['title']?.toString() ?? 'Approval request',
       message: data['message']?.toString() ?? '',
-      timestamp: DateTime.tryParse(data['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      timestamp: DateTime.tryParse(data['createdAt']?.toString() ?? '') ??
+          DateTime.now(),
       amount: (data['amount'] as num?)?.toInt() ?? 0,
       attachments: rawAttachments is List
           ? rawAttachments.map((item) => item.toString()).toList()
@@ -222,7 +223,8 @@ class AppState extends ChangeNotifier {
     } on ApiException catch (e) {
       approvalsError = e.message;
     } catch (_) {
-      approvalsError = 'Unable to load approvals. Check the backend connection.';
+      approvalsError =
+          'Unable to load approvals. Check the backend connection.';
     } finally {
       approvalsLoading = false;
       notifyListeners();
@@ -308,13 +310,17 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  int get financeIncomeTotal => remoteFinanceTransactions
-      .where((row) => row['income'] == true)
-      .fold<int>(0, (sum, row) => sum + (int.tryParse(row['amount']?.toString() ?? '') ?? 0));
+  int get financeIncomeTotal =>
+      remoteFinanceTransactions.where((row) => row['income'] == true).fold<int>(
+          0,
+          (sum, row) =>
+              sum + (int.tryParse(row['amount']?.toString() ?? '') ?? 0));
 
-  int get financeExpenseTotal => remoteFinanceTransactions
-      .where((row) => row['income'] != true)
-      .fold<int>(0, (sum, row) => sum + (int.tryParse(row['amount']?.toString() ?? '') ?? 0));
+  int get financeExpenseTotal =>
+      remoteFinanceTransactions.where((row) => row['income'] != true).fold<int>(
+          0,
+          (sum, row) =>
+              sum + (int.tryParse(row['amount']?.toString() ?? '') ?? 0));
 
   // ---- Project finance: cost items, variations and closure ---------------
   final Map<String, List<Map<String, dynamic>>> remoteProjectCostItems = {};
@@ -382,7 +388,8 @@ class AppState extends ChangeNotifier {
         'remarks': remarks.trim(),
       });
       await refreshProjectFinanceRemote(projectId);
-      logAudit(AuditAction.approval, 'Saved project cost item for $projectId: ${category.trim()}');
+      logAudit(AuditAction.approval,
+          'Saved project cost item for $projectId: ${category.trim()}');
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -407,7 +414,8 @@ class AppState extends ChangeNotifier {
         'approved': false,
       });
       await refreshProjectFinanceRemote(projectId);
-      logAudit(AuditAction.approval, 'Submitted project variation for $projectId');
+      logAudit(
+          AuditAction.approval, 'Submitted project variation for $projectId');
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -443,7 +451,8 @@ class AppState extends ChangeNotifier {
         'subcontractorDues': subcontractorDues,
       });
       remoteProjectClosures[projectId] = saved;
-      logAudit(AuditAction.approval, 'Updated financial closure for $projectId');
+      logAudit(
+          AuditAction.approval, 'Updated financial closure for $projectId');
       notifyListeners();
       return null;
     } on ApiException catch (e) {
@@ -499,8 +508,15 @@ class AppState extends ChangeNotifier {
     if (material.trim().isEmpty || unit.trim().isEmpty) {
       return 'Material name and unit are required.';
     }
-    if ([plannedQty, issuedQty, actualQty, wastageQty, returnQty,
-      estimatedRate, actualRate].any((value) => value < 0)) {
+    if ([
+      plannedQty,
+      issuedQty,
+      actualQty,
+      wastageQty,
+      returnQty,
+      estimatedRate,
+      actualRate
+    ].any((value) => value < 0)) {
       return 'Material quantities and rates cannot be negative.';
     }
     try {
@@ -516,7 +532,8 @@ class AppState extends ChangeNotifier {
         'actualRate': actualRate,
       });
       await refreshMaterialsRemote(projectId);
-      logAudit(AuditAction.workAssigned, 'Saved material plan for $projectId: ${material.trim()}');
+      logAudit(AuditAction.workAssigned,
+          'Saved material plan for $projectId: ${material.trim()}');
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -536,7 +553,9 @@ class AppState extends ChangeNotifier {
     required String challanNo,
     required String remarks,
   }) async {
-    if (vendor.trim().isEmpty || material.trim().isEmpty || unit.trim().isEmpty) {
+    if (vendor.trim().isEmpty ||
+        material.trim().isEmpty ||
+        unit.trim().isEmpty) {
       return 'Vendor, material and unit are required.';
     }
     if (receivedQty <= 0) return 'Received quantity must be greater than zero.';
@@ -552,7 +571,8 @@ class AppState extends ChangeNotifier {
         if (remarks.trim().isNotEmpty) 'remarks': remarks.trim(),
       });
       await refreshMaterialsRemote(projectId);
-      logAudit(AuditAction.workAssigned, 'Recorded goods receipt for $projectId: ${material.trim()}');
+      logAudit(AuditAction.workAssigned,
+          'Recorded goods receipt for $projectId: ${material.trim()}');
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -571,7 +591,9 @@ class AppState extends ChangeNotifier {
     int? stageNumber,
     required String remarks,
   }) async {
-    if (material.trim().isEmpty || unit.trim().isEmpty || issuedTo.trim().isEmpty) {
+    if (material.trim().isEmpty ||
+        unit.trim().isEmpty ||
+        issuedTo.trim().isEmpty) {
       return 'Material, unit and issued-to fields are required.';
     }
     if (quantity <= 0) return 'Issue quantity must be greater than zero.';
@@ -586,7 +608,8 @@ class AppState extends ChangeNotifier {
         if (remarks.trim().isNotEmpty) 'remarks': remarks.trim(),
       });
       await refreshMaterialsRemote(projectId);
-      logAudit(AuditAction.workAssigned, 'Recorded material issue for $projectId: ${material.trim()}');
+      logAudit(AuditAction.workAssigned,
+          'Recorded material issue for $projectId: ${material.trim()}');
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -628,7 +651,8 @@ class AppState extends ChangeNotifier {
   }) async {
     if (trade.trim().isEmpty) return 'Labour trade is required.';
     if (workerCount <= 0) return 'Worker count must be greater than zero.';
-    if (hours <= 0 || hours > 24) return 'Working hours must be between 0 and 24.';
+    if (hours <= 0 || hours > 24)
+      return 'Working hours must be between 0 and 24.';
     if (stageNumber != null && stageNumber < 1) {
       return 'Stage number must be a positive integer.';
     }
@@ -643,7 +667,7 @@ class AppState extends ChangeNotifier {
       });
       await refreshLabourRemote(projectId);
       logAudit(AuditAction.workAssigned,
-          'Recorded labour workers for project ' + projectId);
+          'Recorded labour workers for project $projectId');
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -654,9 +678,14 @@ class AppState extends ChangeNotifier {
 
   // ---- Quality, safety and project handover ------------------------------
   static const List<String> qualityKinds = [
-    'cube-tests', 'certificates', 'leak-tests', 'incidents', 'snags',
+    'cube-tests',
+    'certificates',
+    'leak-tests',
+    'incidents',
+    'snags',
   ];
-  final Map<String, Map<String, List<Map<String, dynamic>>>> remoteQualityRecords = {};
+  final Map<String, Map<String, List<Map<String, dynamic>>>>
+      remoteQualityRecords = {};
   final Map<String, Map<String, dynamic>> remoteHandoverChecklists = {};
   final Set<String> qualityLoading = {};
   final Map<String, String> qualityErrors = {};
@@ -667,7 +696,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       final responses = await Future.wait([
-        for (final kind in qualityKinds) api.listQualityRecords(projectId, kind),
+        for (final kind in qualityKinds)
+          api.listQualityRecords(projectId, kind),
         api.getHandoverChecklist(projectId),
       ]);
       final records = <String, List<Map<String, dynamic>>>{};
@@ -697,7 +727,8 @@ class AppState extends ChangeNotifier {
     try {
       await api.saveQualityRecord(projectId, kind, data);
       await refreshQualityRemote(projectId);
-      logAudit(AuditAction.workAssigned, 'Saved $kind record for project $projectId');
+      logAudit(AuditAction.workAssigned,
+          'Saved $kind record for project $projectId');
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -713,7 +744,8 @@ class AppState extends ChangeNotifier {
     try {
       final saved = await api.saveHandoverChecklist(projectId, checklist);
       remoteHandoverChecklists[projectId] = saved;
-      logAudit(AuditAction.approval, 'Updated project handover checklist for $projectId');
+      logAudit(AuditAction.approval,
+          'Updated project handover checklist for $projectId');
       notifyListeners();
       return null;
     } on ApiException catch (e) {
@@ -729,11 +761,16 @@ class AppState extends ChangeNotifier {
 
   NotificationKind _notificationKind(String? value) {
     switch ((value ?? '').toLowerCase()) {
-      case 'stock': return NotificationKind.stock;
-      case 'approval': return NotificationKind.approval;
-      case 'lead': return NotificationKind.lead;
-      case 'milestone': return NotificationKind.milestone;
-      default: return NotificationKind.task;
+      case 'stock':
+        return NotificationKind.stock;
+      case 'approval':
+        return NotificationKind.approval;
+      case 'lead':
+        return NotificationKind.lead;
+      case 'milestone':
+        return NotificationKind.milestone;
+      default:
+        return NotificationKind.task;
     }
   }
 
@@ -769,7 +806,8 @@ class AppState extends ChangeNotifier {
     } on ApiException catch (e) {
       notificationsError = e.message;
     } catch (_) {
-      notificationsError = 'Unable to load notifications. Check the backend connection.';
+      notificationsError =
+          'Unable to load notifications. Check the backend connection.';
     } finally {
       notificationsLoading = false;
       notifyListeners();
@@ -793,7 +831,8 @@ class AppState extends ChangeNotifier {
   Future<String?> markReadRemote(AppNotification notification) async {
     if (notification.read) return null;
     final id = notification.id;
-    if (id == null) return 'This notification has no server ID. Refresh and try again.';
+    if (id == null)
+      return 'This notification has no server ID. Refresh and try again.';
     try {
       await api.markNotificationRead(id);
       notification.read = true;
@@ -806,7 +845,8 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> markCategoryRead(UserRole role, NotificationPriority priority) async {
+  Future<void> markCategoryRead(
+      UserRole role, NotificationPriority priority) async {
     final unread = notificationsFor(role)
         .where((n) => n.priority == priority && !n.read)
         .toList();
@@ -1003,7 +1043,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       final remoteUsers = await api.listUsers();
-      users..clear()..addAll(remoteUsers.map(_userFromApi));
+      users
+        ..clear()
+        ..addAll(remoteUsers.map(_userFromApi));
     } on ApiException catch (e) {
       usersError = e.message;
     } catch (_) {
@@ -1015,8 +1057,11 @@ class AppState extends ChangeNotifier {
   }
 
   Future<String?> createUserRemote({
-    required String fullName, required String username, required String password,
-    required String email, required UserRole designation,
+    required String fullName,
+    required String username,
+    required String password,
+    required String email,
+    required UserRole designation,
   }) async {
     final actor = currentUser;
     if (actor == null || !creatableRolesFor(actor.role).contains(designation)) {
@@ -1024,12 +1069,17 @@ class AppState extends ChangeNotifier {
     }
     try {
       await api.createUser(
-        fullName: fullName, username: username, password: password, email: email,
-        designation: designation.label, role: designation.name,
+        fullName: fullName,
+        username: username,
+        password: password,
+        email: email,
+        designation: designation.label,
+        role: designation.name,
         department: designation.label,
       );
       await refreshUsersRemote();
-      logAudit(AuditAction.userCreated, 'Created ${username} (${designation.label})');
+      logAudit(
+          AuditAction.userCreated, 'Created $username (${designation.label})');
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -1068,8 +1118,14 @@ class AppState extends ChangeNotifier {
   }) async {
     final actor = currentUser;
     AppUser? target;
-    for (final user in users) { if (user.id == userId) { target = user; break; } }
-    if (actor == null || target == null) return 'User or current session was not found.';
+    for (final user in users) {
+      if (user.id == userId) {
+        target = user;
+        break;
+      }
+    }
+    if (actor == null || target == null)
+      return 'User or current session was not found.';
     if (actor.id == userId) return 'You cannot change your own role.';
     if (target.role.hierarchyLevel >= actor.role.hierarchyLevel ||
         role.hierarchyLevel >= actor.role.hierarchyLevel ||
@@ -1079,8 +1135,8 @@ class AppState extends ChangeNotifier {
     try {
       await api.updateUserRole(userId, _roleToApi(role));
       await refreshUsersRemote();
-      logAudit(AuditAction.userUpdated,
-          'Changed role for $userId to ${role.name}');
+      logAudit(
+          AuditAction.userUpdated, 'Changed role for $userId to ${role.name}');
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -1101,16 +1157,26 @@ class AppState extends ChangeNotifier {
 
   String _roleToApi(UserRole role) {
     switch (role) {
-      case UserRole.superAdmin: return 'superAdmin';
-      case UserRole.managingDirector: return 'managingDirector';
-      case UserRole.projectManager: return 'projectManager';
-      case UserRole.financeOfficer: return 'financeOfficer';
-      case UserRole.hrAdmin: return 'hrAdmin';
-      case UserRole.siteEngineer: return 'siteEngineer';
-      case UserRole.storePurchaseOfficer: return 'storePurchaseOfficer';
-      case UserRole.trainee: return 'trainee';
-      case UserRole.employee: return 'employee';
-      case UserRole.client: return 'client';
+      case UserRole.superAdmin:
+        return 'superAdmin';
+      case UserRole.managingDirector:
+        return 'managingDirector';
+      case UserRole.projectManager:
+        return 'projectManager';
+      case UserRole.financeOfficer:
+        return 'financeOfficer';
+      case UserRole.hrAdmin:
+        return 'hrAdmin';
+      case UserRole.siteEngineer:
+        return 'siteEngineer';
+      case UserRole.storePurchaseOfficer:
+        return 'storePurchaseOfficer';
+      case UserRole.trainee:
+        return 'trainee';
+      case UserRole.employee:
+        return 'employee';
+      case UserRole.client:
+        return 'client';
     }
   }
 
@@ -1127,6 +1193,7 @@ class AppState extends ChangeNotifier {
       return 'Unable to change user status. Check the backend connection.';
     }
   }
+
   // ---- Remote task management -------------------------------------------
   final List<Map<String, dynamic>> remoteTasks = [];
   bool tasksLoading = false;
@@ -1169,7 +1236,8 @@ class AppState extends ChangeNotifier {
         'done': false,
       });
       await refreshTasksRemote();
-      logAudit(AuditAction.workAssigned, 'Assigned task "${title.trim()}" to $assignedTo');
+      logAudit(AuditAction.workAssigned,
+          'Assigned task "${title.trim()}" to $assignedTo');
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -1219,7 +1287,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       final rows = await api.listProjects();
-      remoteProjects..clear()..addAll(rows);
+      remoteProjects
+        ..clear()
+        ..addAll(rows);
     } on ApiException catch (e) {
       projectsError = e.message;
     } catch (_) {
@@ -1230,9 +1300,11 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<String?> createProjectRemote({required String name, required String client}) async {
+  Future<String?> createProjectRemote(
+      {required String name, required String client}) async {
     try {
-      await api.createProject({'name': name.trim(), 'client': client.trim(), 'status': 'PLANNING'});
+      await api.createProject(
+          {'name': name.trim(), 'client': client.trim(), 'status': 'PLANNING'});
       await refreshProjectsRemote();
       logAudit(AuditAction.projectAllocated, 'Created project $name');
       return null;
@@ -1242,6 +1314,7 @@ class AppState extends ChangeNotifier {
       return 'Unable to create project. Check the backend connection.';
     }
   }
+
   // ---- Project stage progress (remote) ------------------------------------
   final Map<String, List<Map<String, dynamic>>> remoteProjectStages = {};
   final Map<String, bool> projectStagesLoading = {};
@@ -1356,7 +1429,8 @@ class AppState extends ChangeNotifier {
 
   String? projectAssignmentsError;
 
-  Future<List<Map<String, dynamic>>> loadProjectAssignmentsRemote(String projectId) async {
+  Future<List<Map<String, dynamic>>> loadProjectAssignmentsRemote(
+      String projectId) async {
     projectAssignmentsError = null;
     try {
       return await api.listProjectAssignments(projectId);
@@ -1482,16 +1556,26 @@ class AppState extends ChangeNotifier {
   // ---- Remote API authentication -----------------------------------------
   UserRole _roleFromApi(String? role) {
     switch ((role ?? '').toLowerCase()) {
-      case 'superadmin': return UserRole.superAdmin;
-      case 'managingdirector': return UserRole.managingDirector;
-      case 'projectmanager': return UserRole.projectManager;
-      case 'financeofficer': return UserRole.financeOfficer;
-      case 'hradmin': return UserRole.hrAdmin;
-      case 'siteengineer': return UserRole.siteEngineer;
-      case 'storepurchaseofficer': return UserRole.storePurchaseOfficer;
-      case 'trainee': return UserRole.trainee;
-      case 'client': return UserRole.client;
-      default: return UserRole.employee;
+      case 'superadmin':
+        return UserRole.superAdmin;
+      case 'managingdirector':
+        return UserRole.managingDirector;
+      case 'projectmanager':
+        return UserRole.projectManager;
+      case 'financeofficer':
+        return UserRole.financeOfficer;
+      case 'hradmin':
+        return UserRole.hrAdmin;
+      case 'siteengineer':
+        return UserRole.siteEngineer;
+      case 'storepurchaseofficer':
+        return UserRole.storePurchaseOfficer;
+      case 'trainee':
+        return UserRole.trainee;
+      case 'client':
+        return UserRole.client;
+      default:
+        return UserRole.employee;
     }
   }
 
@@ -1511,7 +1595,9 @@ class AppState extends ChangeNotifier {
       password: '',
       active: data['active'] != false,
       mfaEnabled: data['mfaEnabled'] != false,
-      assignedProjectIds: assigned is List ? assigned.map((e) => e.toString()).toList() : const [],
+      assignedProjectIds: assigned is List
+          ? assigned.map((e) => e.toString()).toList()
+          : const [],
       createdBy: data['createdBy']?.toString(),
       approvedBy: data['approvedBy']?.toString(),
       otpVerifiedAt: DateTime.tryParse(data['otpVerifiedAt']?.toString() ?? ''),
@@ -1523,7 +1609,8 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  Future<String?> loginRemote(String identifier, String password, {bool clientPortal = false}) async {
+  Future<String?> loginRemote(String identifier, String password,
+      {bool clientPortal = false}) async {
     try {
       final result = clientPortal
           ? await api.loginClient(identifier: identifier, password: password)
@@ -1531,16 +1618,24 @@ class AppState extends ChangeNotifier {
       if (result['requiresOtp'] == true) {
         _pendingIdentifier = identifier;
         _pendingOtpUser = AppUser(
-          id: '', employeeCode: '', fullName: '', email: result['email']?.toString() ?? '',
-          mobile: '', department: '', designation: '', username: identifier,
-          role: clientPortal ? UserRole.client : UserRole.employee, password: '',
+          id: '',
+          employeeCode: '',
+          fullName: '',
+          email: result['email']?.toString() ?? '',
+          mobile: '',
+          department: '',
+          designation: '',
+          username: identifier,
+          role: clientPortal ? UserRole.client : UserRole.employee,
+          password: '',
         );
         notifyListeners();
         return null;
       }
       final token = result['token']?.toString();
       final user = result['user'];
-      if (token == null || user is! Map<String, dynamic>) return 'Invalid login response from server.';
+      if (token == null || user is! Map<String, dynamic>)
+        return 'Invalid login response from server.';
       await api.saveToken(token);
       currentUser = _userFromApi(user);
       loggedIn = true;
@@ -1563,7 +1658,8 @@ class AppState extends ChangeNotifier {
       final result = await api.verifyOtp(identifier: identifier, otp: otp);
       final token = result['token']?.toString();
       final user = result['user'];
-      if (token == null || user is! Map<String, dynamic>) return 'Invalid OTP response from server.';
+      if (token == null || user is! Map<String, dynamic>)
+        return 'Invalid OTP response from server.';
       await api.saveToken(token);
       currentUser = _userFromApi(user);
       loggedIn = true;

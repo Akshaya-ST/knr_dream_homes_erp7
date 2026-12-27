@@ -183,8 +183,7 @@ class ProjectManagerDashboard extends StatelessWidget {
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) =>
-                        const ProjectManagerUpdateDetailsScreen(),
+                    builder: (_) => const ProjectManagerUpdateDetailsScreen(),
                   ),
                 ),
                 icon: const Icon(Icons.edit_note),

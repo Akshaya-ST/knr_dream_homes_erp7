@@ -12,7 +12,8 @@ class ClientProjectMessagesScreen extends StatefulWidget {
       _ClientProjectMessagesScreenState();
 }
 
-class _ClientProjectMessagesScreenState extends State<ClientProjectMessagesScreen> {
+class _ClientProjectMessagesScreenState
+    extends State<ClientProjectMessagesScreen> {
   final TextEditingController composer = TextEditingController();
   final ScrollController scroll = ScrollController();
   bool loading = true;
@@ -36,14 +37,23 @@ class _ClientProjectMessagesScreenState extends State<ClientProjectMessagesScree
   }
 
   Future<void> _load() async {
-    setState(() { loading = true; error = null; });
+    setState(() {
+      loading = true;
+      error = null;
+    });
     try {
       final rows = await appState.api.listProjectMessages(projectId);
       if (!mounted) return;
-      setState(() { messages = rows; loading = false; });
+      setState(() {
+        messages = rows;
+        loading = false;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() { error = e.toString(); loading = false; });
+      setState(() {
+        error = e.toString();
+        loading = false;
+      });
     }
   }
 
@@ -101,7 +111,8 @@ class _ClientProjectMessagesScreenState extends State<ClientProjectMessagesScree
                   if (!loading && error == null && messages.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(24),
-                      child: Text('No messages yet. Start the project conversation below.'),
+                      child: Text(
+                          'No messages yet. Start the project conversation below.'),
                     ),
                   for (final item in messages)
                     Card(
@@ -114,8 +125,10 @@ class _ClientProjectMessagesScreenState extends State<ClientProjectMessagesScree
                               children: [
                                 Expanded(
                                   child: Text(
-                                    item['senderName']?.toString() ?? 'Project member',
-                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                    item['senderName']?.toString() ??
+                                        'Project member',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w600),
                                   ),
                                 ),
                                 Text(

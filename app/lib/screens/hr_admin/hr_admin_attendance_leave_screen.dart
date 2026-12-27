@@ -57,7 +57,10 @@ class _HrAdminAttendanceLeaveScreenState
       '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 
   Future<void> _loadAttendance() async {
-    setState(() { attendanceLoading = true; attendanceError = null; });
+    setState(() {
+      attendanceLoading = true;
+      attendanceError = null;
+    });
     try {
       final rows = await appState.api.listHrAttendance(selectedDate);
       if (!mounted) return;
@@ -66,26 +69,39 @@ class _HrAdminAttendanceLeaveScreenState
         selectedStatuses
           ..clear()
           ..addEntries(rows.map((r) => MapEntry(
-            r['userId']?.toString() ?? '',
-            r['status']?.toString() ?? 'PRESENT',
-          )));
+                r['userId']?.toString() ?? '',
+                r['status']?.toString() ?? 'PRESENT',
+              )));
         attendanceLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() { attendanceLoading = false; attendanceError = e.toString(); });
+      setState(() {
+        attendanceLoading = false;
+        attendanceError = e.toString();
+      });
     }
   }
 
   Future<void> _loadReport() async {
-    setState(() { reportLoading = true; reportError = null; });
+    setState(() {
+      reportLoading = true;
+      reportError = null;
+    });
     try {
-      final rows = await appState.api.listHrAttendanceRange(reportFrom, reportTo);
+      final rows =
+          await appState.api.listHrAttendanceRange(reportFrom, reportTo);
       if (!mounted) return;
-      setState(() { reportRows = rows; reportLoading = false; });
+      setState(() {
+        reportRows = rows;
+        reportLoading = false;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() { reportLoading = false; reportError = e.toString(); });
+      setState(() {
+        reportLoading = false;
+        reportError = e.toString();
+      });
     }
   }
 
@@ -97,19 +113,31 @@ class _HrAdminAttendanceLeaveScreenState
       initialDateRange: DateTimeRange(start: reportFrom, end: reportTo),
     );
     if (range == null) return;
-    setState(() { reportFrom = range.start; reportTo = range.end; });
+    setState(() {
+      reportFrom = range.start;
+      reportTo = range.end;
+    });
     await _loadReport();
   }
 
   Future<void> _loadLeaves() async {
-    setState(() { leaveLoading = true; leaveError = null; });
+    setState(() {
+      leaveLoading = true;
+      leaveError = null;
+    });
     try {
       final rows = await appState.api.listLeaveRequests();
       if (!mounted) return;
-      setState(() { leaveRows = rows; leaveLoading = false; });
+      setState(() {
+        leaveRows = rows;
+        leaveLoading = false;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() { leaveLoading = false; leaveError = e.toString(); });
+      setState(() {
+        leaveLoading = false;
+        leaveError = e.toString();
+      });
     }
   }
 
@@ -163,7 +191,8 @@ class _HrAdminAttendanceLeaveScreenState
     final accepted = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(decision == 'APPROVED' ? 'Approve leave?' : 'Reject leave?'),
+        title:
+            Text(decision == 'APPROVED' ? 'Approve leave?' : 'Reject leave?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,11 +214,16 @@ class _HrAdminAttendanceLeaveScreenState
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () {
-            if (decision == 'REJECTED' && reason.text.trim().isEmpty) return;
-            Navigator.pop(ctx, true);
-          }, child: Text(decision == 'APPROVED' ? 'Approve' : 'Reject')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () {
+                if (decision == 'REJECTED' && reason.text.trim().isEmpty)
+                  return;
+                Navigator.pop(ctx, true);
+              },
+              child: Text(decision == 'APPROVED' ? 'Approve' : 'Reject')),
         ],
       ),
     );
@@ -225,7 +259,9 @@ class _HrAdminAttendanceLeaveScreenState
           controller: tabs,
           tabs: const [
             Tab(icon: Icon(Icons.fact_check_outlined), text: 'Attendance'),
-            Tab(icon: Icon(Icons.event_available_outlined), text: 'Leave Requests'),
+            Tab(
+                icon: Icon(Icons.event_available_outlined),
+                text: 'Leave Requests'),
             Tab(icon: Icon(Icons.assessment_outlined), text: 'Monthly Report'),
           ],
         ),
@@ -233,9 +269,12 @@ class _HrAdminAttendanceLeaveScreenState
           IconButton(
             tooltip: 'Refresh',
             onPressed: () {
-              if (tabs.index == 0) _loadAttendance();
-              else if (tabs.index == 1) _loadLeaves();
-              else _loadReport();
+              if (tabs.index == 0) {
+                _loadAttendance();
+              } else if (tabs.index == 1)
+                _loadLeaves();
+              else
+                _loadReport();
             },
             icon: const Icon(Icons.refresh),
           ),
@@ -283,12 +322,14 @@ class _HrAdminAttendanceLeaveScreenState
           if (attendanceError != null)
             ListTile(
               title: Text(attendanceError!),
-              trailing: TextButton(onPressed: _loadAttendance, child: const Text('Retry')),
+              trailing: TextButton(
+                  onPressed: _loadAttendance, child: const Text('Retry')),
             ),
           if (employees.isEmpty && !appState.usersLoading)
             const Padding(
               padding: EdgeInsets.all(20),
-              child: Text('No employee records available. Refresh employee data or check access.'),
+              child: Text(
+                  'No employee records available. Refresh employee data or check access.'),
             ),
           for (final employee in employees)
             Card(
@@ -312,13 +353,18 @@ class _HrAdminAttendanceLeaveScreenState
                               isDense: true,
                             ),
                             items: const [
-                              DropdownMenuItem(value: 'PRESENT', child: Text('Present')),
-                              DropdownMenuItem(value: 'ABSENT', child: Text('Absent')),
-                              DropdownMenuItem(value: 'HALF_DAY', child: Text('Half day')),
-                              DropdownMenuItem(value: 'ON_LEAVE', child: Text('On leave')),
+                              DropdownMenuItem(
+                                  value: 'PRESENT', child: Text('Present')),
+                              DropdownMenuItem(
+                                  value: 'ABSENT', child: Text('Absent')),
+                              DropdownMenuItem(
+                                  value: 'HALF_DAY', child: Text('Half day')),
+                              DropdownMenuItem(
+                                  value: 'ON_LEAVE', child: Text('On leave')),
                             ],
                             onChanged: (value) => setState(() {
-                              selectedStatuses[employee.id] = value ?? 'PRESENT';
+                              selectedStatuses[employee.id] =
+                                  value ?? 'PRESENT';
                             }),
                           ),
                         ),
@@ -328,13 +374,17 @@ class _HrAdminAttendanceLeaveScreenState
                               ? null
                               : () => _saveAttendance(employee),
                           child: savingUsers.contains(employee.id)
-                              ? const SizedBox(width: 16, height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2))
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
                               : const Text('Save'),
                         ),
                       ],
                     ),
-                    if (attendanceRows.any((r) => r['userId']?.toString() == employee.id))
+                    if (attendanceRows
+                        .any((r) => r['userId']?.toString() == employee.id))
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text('Already recorded for this date',
@@ -368,19 +418,25 @@ class _HrAdminAttendanceLeaveScreenState
     await Clipboard.setData(ClipboardData(text: rows.join('\n')));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Attendance CSV copied. Paste it into Excel or Sheets.')),
+      const SnackBar(
+          content:
+              Text('Attendance CSV copied. Paste it into Excel or Sheets.')),
     );
   }
 
   Widget _reportTab() {
     final counts = <String, int>{
-      'PRESENT': 0, 'ABSENT': 0, 'HALF_DAY': 0, 'ON_LEAVE': 0,
+      'PRESENT': 0,
+      'ABSENT': 0,
+      'HALF_DAY': 0,
+      'ON_LEAVE': 0,
     };
     for (final row in reportRows) {
       final status = row['status']?.toString().toUpperCase() ?? '';
       if (counts.containsKey(status)) counts[status] = counts[status]! + 1;
     }
-    final employeeIds = reportRows.map((r) => r['userId']?.toString() ?? '').toSet();
+    final employeeIds =
+        reportRows.map((r) => r['userId']?.toString() ?? '').toSet();
     return RefreshIndicator(
       onRefresh: _loadReport,
       child: ListView(
@@ -390,18 +446,20 @@ class _HrAdminAttendanceLeaveScreenState
           OutlinedButton.icon(
             onPressed: _chooseReportRange,
             icon: const Icon(Icons.date_range),
-            label: Text('Period: ' + _date(reportFrom) + ' to ' + _date(reportTo)),
+            label: Text('Period: ${_date(reportFrom)} to ${_date(reportTo)}'),
           ),
           if (reportLoading) const LinearProgressIndicator(),
           if (reportError != null)
             ListTile(
               title: Text(reportError!),
-              trailing: TextButton(onPressed: _loadReport, child: const Text('Retry')),
+              trailing: TextButton(
+                  onPressed: _loadReport, child: const Text('Retry')),
             ),
           const SizedBox(height: 12),
-          Text('Attendance summary', style: Theme.of(context).textTheme.titleLarge),
-          Text(employeeIds.length.toString() + ' employees • ' +
-              reportRows.length.toString() + ' recorded days'),
+          Text('Attendance summary',
+              style: Theme.of(context).textTheme.titleLarge),
+          Text(
+              '${employeeIds.length} employees • ${reportRows.length} recorded days'),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -421,7 +479,8 @@ class _HrAdminAttendanceLeaveScreenState
                     style: Theme.of(context).textTheme.titleMedium),
               ),
               OutlinedButton.icon(
-                onPressed: reportRows.isEmpty || reportLoading ? null : _copyReportCsv,
+                onPressed:
+                    reportRows.isEmpty || reportLoading ? null : _copyReportCsv,
                 icon: const Icon(Icons.copy),
                 label: const Text('Copy CSV'),
               ),
@@ -446,12 +505,13 @@ class _HrAdminAttendanceLeaveScreenState
   }
 
   Widget _reportCount(String label, int count) => Chip(
-    label: Text('$label: $count'),
-    avatar: const Icon(Icons.circle, size: 10),
-  );
+        label: Text('$label: $count'),
+        avatar: const Icon(Icons.circle, size: 10),
+      );
 
   Widget _leaveTab() {
-    final pending = leaveRows.where((r) => r['status']?.toString() == 'PENDING').toList();
+    final pending =
+        leaveRows.where((r) => r['status']?.toString() == 'PENDING').toList();
     return RefreshIndicator(
       onRefresh: _loadLeaves,
       child: ListView(
@@ -464,7 +524,8 @@ class _HrAdminAttendanceLeaveScreenState
           if (leaveError != null)
             ListTile(
               title: Text(leaveError!),
-              trailing: TextButton(onPressed: _loadLeaves, child: const Text('Retry')),
+              trailing: TextButton(
+                  onPressed: _loadLeaves, child: const Text('Retry')),
             ),
           if (leaveRows.isEmpty && !leaveLoading)
             const Padding(
@@ -480,8 +541,10 @@ class _HrAdminAttendanceLeaveScreenState
                   children: [
                     Text(_employeeName(leave['userId']?.toString()),
                         style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text('${leave['leaveType'] ?? 'Leave'} • ${leave['status'] ?? 'PENDING'}'),
-                    Text('${leave['fromDate'] ?? ''} to ${leave['toDate'] ?? ''}'),
+                    Text(
+                        '${leave['leaveType'] ?? 'Leave'} • ${leave['status'] ?? 'PENDING'}'),
+                    Text(
+                        '${leave['fromDate'] ?? ''} to ${leave['toDate'] ?? ''}'),
                     const SizedBox(height: 4),
                     Text(leave['reason']?.toString() ?? ''),
                     if ((leave['reviewReason'] ?? '').toString().isNotEmpty)
@@ -492,7 +555,8 @@ class _HrAdminAttendanceLeaveScreenState
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: reviewingLeaves.contains(leave['id']?.toString())
+                              onPressed: reviewingLeaves
+                                      .contains(leave['id']?.toString())
                                   ? null
                                   : () => _reviewLeave(leave, 'REJECTED'),
                               child: const Text('Reject'),
@@ -501,7 +565,8 @@ class _HrAdminAttendanceLeaveScreenState
                           const SizedBox(width: 8),
                           Expanded(
                             child: FilledButton(
-                              onPressed: reviewingLeaves.contains(leave['id']?.toString())
+                              onPressed: reviewingLeaves
+                                      .contains(leave['id']?.toString())
                                   ? null
                                   : () => _reviewLeave(leave, 'APPROVED'),
                               child: const Text('Approve'),

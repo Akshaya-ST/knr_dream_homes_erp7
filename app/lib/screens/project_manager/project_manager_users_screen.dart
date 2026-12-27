@@ -13,8 +13,7 @@ class ProjectManagerUsersScreen extends StatefulWidget {
       _ProjectManagerUsersScreenState();
 }
 
-class _ProjectManagerUsersScreenState
-    extends State<ProjectManagerUsersScreen> {
+class _ProjectManagerUsersScreenState extends State<ProjectManagerUsersScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -100,8 +99,7 @@ class _ProjectManagerUsersScreenState
                 TextField(
                   controller: emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration:
-                      const InputDecoration(labelText: 'EMAIL ADDRESS'),
+                  decoration: const InputDecoration(labelText: 'EMAIL ADDRESS'),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<UserRole>(

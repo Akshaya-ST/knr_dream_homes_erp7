@@ -278,8 +278,7 @@ class _MdApprovalsScreenState extends State<MdApprovalsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(request.message,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis),
+                                  maxLines: 3, overflow: TextOverflow.ellipsis),
                               const SizedBox(height: 7),
                               Text(
                                 'From: ${request.senderName} • ${dmy(request.timestamp)}',
@@ -288,8 +287,7 @@ class _MdApprovalsScreenState extends State<MdApprovalsScreen> {
                                   color: KnrColors.muted,
                                 ),
                               ),
-                              if (request.amount > 0)
-                                Text(inr(request.amount)),
+                              if (request.amount > 0) Text(inr(request.amount)),
                               const SizedBox(height: 5),
                               Text(
                                 request.status.label,

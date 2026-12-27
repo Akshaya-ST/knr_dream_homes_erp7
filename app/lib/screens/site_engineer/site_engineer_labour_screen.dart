@@ -6,7 +6,8 @@ class SiteEngineerLabourScreen extends StatefulWidget {
   const SiteEngineerLabourScreen({super.key});
 
   @override
-  State<SiteEngineerLabourScreen> createState() => _SiteEngineerLabourScreenState();
+  State<SiteEngineerLabourScreen> createState() =>
+      _SiteEngineerLabourScreenState();
 }
 
 class _SiteEngineerLabourScreenState extends State<SiteEngineerLabourScreen> {
@@ -69,7 +70,8 @@ class _SiteEngineerLabourScreenState extends State<SiteEngineerLabourScreen> {
                       keyboard: TextInputType.number),
                   _field(contractor, 'Contractor (optional)'),
                   _field(hours, 'Hours worked per worker *',
-                      keyboard: const TextInputType.numberWithOptions(decimal: true)),
+                      keyboard:
+                          const TextInputType.numberWithOptions(decimal: true)),
                   _field(stage, 'Stage number (optional)',
                       keyboard: TextInputType.number),
                   Align(
@@ -89,7 +91,8 @@ class _SiteEngineerLabourScreenState extends State<SiteEngineerLabourScreen> {
                               }
                             },
                       icon: const Icon(Icons.calendar_today),
-                      label: Text('Work date: ${date.day}/${date.month}/${date.year}'),
+                      label: Text(
+                          'Work date: ${date.day}/${date.month}/${date.year}'),
                     ),
                   ),
                   if (error != null)
@@ -219,8 +222,7 @@ class _SiteEngineerLabourScreenState extends State<SiteEngineerLabourScreen> {
                       Text(projectsError!),
                       const SizedBox(height: 8),
                       FilledButton(
-                          onPressed: _loadProjects,
-                          child: const Text('Retry')),
+                          onPressed: _loadProjects, child: const Text('Retry')),
                     ],
                   ),
                 )
@@ -250,10 +252,9 @@ class _SiteEngineerLabourScreenState extends State<SiteEngineerLabourScreen> {
                                   for (final project in projects)
                                     DropdownMenuItem(
                                       value: project['id']?.toString(),
-                                      child: Text(
-                                          project['name']?.toString() ??
-                                              project['id']?.toString() ??
-                                              'Project'),
+                                      child: Text(project['name']?.toString() ??
+                                          project['id']?.toString() ??
+                                          'Project'),
                                     ),
                                 ],
                                 onChanged: (value) {
@@ -268,7 +269,8 @@ class _SiteEngineerLabourScreenState extends State<SiteEngineerLabourScreen> {
                                   padding: const EdgeInsets.all(16),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.groups_outlined, size: 32),
+                                      const Icon(Icons.groups_outlined,
+                                          size: 32),
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: Text(
@@ -312,15 +314,13 @@ class _SiteEngineerLabourScreenState extends State<SiteEngineerLabourScreen> {
                               else
                                 for (final record in records)
                                   Card(
-                                    margin:
-                                        const EdgeInsets.only(bottom: 10),
+                                    margin: const EdgeInsets.only(bottom: 10),
                                     child: ListTile(
                                       leading: const CircleAvatar(
                                         child: Icon(Icons.engineering_outlined),
                                       ),
-                                      title: Text(
-                                          record['trade']?.toString() ??
-                                              'Labour'),
+                                      title: Text(record['trade']?.toString() ??
+                                          'Labour'),
                                       subtitle: Text(
                                         'Date: ${record['workDate'] ?? '—'}'
                                         '\nContractor: ${record['contractor'] ?? '—'}'

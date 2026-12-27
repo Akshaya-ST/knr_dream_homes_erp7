@@ -23,14 +23,23 @@ class _ClientProjectsScreenState extends State<ClientProjectsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() { loading = true; error = null; });
+    setState(() {
+      loading = true;
+      error = null;
+    });
     try {
       final rows = await appState.api.listMyProjects();
       if (!mounted) return;
-      setState(() { projects = rows; loading = false; });
+      setState(() {
+        projects = rows;
+        loading = false;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() { error = e.toString(); loading = false; });
+      setState(() {
+        error = e.toString();
+        loading = false;
+      });
     }
   }
 
@@ -51,17 +60,20 @@ class _ClientProjectsScreenState extends State<ClientProjectsScreen> {
             if (error != null)
               ListTile(
                 title: Text(error!),
-                trailing: TextButton(onPressed: _load, child: const Text('Retry')),
+                trailing:
+                    TextButton(onPressed: _load, child: const Text('Retry')),
               ),
             if (!loading && error == null && projects.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('No projects are currently linked to your account.'),
+                child:
+                    Text('No projects are currently linked to your account.'),
               ),
             for (final project in projects)
               Card(
                 child: ListTile(
-                  leading: const CircleAvatar(child: Icon(Icons.home_work_outlined)),
+                  leading:
+                      const CircleAvatar(child: Icon(Icons.home_work_outlined)),
                   title: Text(project['name']?.toString() ?? 'Project'),
                   subtitle: Text([
                     project['id']?.toString() ?? '',
@@ -73,11 +85,13 @@ class _ClientProjectsScreenState extends State<ClientProjectsScreen> {
                   onTap: () {
                     final id = project['id']?.toString() ?? '';
                     if (id.isEmpty) return;
-                    Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => ClientProjectDetailScreen(
-                        project: project,
-                      ),
-                    ));
+                    Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ClientProjectDetailScreen(
+                            project: project,
+                          ),
+                        ));
                   },
                 ),
               ),

@@ -29,7 +29,9 @@ class _TaskProgressDialogState extends State<TaskProgressDialog> {
   @override
   void initState() {
     super.initState();
-    _progress = ((widget.task['progressPercent'] as num?)?.toDouble() ?? 0).clamp(0, 99).toDouble();
+    _progress = ((widget.task['progressPercent'] as num?)?.toDouble() ?? 0)
+        .clamp(0, 99)
+        .toDouble();
     _load();
   }
 
@@ -42,11 +44,16 @@ class _TaskProgressDialogState extends State<TaskProgressDialog> {
   Future<void> _load() async {
     try {
       final rows = await appState.api.listTaskProgress(_taskId);
-      if (mounted) setState(() { _updates = rows; _loading = false; });
+      if (mounted)
+        setState(() {
+          _updates = rows;
+          _loading = false;
+        });
     } on ApiException catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
@@ -57,15 +64,20 @@ class _TaskProgressDialogState extends State<TaskProgressDialog> {
     if (_taskId < 0) return;
     setState(() => _saving = true);
     try {
-      await appState.api.updateTaskProgress(_taskId, _progress.round(), _noteController.text.trim());
+      await appState.api.updateTaskProgress(
+          _taskId, _progress.round(), _noteController.text.trim());
       if (!mounted) return;
       Navigator.pop(context, true);
     } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to save task progress.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to save task progress.')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -104,7 +116,9 @@ class _TaskProgressDialogState extends State<TaskProgressDialog> {
                   max: 99,
                   divisions: 99,
                   label: '${_progress.round()}%',
-                  onChanged: _saving ? null : (value) => setState(() => _progress = value),
+                  onChanged: _saving
+                      ? null
+                      : (value) => setState(() => _progress = value),
                 ),
                 TextField(
                   controller: _noteController,
@@ -118,36 +132,42 @@ class _TaskProgressDialogState extends State<TaskProgressDialog> {
                 ),
               ],
               const Divider(height: 28),
-              const Text('PROGRESS HISTORY', style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text('PROGRESS HISTORY',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               if (_loading) const Center(child: CircularProgressIndicator()),
               if (!_loading && _updates.isEmpty)
                 const Text('No progress updates have been recorded yet.'),
               ..._updates.map((item) => ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  radius: 17,
-                  child: Text('${item['progressPercent'] ?? 0}%',
-                      style: const TextStyle(fontSize: 10)),
-                ),
-                title: Text((item['note']?.toString() ?? '').isEmpty
-                    ? 'Progress updated'
-                    : item['note'].toString()),
-                subtitle: Text('${item['authorId'] ?? 'Employee'} • ${_dateLabel(item['createdAt'])}'),
-              )),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      radius: 17,
+                      child: Text('${item['progressPercent'] ?? 0}%',
+                          style: const TextStyle(fontSize: 10)),
+                    ),
+                    title: Text((item['note']?.toString() ?? '').isEmpty
+                        ? 'Progress updated'
+                        : item['note'].toString()),
+                    subtitle: Text(
+                        '${item['authorId'] ?? 'Employee'} • ${_dateLabel(item['createdAt'])}'),
+                  )),
             ],
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: _saving ? null : () => Navigator.pop(context, false),
+        TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context, false),
             child: const Text('CLOSE')),
         if (widget.allowUpdate)
           FilledButton(
             onPressed: _saving ? null : _save,
             child: _saving
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
                 : const Text('SAVE PROGRESS'),
           ),
       ],

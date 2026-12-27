@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -222,9 +221,8 @@ class RoleProfileScaffold extends StatelessWidget {
 
         // FIX: Role is obtained from the current user.
         // RoleProfileScaffold does not have a widget.role property.
-        final notifications = user == null
-            ? []
-            : appState.notificationsFor(user.role);
+        final notifications =
+            user == null ? [] : appState.notificationsFor(user.role);
 
         final canManageUsers = user != null &&
             (user.role == UserRole.superAdmin ||
@@ -241,8 +239,7 @@ class RoleProfileScaffold extends StatelessWidget {
               ? const Center(
                   child: CircularProgressIndicator(),
                 )
-              : appState.notificationsError != null &&
-                      notifications.isEmpty
+              : appState.notificationsError != null && notifications.isEmpty
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
@@ -252,8 +249,7 @@ class RoleProfileScaffold extends StatelessWidget {
                             Text(appState.notificationsError!),
                             const SizedBox(height: 12),
                             OutlinedButton(
-                              onPressed:
-                                  appState.refreshNotificationsRemote,
+                              onPressed: appState.refreshNotificationsRemote,
                               child: const Text('Retry'),
                             ),
                           ],
@@ -261,21 +257,18 @@ class RoleProfileScaffold extends StatelessWidget {
                       ),
                     )
                   : ListView(
-                      physics:
-                          const AlwaysScrollableScrollPhysics(),
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.all(16),
                       children: [
                         Center(
                           child: CircleAvatar(
                             radius: 44,
-                            backgroundColor:
-                                const Color(0xFFE8F0FA),
-                            backgroundImage:
-                                user?.profileImageBytes != null
-                                    ? MemoryImage(
-                                        user!.profileImageBytes!,
-                                      )
-                                    : null,
+                            backgroundColor: const Color(0xFFE8F0FA),
+                            backgroundImage: user?.profileImageBytes != null
+                                ? MemoryImage(
+                                    user!.profileImageBytes!,
+                                  )
+                                : null,
                             child: user?.profileImageBytes == null
                                 ? const Icon(
                                     Icons.person,
@@ -314,38 +307,31 @@ class RoleProfileScaffold extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 20),
-
                         _ProfileActionButton(
                           icon: Icons.edit_outlined,
                           label: 'Edit Profile',
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  const EditProfileScreen(),
+                              builder: (_) => const EditProfileScreen(),
                             ),
                           ),
                         ),
-
                         const SizedBox(height: 10),
-
                         _ProfileActionButton(
                           icon: Icons.history,
                           label: 'Audit Trail',
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  const AuditTrailScreen(),
+                              builder: (_) => const AuditTrailScreen(),
                             ),
                           ),
                         ),
-
                         if (canManageUsers) ...[
                           const SizedBox(height: 10),
                           _ProfileActionButton(
-                            icon: Icons
-                                .admin_panel_settings_outlined,
+                            icon: Icons.admin_panel_settings_outlined,
                             label: 'Users & Access Control',
                             onTap: () {
                               final page = switch (user.role) {
@@ -365,14 +351,11 @@ class RoleProfileScaffold extends StatelessWidget {
                             },
                           ),
                         ],
-
                         const SizedBox(height: 24),
-
                         FilledButton.icon(
                           style: FilledButton.styleFrom(
                             backgroundColor: KnrColors.red,
-                            minimumSize:
-                                const Size.fromHeight(50),
+                            minimumSize: const Size.fromHeight(50),
                           ),
                           onPressed: () {
                             appState.logout();
@@ -456,8 +439,7 @@ class RoleNotificationsScaffold extends StatefulWidget {
       _RoleNotificationsScaffoldState();
 }
 
-class _RoleNotificationsScaffoldState
-    extends State<RoleNotificationsScaffold> {
+class _RoleNotificationsScaffoldState extends State<RoleNotificationsScaffold> {
   @override
   void initState() {
     super.initState();
@@ -479,8 +461,7 @@ class _RoleNotificationsScaffoldState
           NotificationPriority.high,
         );
 
-        final notifications =
-            appState.notificationsFor(widget.role);
+        final notifications = appState.notificationsFor(widget.role);
 
         return Scaffold(
           backgroundColor: Colors.white,
@@ -488,13 +469,11 @@ class _RoleNotificationsScaffoldState
             title: '${widget.roleTitle} Notifications',
             showBack: true,
           ),
-          body: appState.notificationsLoading &&
-                  notifications.isEmpty
+          body: appState.notificationsLoading && notifications.isEmpty
               ? const Center(
                   child: CircularProgressIndicator(),
                 )
-              : appState.notificationsError != null &&
-                      notifications.isEmpty
+              : appState.notificationsError != null && notifications.isEmpty
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
@@ -504,8 +483,7 @@ class _RoleNotificationsScaffoldState
                             Text(appState.notificationsError!),
                             const SizedBox(height: 12),
                             OutlinedButton(
-                              onPressed:
-                                  appState.refreshNotificationsRemote,
+                              onPressed: appState.refreshNotificationsRemote,
                               child: const Text('Retry'),
                             ),
                           ],
@@ -513,13 +491,11 @@ class _RoleNotificationsScaffoldState
                       ),
                     )
                   : ListView(
-                      physics:
-                          const AlwaysScrollableScrollPhysics(),
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.all(20),
                       children: [
                         Row(
-                          mainAxisAlignment:
-                              MainAxisAlignment.center,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             _PrioritySquare(
                               label: 'General\nUpdates',
@@ -683,8 +659,7 @@ class _PriorityNotificationList extends StatelessWidget {
       body: ListenableBuilder(
         listenable: appState,
         builder: (context, _) {
-          final items =
-              appState.notificationsByPriority(role, priority);
+          final items = appState.notificationsByPriority(role, priority);
 
           if (appState.notificationsLoading && items.isEmpty) {
             return const Center(
@@ -692,8 +667,7 @@ class _PriorityNotificationList extends StatelessWidget {
             );
           }
 
-          if (appState.notificationsError != null &&
-              items.isEmpty) {
+          if (appState.notificationsError != null && items.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -703,8 +677,7 @@ class _PriorityNotificationList extends StatelessWidget {
                     Text(appState.notificationsError!),
                     const SizedBox(height: 12),
                     OutlinedButton(
-                      onPressed:
-                          appState.refreshNotificationsRemote,
+                      onPressed: appState.refreshNotificationsRemote,
                       child: const Text('Retry'),
                     ),
                   ],
@@ -726,15 +699,13 @@ class _PriorityNotificationList extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             itemCount: items.length,
-            separatorBuilder: (_, __) =>
-                const Divider(height: 1),
+            separatorBuilder: (_, __) => const Divider(height: 1),
             itemBuilder: (_, i) {
               final n = items[i];
 
               return ListTile(
                 onTap: () async {
-                  final error =
-                      await appState.markReadRemote(n);
+                  final error = await appState.markReadRemote(n);
 
                   if (error != null && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -746,18 +717,15 @@ class _PriorityNotificationList extends StatelessWidget {
                   priority == NotificationPriority.high
                       ? Icons.priority_high_rounded
                       : Icons.notifications_active_outlined,
-                  color:
-                      priority == NotificationPriority.high
-                          ? KnrColors.red
-                          : KnrColors.primary,
+                  color: priority == NotificationPriority.high
+                      ? KnrColors.red
+                      : KnrColors.primary,
                 ),
                 title: Text(
                   n.title,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: n.read
-                        ? Colors.black54
-                        : Colors.black,
+                    color: n.read ? Colors.black54 : Colors.black,
                   ),
                 ),
                 subtitle: Text(n.body),
@@ -851,12 +819,10 @@ class DashboardImageCarousel extends StatefulWidget {
   final double height;
 
   @override
-  State<DashboardImageCarousel> createState() =>
-      _DashboardImageCarouselState();
+  State<DashboardImageCarousel> createState() => _DashboardImageCarouselState();
 }
 
-class _DashboardImageCarouselState
-    extends State<DashboardImageCarousel> {
+class _DashboardImageCarouselState extends State<DashboardImageCarousel> {
   int _index = 0;
   Timer? _timer;
 
@@ -910,8 +876,7 @@ class _DashboardImageCarouselState
         widget.imageUrls[_index],
         fit: BoxFit.cover,
         width: double.infinity,
-        errorBuilder: (_, __, ___) =>
-            _placeholderSlide(_index + 1),
+        errorBuilder: (_, __, ___) => _placeholderSlide(_index + 1),
       );
     }
 
@@ -920,8 +885,7 @@ class _DashboardImageCarouselState
         widget.assetPaths[_index],
         fit: BoxFit.cover,
         width: double.infinity,
-        errorBuilder: (_, __, ___) =>
-            _placeholderSlide(_index + 1),
+        errorBuilder: (_, __, ___) => _placeholderSlide(_index + 1),
       );
     }
 
@@ -1016,9 +980,7 @@ class _DashboardImageCarouselState
                 width: i == activeDot ? 16 : 7,
                 height: 7,
                 decoration: BoxDecoration(
-                  color: i == activeDot
-                      ? KnrColors.primary
-                      : KnrColors.border,
+                  color: i == activeDot ? KnrColors.primary : KnrColors.border,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),

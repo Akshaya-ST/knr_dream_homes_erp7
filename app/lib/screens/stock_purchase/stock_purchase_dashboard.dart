@@ -94,7 +94,8 @@ class StockPurchaseDashboard extends StatelessWidget {
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const StockPurchaseMaterialsScreen(),
+                            builder: (_) =>
+                                const StockPurchaseMaterialsScreen(),
                           ),
                         ),
                       ),
@@ -113,20 +114,20 @@ class StockPurchaseDashboard extends StatelessWidget {
                         ),
                       ),
                     ),
-                SizedBox(
-                  width: btnWidth,
-                  height: 140,
-                  child: DashboardSquareButton(
-                    icon: Icons.event_available_outlined,
-                    label: 'My Leave Requests',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const EmployeeLeaveScreen(),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.event_available_outlined,
+                        label: 'My Leave Requests',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const EmployeeLeaveScreen(),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
                   ],
                 ),
               ),
@@ -142,8 +143,8 @@ class StockPurchaseDashboard extends StatelessWidget {
                             width: double.infinity,
                             child: FilledButton.icon(
                               onPressed: () {
-                                appState
-                                    .markTasksRead(UserRole.storePurchaseOfficer);
+                                appState.markTasksRead(
+                                    UserRole.storePurchaseOfficer);
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(

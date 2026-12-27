@@ -62,18 +62,24 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
                       onSelected: (action) {
                         if (action == 'edit') _showEditUserDialog(context, u);
                         if (action == 'role') _showRoleDialog(context, u);
-                        if (action == 'permissions') _showPermissionsDialog(context, u);
+                        if (action == 'permissions')
+                          _showPermissionsDialog(context, u);
                         if (action == 'toggle') {
                           _changeUserStatus(context, u.id, !u.active);
                         }
                       },
                       itemBuilder: (_) => [
-                        const PopupMenuItem(value: 'edit', child: Text('Edit details')),
+                        const PopupMenuItem(
+                            value: 'edit', child: Text('Edit details')),
                         if (appState.currentUser?.id != u.id &&
                             appState.currentUser != null &&
-                            u.role.hierarchyLevel < appState.currentUser!.role.hierarchyLevel)
-                          const PopupMenuItem(value: 'role', child: Text('Change role')),
-                        const PopupMenuItem(value: 'permissions', child: Text('View permissions')),
+                            u.role.hierarchyLevel <
+                                appState.currentUser!.role.hierarchyLevel)
+                          const PopupMenuItem(
+                              value: 'role', child: Text('Change role')),
+                        const PopupMenuItem(
+                            value: 'permissions',
+                            child: Text('View permissions')),
                         PopupMenuItem(
                           value: 'toggle',
                           child: Text(u.active ? 'Deactivate' : 'Activate'),
@@ -90,53 +96,70 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
     );
   }
 
-
-  Future<void> _changeUserStatus(BuildContext context, String id, bool active) async {
+  Future<void> _changeUserStatus(
+      BuildContext context, String id, bool active) async {
     final error = await appState.setUserActiveRemote(id, active);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? (active ? 'User activated.' : 'User deactivated.'))),
+      SnackBar(
+          content: Text(
+              error ?? (active ? 'User activated.' : 'User deactivated.'))),
     );
   }
 
   Future<void> _showRoleDialog(BuildContext context, AppUser user) async {
     final actor = appState.currentUser;
-    if (actor == null || actor.id == user.id ||
-        user.role.hierarchyLevel >= actor.role.hierarchyLevel) return;
-    final options = UserRole.values.where((role) =>
-        role != UserRole.superAdmin &&
-        role.hierarchyLevel < actor.role.hierarchyLevel).toList();
+    if (actor == null ||
+        actor.id == user.id ||
+        user.role.hierarchyLevel >= actor.role.hierarchyLevel) {
+      return;
+    }
+    final options = UserRole.values
+        .where((role) =>
+            role != UserRole.superAdmin &&
+            role.hierarchyLevel < actor.role.hierarchyLevel)
+        .toList();
     var selected = user.role;
     if (!options.contains(selected)) selected = options.first;
     final confirmed = await showDialog<UserRole>(
       context: context,
-      builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
-        title: Text('Change role • ${user.fullName}'),
-        content: DropdownButtonFormField<UserRole>(
-          value: selected,
-          decoration: const InputDecoration(labelText: 'New role'),
-          items: options.map((role) =>
-            DropdownMenuItem(value: role, child: Text(role.label))).toList(),
-          onChanged: (value) {
-            if (value != null) setDialog(() => selected = value);
-          },
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, selected),
-            child: const Text('Update role')),
-        ],
-      )),
+      builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialog) => AlertDialog(
+                title: Text('Change role • ${user.fullName}'),
+                content: DropdownButtonFormField<UserRole>(
+                  value: selected,
+                  decoration: const InputDecoration(labelText: 'New role'),
+                  items: options
+                      .map((role) => DropdownMenuItem(
+                          value: role, child: Text(role.label)))
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) setDialog(() => selected = value);
+                  },
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(ctx, selected),
+                      child: const Text('Update role')),
+                ],
+              )),
     );
     if (confirmed == null || !context.mounted) return;
-    final error = await appState.updateUserRoleRemote(userId: user.id, role: confirmed);
+    final error =
+        await appState.updateUserRoleRemote(userId: user.id, role: confirmed);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? 'Role updated. The employee must sign in again for the new role to take effect.')),
+      SnackBar(
+          content: Text(error ??
+              'Role updated. The employee must sign in again for the new role to take effect.')),
     );
   }
 
-  Future<void> _showPermissionsDialog(BuildContext context, AppUser user) async {
+  Future<void> _showPermissionsDialog(
+      BuildContext context, AppUser user) async {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -152,7 +175,8 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
     Navigator.of(context, rootNavigator: true).pop();
     if (result == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to load permissions from the backend.')),
+        const SnackBar(
+            content: Text('Unable to load permissions from the backend.')),
       );
       return;
     }
@@ -170,7 +194,7 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('Role: ${result['role'] ?? user.role.name}',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
                 for (final entry in permissions.entries)
                   Padding(
@@ -179,7 +203,8 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(entry.key.toString().toUpperCase(),
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
                         Text(entry.value is Iterable
                             ? (entry.value as Iterable).join(', ')
                             : entry.value.toString()),
@@ -191,7 +216,8 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
         ],
       ),
     );
@@ -208,14 +234,24 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
         title: const Text('Edit User Details'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Full name')),
-            TextField(controller: mobile, decoration: const InputDecoration(labelText: 'Mobile')),
-            TextField(controller: department, decoration: const InputDecoration(labelText: 'Department')),
-            TextField(controller: designation, decoration: const InputDecoration(labelText: 'Designation')),
+            TextField(
+                controller: name,
+                decoration: const InputDecoration(labelText: 'Full name')),
+            TextField(
+                controller: mobile,
+                decoration: const InputDecoration(labelText: 'Mobile')),
+            TextField(
+                controller: department,
+                decoration: const InputDecoration(labelText: 'Department')),
+            TextField(
+                controller: designation,
+                decoration: const InputDecoration(labelText: 'Designation')),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel')),
           FilledButton(
             onPressed: () async {
               final error = await appState.updateUserRemote(
@@ -274,8 +310,7 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
                 TextField(
                   controller: emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration:
-                      const InputDecoration(labelText: 'EMAIL ADDRESS'),
+                  decoration: const InputDecoration(labelText: 'EMAIL ADDRESS'),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<UserRole>(
@@ -312,7 +347,8 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
                 if (error == null) {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('User created and saved to PostgreSQL.')),
+                    const SnackBar(
+                        content: Text('User created and saved to PostgreSQL.')),
                   );
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(

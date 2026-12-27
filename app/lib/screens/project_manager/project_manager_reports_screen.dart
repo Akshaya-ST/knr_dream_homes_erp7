@@ -74,9 +74,9 @@ class _ProjectManagerReportsScreenState
 
   int _averageProgress(List<Map<String, dynamic>> stages) {
     if (stages.isEmpty) return 0;
-    return (stages.fold<int>(0, (sum, stage) =>
-            sum + _int(stage['progress'])) /
-        stages.length).round();
+    return (stages.fold<int>(0, (sum, stage) => sum + _int(stage['progress'])) /
+            stages.length)
+        .round();
   }
 
   @override
@@ -97,21 +97,21 @@ class _ProjectManagerReportsScreenState
         builder: (context, _) {
           final projects = appState.remoteProjects;
           final allStages = appState.remoteProjectStages.values
-              .expand((rows) => rows).toList();
+              .expand((rows) => rows)
+              .toList();
           final allTasks = appState.remoteTasks;
           final completedTasks =
               allTasks.where((task) => task['done'] == true).length;
           final openTasks = allTasks.length - completedTasks;
-          final incidents = appState.remoteQualityRecords.values
-              .fold<int>(0, (sum, records) =>
-                  sum + (records['incidents']?.length ?? 0));
-          final snags = appState.remoteQualityRecords.values
-              .fold<int>(0, (sum, records) =>
-                  sum + (records['snags']?.length ?? 0));
+          final incidents = appState.remoteQualityRecords.values.fold<int>(
+              0, (sum, records) => sum + (records['incidents']?.length ?? 0));
+          final snags = appState.remoteQualityRecords.values.fold<int>(
+              0, (sum, records) => sum + (records['snags']?.length ?? 0));
           final labour = appState.remoteLabourRecords.values
-              .expand((rows) => rows).toList();
-          final workerDays = labour.fold<int>(
-              0, (sum, row) => sum + _int(row['workerCount']));
+              .expand((rows) => rows)
+              .toList();
+          final workerDays =
+              labour.fold<int>(0, (sum, row) => sum + _int(row['workerCount']));
           final averageProgress = _averageProgress(allStages);
 
           return RefreshIndicator(
@@ -141,13 +141,20 @@ class _ProjectManagerReportsScreenState
                   childAspectRatio: 1.65,
                   children: [
                     _metric('Projects', '${projects.length}', Icons.apartment),
-                    _metric('Average stage progress', '$averageProgress%', Icons.trending_up),
-                    _metric('Total stages', '${allStages.length}', Icons.account_tree_outlined),
-                    _metric('Tasks completed', '$completedTasks', Icons.task_alt),
-                    _metric('Tasks pending', '$openTasks', Icons.pending_actions),
-                    _metric('Safety incidents', '$incidents', Icons.health_and_safety_outlined),
-                    _metric('Open snag records', '$snags', Icons.build_outlined),
-                    _metric('Recorded worker-days', '$workerDays', Icons.groups_outlined),
+                    _metric('Average stage progress', '$averageProgress%',
+                        Icons.trending_up),
+                    _metric('Total stages', '${allStages.length}',
+                        Icons.account_tree_outlined),
+                    _metric(
+                        'Tasks completed', '$completedTasks', Icons.task_alt),
+                    _metric(
+                        'Tasks pending', '$openTasks', Icons.pending_actions),
+                    _metric('Safety incidents', '$incidents',
+                        Icons.health_and_safety_outlined),
+                    _metric(
+                        'Open snag records', '$snags', Icons.build_outlined),
+                    _metric('Recorded worker-days', '$workerDays',
+                        Icons.groups_outlined),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -165,8 +172,7 @@ class _ProjectManagerReportsScreenState
                   Builder(builder: (context) {
                     final id = project['id']?.toString() ?? '';
                     final name = project['name']?.toString() ?? id;
-                    final stages =
-                        appState.remoteProjectStages[id] ?? const [];
+                    final stages = appState.remoteProjectStages[id] ?? const [];
                     final tasks = _tasksFor(project);
                     final done =
                         tasks.where((task) => task['done'] == true).length;
@@ -185,7 +191,8 @@ class _ProjectManagerReportsScreenState
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ExpansionTile(
                         title: Text(name,
-                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(
                           '${project['status'] ?? 'Status unavailable'} • Stage progress $progress%',
                         ),
@@ -203,11 +210,16 @@ class _ProjectManagerReportsScreenState
                           _detail('Tasks recorded', '${tasks.length}'),
                           _detail('Tasks completed', '$done'),
                           _detail('Tasks pending', '${tasks.length - done}'),
-                          _detail('Cube tests', '${records['cube-tests']?.length ?? 0}'),
-                          _detail('Material certificates', '${records['certificates']?.length ?? 0}'),
-                          _detail('Leak tests', '${records['leak-tests']?.length ?? 0}'),
-                          _detail('Safety incidents', '${records['incidents']?.length ?? 0}'),
-                          _detail('Snag records', '${records['snags']?.length ?? 0}'),
+                          _detail('Cube tests',
+                              '${records['cube-tests']?.length ?? 0}'),
+                          _detail('Material certificates',
+                              '${records['certificates']?.length ?? 0}'),
+                          _detail('Leak tests',
+                              '${records['leak-tests']?.length ?? 0}'),
+                          _detail('Safety incidents',
+                              '${records['incidents']?.length ?? 0}'),
+                          _detail('Snag records',
+                              '${records['snags']?.length ?? 0}'),
                           _detail('Labour entries', '${labourRows.length}'),
                           _detail('Recorded worker-days', '$workers'),
                         ],
