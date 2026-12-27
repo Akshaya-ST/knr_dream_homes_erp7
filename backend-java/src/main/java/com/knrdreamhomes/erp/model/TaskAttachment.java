@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.LocalDateTime;
 
 @Entity
@@ -44,6 +45,7 @@ public class TaskAttachment {
   public void setProjectId(String projectId) { this.projectId = projectId; }
   public String getFileName() { return fileName; }
   public void setFileName(String fileName) { this.fileName = fileName; }
+  @JsonIgnore
   public String getStorageKey() { return storageKey; }
   public void setStorageKey(String storageKey) { this.storageKey = storageKey; }
   public String getUploadedBy() { return uploadedBy; }
