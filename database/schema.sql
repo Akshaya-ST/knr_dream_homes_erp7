@@ -387,6 +387,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   id SERIAL PRIMARY KEY,
   title VARCHAR(200),
   project VARCHAR(200),
+  project_id VARCHAR(20) REFERENCES projects(id) ON DELETE SET NULL,
   due_date DATE,
   assigned_to VARCHAR(20),
   created_by VARCHAR(20),
