@@ -52,8 +52,8 @@ public class HrService {
       throw new IllegalArgumentException("Employee is required");
     User employee = users.findById(request.getUserId())
         .orElseThrow(() -> new NoSuchElementException("Employee not found"));
-    if ("client".equals(employee.getRole()))
-      throw new IllegalArgumentException("Attendance cannot be recorded for a client account");
+    if ("client".equals(employee.getRole()) || !employee.isActive())
+      throw new IllegalArgumentException("Attendance can only be recorded for an active employee account");
     if (request.getAttendanceDate() == null)
       throw new IllegalArgumentException("Attendance date is required");
     String status = normalize(request.getStatus());
@@ -74,9 +74,9 @@ public class HrService {
     record.setUserId(request.getUserId());
     record.setAttendanceDate(request.getAttendanceDate());
     record.setStatus(status);
-    record.setCheckIn(request.getCheckIn());
-    record.setCheckOut(request.getCheckOut());
-    record.setRemarks(request.getRemarks());
+    if (request.getCheckIn() != null) record.setCheckIn(request.getCheckIn());
+    if (request.getCheckOut() != null) record.setCheckOut(request.getCheckOut());
+    if (request.getRemarks() != null) record.setRemarks(request.getRemarks());
     record.setMarkedBy(markedBy);
     record.setUpdatedAt(LocalDateTime.now());
     AttendanceRecord saved = attendance.save(record);
@@ -95,8 +95,8 @@ public class HrService {
   public LeaveRequest applyLeave(LeaveRequest request, String userId) {
     User employee = users.findById(userId)
         .orElseThrow(() -> new NoSuchElementException("Employee not found"));
-    if ("client".equals(employee.getRole()))
-      throw new SecurityException("Client accounts cannot apply for employee leave");
+    if ("client".equals(employee.getRole()) || !employee.isActive())
+      throw new SecurityException("Only active employee accounts can apply for leave");
     if (request.getFromDate() == null || request.getToDate() == null)
       throw new IllegalArgumentException("Leave start and end dates are required");
     if (request.getToDate().isBefore(request.getFromDate()))
