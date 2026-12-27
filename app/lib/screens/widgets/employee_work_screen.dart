@@ -247,7 +247,7 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                               _dateLabel(task['dueDate']),
                               done ? 'Approved and completed' : reviewStatus.replaceAll('_', ' '),
                               if ((task['reviewRemarks']?.toString() ?? '').isNotEmpty)
-                                'Manager remarks: \${task['reviewRemarks']}',
+                                'Manager remarks: ${task['reviewRemarks']}',
                             ].join(' • ')),
                             trailing: Wrap(
                               spacing: 4,
