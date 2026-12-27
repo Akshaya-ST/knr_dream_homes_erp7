@@ -70,7 +70,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Future<void> _save() async {
     final date = _isoDate(_dob.text);
-    if (date != null && !RegExp(r'^\d{4}-\d{2}-\d{2}).hasMatch(date)) {
+    if (date != null && !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(date)));
       return;
     }
