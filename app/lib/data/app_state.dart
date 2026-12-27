@@ -970,13 +970,23 @@ class AppState extends ChangeNotifier {
     return newUser;
   }
 
+  bool usersLoading = false;
+  String? usersError;
+
   Future<void> refreshUsersRemote() async {
+    usersLoading = true;
+    usersError = null;
+    notifyListeners();
     try {
       final remoteUsers = await api.listUsers();
       users..clear()..addAll(remoteUsers.map(_userFromApi));
-      notifyListeners();
+    } on ApiException catch (e) {
+      usersError = e.message;
     } catch (_) {
-      // Keep the current view intact if the API is temporarily unavailable.
+      usersError = 'Unable to load employees. Check the backend connection.';
+    } finally {
+      usersLoading = false;
+      notifyListeners();
     }
   }
 
