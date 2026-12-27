@@ -111,6 +111,9 @@ public class RbacService {
     if (!MATRIX.containsKey(newRole)) {
       throw new IllegalArgumentException("Unsupported role: " + newRole);
     }
+    if (currentRole.equals(newRole)) {
+      throw new IllegalArgumentException("User already has this role");
+    }
     int actorLevel = hierarchyLevel(actorRole);
     int currentLevel = hierarchyLevel(currentRole);
     int newLevel = hierarchyLevel(newRole);
