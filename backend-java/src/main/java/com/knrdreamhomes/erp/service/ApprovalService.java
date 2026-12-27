@@ -21,14 +21,17 @@ public class ApprovalService {
   private final ApprovalRequestRepository repo;
   private final UserRepository users;
   private final AuditService audit;
+  private final NotificationService notificationService;
 
   public ApprovalService(
       ApprovalRequestRepository repo,
       UserRepository users,
-      AuditService audit) {
+      AuditService audit,
+      NotificationService notificationService) {
     this.repo = repo;
     this.users = users;
     this.audit = audit;
+    this.notificationService = notificationService;
   }
 
   public List<ApprovalRequest> list(String status) {
@@ -61,6 +64,12 @@ public class ApprovalService {
     }
     ApprovalRequest saved = repo.save(req);
     audit.log(actorId, sender.getFullName(), "approval", "Submitted approval " + saved.getId() + ": " + saved.getTitle());
+    notificationService.notifyRole(
+        "managingDirector",
+        "Approval request submitted",
+        sender.getFullName() + " submitted: " + saved.getTitle(),
+        "approval",
+        "high");
     return saved;
   }
 
@@ -79,6 +88,13 @@ public class ApprovalService {
 
     String auditAction = (normalized.equals("TERMINATED") || normalized.equals("REJECTED")) ? "rejection" : "approval";
     audit.log(actorId, actorId, auditAction, "Approval " + id + " marked " + normalized);
+    notificationService.notifyUser(
+        existing.getSenderId(),
+        "Approval decision updated",
+        "Your request '" + existing.getTitle() + "' was marked " + normalized
+            + (reason == null || reason.isBlank() ? "." : ". Remarks: " + reason.trim()),
+        "approval",
+        "high");
     return saved;
   }
 }
