@@ -80,6 +80,12 @@ public class TaskController {
     task.setProjectId(projectId);
     task.setAssignedTo(task.getAssignedTo().trim());
     task.setCreatedBy(actorId);
+    task.setDone(false);
+    task.setApprovalStatus("NOT_SUBMITTED");
+    task.setSubmittedAt(null);
+    task.setReviewedBy(null);
+    task.setReviewedAt(null);
+    task.setReviewRemarks(null);
     TaskItem saved = tasks.save(task);
     projectActivity.record(projectId, actorId, "TASK_CREATED",
         "Task assigned: " + saved.getTitle(),
