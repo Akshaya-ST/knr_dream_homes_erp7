@@ -1,3 +1,5 @@
+import 'dart:html' as html;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../data/api_client.dart';
@@ -15,6 +17,8 @@ class TaskCommentsDialog extends StatefulWidget {
 class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
   final TextEditingController _messageController = TextEditingController();
   List<Map<String, dynamic>> _comments = [];
+  List<Map<String, dynamic>> _attachments = [];
+  bool _uploading = false;
   bool _loading = true;
   bool _sending = false;
   String? _error;
@@ -39,9 +43,15 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
       _error = null;
     });
     try {
-      final rows = await appState.api.listTaskComments(_taskId);
+      final results = await Future.wait([
+        appState.api.listTaskComments(_taskId),
+        appState.api.listTaskAttachments(_taskId),
+      ]);
       if (!mounted) return;
-      setState(() => _comments = rows);
+      setState(() {
+        _comments = results[0];
+        _attachments = results[1];
+      });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -71,6 +81,82 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
       }
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _uploadAttachment() async {
+    if (_uploading) return;
+    final picker = html.FileUploadInputElement()
+      ..accept = '.pdf,.png,.jpg,.jpeg,.docx,.xlsx';
+    html.document.body?.append(picker);
+    final selected = picker.onChange.first;
+    picker.click();
+    await selected;
+    final file = picker.files?.isNotEmpty == true ? picker.files!.first : null;
+    picker.remove();
+    if (file == null) return;
+    if (file.size > 20 * 1024 * 1024) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Attachments must be 20 MB or smaller.')),
+        );
+      }
+      return;
+    }
+    setState(() => _uploading = true);
+    try {
+      final reader = html.FileReader();
+      reader.readAsArrayBuffer(file);
+      await reader.onLoad.first;
+      final buffer = reader.result as ByteBuffer;
+      await appState.api.uploadTaskAttachment(
+        taskId: _taskId,
+        bytes: Uint8List.view(buffer),
+        fileName: file.name,
+      );
+      await _loadComments();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Task evidence uploaded successfully.')),
+      );
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to upload the attachment.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _downloadAttachment(Map<String, dynamic> attachment) async {
+    final id = int.tryParse(attachment['id']?.toString() ?? '');
+    if (id == null) return;
+    try {
+      final bytes = await appState.api.downloadTaskAttachment(_taskId, id);
+      final blob = html.Blob([bytes]);
+      final url = html.Url.createObjectUrlFromBlob(blob);
+      final anchor = html.AnchorElement(href: url)
+        ..download = attachment['fileName']?.toString() ?? 'task-attachment';
+      html.document.body?.append(anchor);
+      anchor.click();
+      anchor.remove();
+      html.Url.revokeObjectUrl(url);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to download the attachment.')),
+        );
+      }
     }
   }
 
@@ -138,7 +224,52 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
                               },
                             ),
             ),
-            const Divider(),
+            const Divider(height: 12),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('TASK ATTACHMENTS',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+                TextButton.icon(
+                  onPressed: _uploading ? null : _uploadAttachment,
+                  icon: _uploading
+                      ? const SizedBox(width: 16, height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.attach_file),
+                  label: const Text('UPLOAD'),
+                ),
+              ],
+            ),
+            SizedBox(
+              height: 76,
+              child: _attachments.isEmpty
+                  ? const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('No evidence attached yet.',
+                          style: TextStyle(color: Colors.black54)),
+                    )
+                  : ListView.builder(
+                      itemCount: _attachments.length,
+                      itemBuilder: (context, index) {
+                        final attachment = _attachments[index];
+                        return ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.insert_drive_file_outlined),
+                          title: Text(attachment['fileName']?.toString() ?? 'Attachment',
+                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(attachment['uploadedByName']?.toString() ?? ''),
+                          trailing: IconButton(
+                            tooltip: 'Download attachment',
+                            icon: const Icon(Icons.download_outlined),
+                            onPressed: () => _downloadAttachment(attachment),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            const Divider(height: 12),
             TextField(
               controller: _messageController,
               minLines: 2,
