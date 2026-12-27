@@ -58,6 +58,21 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
                       'Email: ${u.email} • Code: ${u.employeeCode} • Active: ${u.active}',
                     ),
                     isThreeLine: true,
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (action) {
+                        if (action == 'edit') _showEditUserDialog(context, u);
+                        if (action == 'toggle') {
+                          _changeUserStatus(context, u.id, !u.active);
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 'edit', child: Text('Edit details')),
+                        PopupMenuItem(
+                          value: 'toggle',
+                          child: Text(u.active ? 'Deactivate' : 'Activate'),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               }),
@@ -65,6 +80,56 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
           ),
         );
       },
+    );
+  }
+
+
+  Future<void> _changeUserStatus(BuildContext context, String id, bool active) async {
+    final error = await appState.setUserActiveRemote(id, active);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error ?? (active ? 'User activated.' : 'User deactivated.'))),
+    );
+  }
+
+  void _showEditUserDialog(BuildContext context, AppUser user) {
+    final name = TextEditingController(text: user.fullName);
+    final mobile = TextEditingController(text: user.mobile);
+    final department = TextEditingController(text: user.department);
+    final designation = TextEditingController(text: user.designation);
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Edit User Details'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'Full name')),
+            TextField(controller: mobile, decoration: const InputDecoration(labelText: 'Mobile')),
+            TextField(controller: department, decoration: const InputDecoration(labelText: 'Department')),
+            TextField(controller: designation, decoration: const InputDecoration(labelText: 'Designation')),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final error = await appState.updateUserRemote(
+                userId: user.id,
+                fullName: name.text.trim(),
+                mobile: mobile.text.trim(),
+                department: department.text.trim(),
+                designation: designation.text.trim(),
+              );
+              if (!dialogContext.mounted) return;
+              Navigator.pop(dialogContext);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(error ?? 'User details updated.')),
+              );
+            },
+            child: const Text('Save changes'),
+          ),
+        ],
+      ),
     );
   }
 
