@@ -78,6 +78,9 @@ public class ProjectDocumentStorageService {
     }
     String original = file.getOriginalFilename() == null ? "attachment" : file.getOriginalFilename();
     String safeName = Paths.get(original.replace('\\', '/')).getFileName().toString();
+    if (safeName.length() > 255) {
+      throw new IllegalArgumentException("Attachment filename must be 255 characters or fewer.");
+    }
     int dot = safeName.lastIndexOf('.');
     if (dot <= 0 || dot == safeName.length() - 1) {
       throw new IllegalArgumentException("The attachment must have a supported file extension.");
