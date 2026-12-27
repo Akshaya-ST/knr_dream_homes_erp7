@@ -157,6 +157,14 @@ public class ProjectController {
         .body(resource);
   }
 
+  @GetMapping("/{id}/activity")
+  public List<com.knrdreamhomes.erp.model.ProjectActivity> listActivity(
+      @PathVariable String id, Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "projects", "view");
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
+    return projectService.listActivity(id);
+  }
+
   @GetMapping("/{id}/messages")
   public List<ProjectMessage> listMessages(@PathVariable String id, Authentication auth) {
     requireProjectPortalRole(auth);
