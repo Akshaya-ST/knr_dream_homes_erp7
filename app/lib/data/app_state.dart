@@ -1043,7 +1043,8 @@ class AppState extends ChangeNotifier {
     required UserRole role,
   }) async {
     final actor = currentUser;
-    final target = users.where((u) => u.id == userId).firstOrNull;
+    AppUser? target;
+    for (final user in users) { if (user.id == userId) { target = user; break; } }
     if (actor == null || target == null) return 'User or current session was not found.';
     if (actor.id == userId) return 'You cannot change your own role.';
     if (target.role.hierarchyLevel >= actor.role.hierarchyLevel ||
