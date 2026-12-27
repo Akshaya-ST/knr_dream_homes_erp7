@@ -665,6 +665,57 @@ class AppState extends ChangeNotifier {
       return 'Unable to create project. Check the backend connection.';
     }
   }
+  // ---- Project stage progress (remote) ------------------------------------
+  final Map<String, List<Map<String, dynamic>>> remoteProjectStages = {};
+  final Map<String, bool> projectStagesLoading = {};
+  final Map<String, String?> projectStagesErrors = {};
+
+  Future<void> refreshProjectStagesRemote(String projectId) async {
+    projectStagesLoading[projectId] = true;
+    projectStagesErrors[projectId] = null;
+    notifyListeners();
+    try {
+      final rows = await api.listProjectStages(projectId);
+      remoteProjectStages[projectId] = rows;
+    } on ApiException catch (e) {
+      projectStagesErrors[projectId] = e.message;
+    } catch (_) {
+      projectStagesErrors[projectId] =
+          'Unable to load project stages. Check the backend connection.';
+    } finally {
+      projectStagesLoading[projectId] = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> updateProjectStageRemote({
+    required String projectId,
+    required int stageNumber,
+    required int progress,
+    String? remarks,
+    String? inspectionStatus,
+    String? approvalStatus,
+  }) async {
+    try {
+      await api.updateProjectStage(projectId, stageNumber, {
+        'progress': progress.clamp(0, 100),
+        if (remarks != null) 'remarks': remarks.trim(),
+        if (inspectionStatus != null) 'inspectionStatus': inspectionStatus,
+        if (approvalStatus != null) 'approvalStatus': approvalStatus,
+      });
+      await refreshProjectStagesRemote(projectId);
+      logAudit(
+        AuditAction.workAssigned,
+        'Updated stage $stageNumber progress to ${progress.clamp(0, 100)}% for $projectId',
+      );
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save stage progress. Check the backend connection.';
+    }
+  }
+
   // ---- Project Allocation & Updates (Project Manager) ---------------------
   AppUser? findUserByIdOrCode(String idOrCode) {
     final q = idOrCode.trim().toLowerCase();
