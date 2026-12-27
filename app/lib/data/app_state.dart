@@ -534,6 +534,43 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<String?> updateUserRemote({
+    required String userId,
+    required String fullName,
+    required String mobile,
+    required String department,
+    required String designation,
+  }) async {
+    try {
+      await api.updateUser(userId, {
+        'fullName': fullName,
+        'mobile': mobile,
+        'department': department,
+        'designation': designation,
+      });
+      await refreshUsersRemote();
+      logAudit(AuditAction.userUpdated, 'Updated user $userId');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to update user. Check the backend connection.';
+    }
+  }
+
+  Future<String?> setUserActiveRemote(String userId, bool active) async {
+    try {
+      await api.setUserActive(userId, active);
+      await refreshUsersRemote();
+      logAudit(AuditAction.userUpdated,
+          '${active ? 'Activated' : 'Deactivated'} user $userId');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to change user status. Check the backend connection.';
+    }
+  }
   // ---- Project Allocation & Updates (Project Manager) ---------------------
   AppUser? findUserByIdOrCode(String idOrCode) {
     final q = idOrCode.trim().toLowerCase();
