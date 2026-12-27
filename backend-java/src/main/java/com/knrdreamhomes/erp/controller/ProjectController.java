@@ -96,8 +96,18 @@ public class ProjectController {
     return projectService.updateStage(id, stageNumber, patch, SecurityUtils.userId(auth));
   }
 
+  private void requireProjectPortalRole(Authentication auth) {
+    String role = SecurityUtils.role(auth);
+    if (!java.util.Set.of("client", "projectManager", "siteEngineer",
+        "managingDirector", "employee", "trainee").contains(role)) {
+      throw new SecurityException("This account cannot access client project documents or messages");
+    }
+  }
+
   @GetMapping("/{id}/documents")
   public List<ProjectDocument> listDocuments(@PathVariable String id, Authentication auth) {
+    requireProjectPortalRole(auth);
+    rbac.requirePermission(SecurityUtils.role(auth), "projects", "view");
     projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     return projectService.listDocuments(id);
   }
@@ -112,6 +122,13 @@ public class ProjectController {
       Authentication auth) throws IOException {
     rbac.requirePermission(SecurityUtils.role(auth), "site", "create");
     projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
+    projectService.getById(id);
+    if (category == null || category.isBlank() || category.length() > 120) {
+      throw new IllegalArgumentException("Document category must contain 1 to 120 characters.");
+    }
+    if (stageTag != null && stageTag.length() > 80) {
+      throw new IllegalArgumentException("Stage tag must be 80 characters or fewer.");
+    }
     ProjectDocumentStorageService.StoredDocument stored = documentStorage.store(id, file);
     ProjectDocument document = new ProjectDocument();
     document.setCategory(category);
@@ -126,6 +143,8 @@ public class ProjectController {
   public ResponseEntity<Resource> downloadDocument(
       @PathVariable String id, @PathVariable Integer documentId, Authentication auth)
       throws IOException {
+    requireProjectPortalRole(auth);
+    rbac.requirePermission(SecurityUtils.role(auth), "projects", "view");
     projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     ProjectDocument document = projectService.getDocument(id, documentId);
     Resource resource = documentStorage.load(id, document.getFileUrl());
@@ -140,6 +159,7 @@ public class ProjectController {
 
   @GetMapping("/{id}/messages")
   public List<ProjectMessage> listMessages(@PathVariable String id, Authentication auth) {
+    requireProjectPortalRole(auth);
     rbac.requirePermission(SecurityUtils.role(auth), "projects", "view");
     projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     return projectService.listMessages(id);
@@ -148,6 +168,7 @@ public class ProjectController {
   @PostMapping("/{id}/messages")
   public ResponseEntity<ProjectMessage> addMessage(
       @PathVariable String id, @RequestBody Map<String, String> body, Authentication auth) {
+    requireProjectPortalRole(auth);
     rbac.requirePermission(SecurityUtils.role(auth), "projects", "view");
     projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     ProjectMessage saved = projectService.addMessage(
