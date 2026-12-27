@@ -571,6 +571,67 @@ class AppState extends ChangeNotifier {
       return 'Unable to change user status. Check the backend connection.';
     }
   }
+  // ---- Remote task management -------------------------------------------
+  final List<Map<String, dynamic>> remoteTasks = [];
+  bool tasksLoading = false;
+  String? tasksError;
+
+  Future<void> refreshTasksRemote() async {
+    tasksLoading = true;
+    tasksError = null;
+    notifyListeners();
+    try {
+      final rows = await api.listTasks();
+      remoteTasks
+        ..clear()
+        ..addAll(rows);
+    } on ApiException catch (e) {
+      tasksError = e.message;
+    } catch (_) {
+      tasksError = 'Unable to load tasks. Check the backend connection.';
+    } finally {
+      tasksLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> createTaskRemote({
+    required String title,
+    required String description,
+    required String assignedTo,
+    DateTime? dueDate,
+  }) async {
+    try {
+      final due = dueDate ?? DateTime.now().add(const Duration(days: 2));
+      await api.createTask({
+        'title': title.trim(),
+        'project': description.trim(),
+        'assignedTo': assignedTo,
+        'dueDate': due.toIso8601String().split('T').first,
+        'done': false,
+      });
+      await refreshTasksRemote();
+      logAudit(AuditAction.workAssigned, 'Assigned task "${title.trim()}" to $assignedTo');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to assign task. Check the backend connection.';
+    }
+  }
+
+  Future<String?> setTaskDoneRemote(int taskId, bool done) async {
+    try {
+      await api.setTaskDone(taskId, done);
+      await refreshTasksRemote();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to update task status. Check the backend connection.';
+    }
+  }
+
   final List<Map<String, dynamic>> remoteProjects = [];
   bool projectsLoading = false;
   String? projectsError;
