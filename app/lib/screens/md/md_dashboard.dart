@@ -9,6 +9,7 @@ import 'md_approvals_screen.dart';
 import 'md_notifications_screen.dart';
 import 'md_profile_screen.dart';
 import 'md_project_updates_screen.dart';
+import '../hr/employee_leave_screen.dart';
 
 class MdDashboard extends StatefulWidget {
   const MdDashboard({super.key});
@@ -85,6 +86,20 @@ class _MdDashboardState extends State<MdDashboard> {
                         ),
                       ),
                     ),
+                SizedBox(
+                  width: btnWidth,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.event_available_outlined,
+                    label: 'My Leave Requests',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const EmployeeLeaveScreen(),
+                      ),
+                    ),
+                  ),
+                ),
                   ],
                 ),
               ),
