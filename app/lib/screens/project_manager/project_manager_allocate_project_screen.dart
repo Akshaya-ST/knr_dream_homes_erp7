@@ -22,6 +22,7 @@ class _ProjectManagerAllocateProjectScreenState
   bool _loading = false;
   bool _assignmentsLoading = false;
   List<Map<String, dynamic>> _assignments = [];
+  bool _assignmentsRequested = false;
 
   @override
   void initState() {
@@ -57,6 +58,7 @@ class _ProjectManagerAllocateProjectScreenState
     if (!mounted) return;
     setState(() {
       _assignments = rows;
+      _assignmentsRequested = true;
       _assignmentsLoading = false;
     });
   }
@@ -125,6 +127,7 @@ class _ProjectManagerAllocateProjectScreenState
       _message = error ??
           'Project $pid has been assigned to the selected user and saved.';
     });
+    if (error == null) await _loadAssignments();
   }
 
   @override
@@ -213,7 +216,13 @@ class _ProjectManagerAllocateProjectScreenState
               );
             }),
           ],
-          if (!_assignmentsLoading && _assignments.isEmpty)
+          if (!_assignmentsLoading && appState.projectAssignmentsError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(appState.projectAssignmentsError!, style: const TextStyle(color: KnrColors.red)),
+            ),
+          if (_assignmentsRequested && !_assignmentsLoading &&
+              appState.projectAssignmentsError == null && _assignments.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 12),
               child: Text('No assignments loaded. Enter a valid project ID and select View Project Assignments.'),
