@@ -229,7 +229,8 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                 IconButton(
                                   tooltip: 'Task discussion',
                                   icon: const Icon(Icons.forum_outlined),
-                                  onPressed: id == null
+                                  onPressed: id == null ||
+                                          (task['projectId']?.toString() ?? '').isEmpty
                                       ? null
                                       : () => showDialog<void>(
                                             context: context,
