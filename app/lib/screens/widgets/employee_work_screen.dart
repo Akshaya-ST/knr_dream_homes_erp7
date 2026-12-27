@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/app_state.dart';
 import '../../data/api_client.dart';
 import 'common.dart';
+import '../client/client_project_detail_screen.dart';
 
 class EmployeeWorkScreen extends StatefulWidget {
   const EmployeeWorkScreen({super.key, required this.title});
@@ -169,6 +170,21 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                     child: Text('Target date: ${_dateLabel(project['targetDate']).replaceFirst('Due ', '')}'),
                                   ),
                                 ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: OutlinedButton.icon(
+                                  onPressed: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => ClientProjectDetailScreen(
+                                        project: project,
+                                      ),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.folder_open_outlined),
+                                  label: const Text('Documents & Messages'),
+                                ),
+                              ),
                               if (stages.isNotEmpty) ...[
                                 const Divider(height: 20),
                                 ...stages.map((stage) => ListTile(
