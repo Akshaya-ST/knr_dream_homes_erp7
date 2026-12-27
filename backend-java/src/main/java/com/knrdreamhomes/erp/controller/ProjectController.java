@@ -5,6 +5,15 @@ import com.knrdreamhomes.erp.model.Project;
 import com.knrdreamhomes.erp.model.ProjectAssignment;
 import com.knrdreamhomes.erp.model.ProjectDocument;
 import com.knrdreamhomes.erp.model.ProjectStage;
+import com.knrdreamhomes.erp.model.ProjectMessage;
+import com.knrdreamhomes.erp.service.ProjectDocumentStorageService;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ContentDisposition;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 import com.knrdreamhomes.erp.service.ProjectService;
 import com.knrdreamhomes.erp.service.RbacService;
 import org.springframework.http.HttpStatus;
@@ -28,10 +37,13 @@ public class ProjectController {
 
   private final ProjectService projectService;
   private final RbacService rbac;
+  private final ProjectDocumentStorageService documentStorage;
 
-  public ProjectController(ProjectService projectService, RbacService rbac) {
+  public ProjectController(ProjectService projectService, RbacService rbac,
+      ProjectDocumentStorageService documentStorage) {
     this.projectService = projectService;
     this.rbac = rbac;
+    this.documentStorage = documentStorage;
   }
 
   @GetMapping
@@ -88,6 +100,59 @@ public class ProjectController {
   public List<ProjectDocument> listDocuments(@PathVariable String id, Authentication auth) {
     projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     return projectService.listDocuments(id);
+  }
+
+  @PostMapping(value = "/{id}/documents/upload",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  public ResponseEntity<ProjectDocument> uploadDocument(
+      @PathVariable String id,
+      @RequestParam("file") MultipartFile file,
+      @RequestParam(defaultValue = "General") String category,
+      @RequestParam(required = false) String stageTag,
+      Authentication auth) throws IOException {
+    rbac.requirePermission(SecurityUtils.role(auth), "site", "create");
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
+    ProjectDocumentStorageService.StoredDocument stored = documentStorage.store(id, file);
+    ProjectDocument document = new ProjectDocument();
+    document.setCategory(category);
+    document.setFileName(stored.originalName());
+    document.setFileUrl(stored.storageKey());
+    document.setStageTag(stageTag);
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(projectService.addDocument(id, document, SecurityUtils.userId(auth)));
+  }
+
+  @GetMapping("/{id}/documents/{documentId}/download")
+  public ResponseEntity<Resource> downloadDocument(
+      @PathVariable String id, @PathVariable Integer documentId, Authentication auth)
+      throws IOException {
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
+    ProjectDocument document = projectService.getDocument(id, documentId);
+    Resource resource = documentStorage.load(id, document.getFileUrl());
+    MediaType type = MediaType.parseMediaType(documentStorage.contentType(document.getFileUrl()));
+    return ResponseEntity.ok()
+        .contentType(type)
+        .header(HttpHeaders.CONTENT_DISPOSITION,
+            ContentDisposition.attachment().filename(document.getFileName()).build().toString())
+        .header(HttpHeaders.CACHE_CONTROL, "no-store")
+        .body(resource);
+  }
+
+  @GetMapping("/{id}/messages")
+  public List<ProjectMessage> listMessages(@PathVariable String id, Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "projects", "view");
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
+    return projectService.listMessages(id);
+  }
+
+  @PostMapping("/{id}/messages")
+  public ResponseEntity<ProjectMessage> addMessage(
+      @PathVariable String id, @RequestBody Map<String, String> body, Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "projects", "view");
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
+    ProjectMessage saved = projectService.addMessage(
+        id, body.get("message"), SecurityUtils.userId(auth), SecurityUtils.role(auth));
+    return ResponseEntity.status(HttpStatus.CREATED).body(saved);
   }
 
   @PostMapping("/{id}/documents")
