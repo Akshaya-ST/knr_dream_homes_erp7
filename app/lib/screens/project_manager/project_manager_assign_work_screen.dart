@@ -37,7 +37,9 @@ class _ProjectManagerAssignWorkScreenState
   @override
   void initState() {
     super.initState();
-    appState.refreshUsersRemote();
+    appState.refreshUsersRemote().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
