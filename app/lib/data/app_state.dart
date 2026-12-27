@@ -692,6 +692,7 @@ class AppState extends ChangeNotifier {
     required String projectId,
     required int stageNumber,
     required int progress,
+    required int actualCost,
     String? remarks,
     String? inspectionStatus,
     String? approvalStatus,
@@ -699,6 +700,7 @@ class AppState extends ChangeNotifier {
     try {
       await api.updateProjectStage(projectId, stageNumber, {
         'progress': progress.clamp(0, 100),
+        'actualCost': actualCost,
         if (remarks != null) 'remarks': remarks.trim(),
         if (inspectionStatus != null) 'inspectionStatus': inspectionStatus,
         if (approvalStatus != null) 'approvalStatus': approvalStatus,
