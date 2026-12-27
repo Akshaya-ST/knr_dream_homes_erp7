@@ -103,6 +103,18 @@ public class RbacService {
     return MATRIX.getOrDefault(role, Map.of());
   }
 
+  public void requireRoleAssignmentAllowed(String actorRole, String newRole) {
+    if (!MATRIX.containsKey(newRole)) {
+      throw new IllegalArgumentException("Unsupported role: " + newRole);
+    }
+    int actorLevel = hierarchyLevel(actorRole);
+    int newLevel = hierarchyLevel(newRole);
+    if (actorLevel < 0 || newLevel < 0 || newLevel >= actorLevel
+        || "superAdmin".equals(newRole)) {
+      throw new SecurityException("You may only assign roles below your own access level");
+    }
+  }
+
   public void requireRoleChangeAllowed(String actorId, String targetId,
       String actorRole, String currentRole, String newRole) {
     if (actorId == null || targetId == null || actorId.equals(targetId)) {
