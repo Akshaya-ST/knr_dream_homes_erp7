@@ -46,6 +46,10 @@ class BackendCoreTests {
     assertTrue(rbac.hasPermission("employee", "projects", "view"));
     assertFalse(rbac.hasPermission("employee", "finance", "create"));
     assertFalse(rbac.hasPermission("client", "users", "view"));
+    assertTrue(rbac.hasPermission("client", "projects", "view"));
+    assertFalse(rbac.hasPermission("client", "site", "create"));
+    assertTrue(rbac.hasPermission("projectManager", "site", "create"));
+    assertTrue(rbac.hasPermission("siteEngineer", "site", "create"));
     assertTrue(rbac.isAtLeast("projectManager", "siteEngineer"));
     assertFalse(rbac.isAtLeast("client", "employee"));
     assertThrows(SecurityException.class, () -> rbac.requirePermission("client", "users", "edit"));
