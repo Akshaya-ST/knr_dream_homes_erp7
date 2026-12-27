@@ -250,7 +250,7 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                   IconButton(
                                     tooltip: 'Update task progress',
                                     icon: const Icon(Icons.trending_up),
-                                    onPressed: id == null || updating ? null : () async {
+                                    onPressed: id == null || updating || (task['projectId']?.toString() ?? '').isEmpty ? null : () async {
                                       final changed = await showDialog<bool>(
                                         context: context,
                                         builder: (_) => TaskProgressDialog(task: task, allowUpdate: true),
@@ -261,7 +261,7 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                 IconButton(
                                   tooltip: 'Progress history',
                                   icon: const Icon(Icons.timeline_outlined),
-                                  onPressed: id == null ? null : () => showDialog<void>(
+                                  onPressed: id == null || (task['projectId']?.toString() ?? '').isEmpty ? null : () => showDialog<void>(
                                     context: context,
                                     builder: (_) => TaskProgressDialog(task: task, allowUpdate: false),
                                   ),
