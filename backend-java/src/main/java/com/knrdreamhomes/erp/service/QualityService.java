@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 @Service
@@ -105,8 +104,11 @@ public class QualityService {
   }
 
   public HandoverChecklist getHandover(String projectId) {
-    return handovers.findById(projectId)
-        .orElseThrow(() -> new NoSuchElementException("Handover checklist not found for project: " + projectId));
+    return handovers.findById(projectId).orElseGet(() -> {
+      HandoverChecklist checklist = new HandoverChecklist();
+      checklist.setProjectId(projectId);
+      return checklist;
+    });
   }
 
   @Transactional
