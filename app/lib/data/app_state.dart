@@ -1309,12 +1309,17 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  String? projectAssignmentsError;
+
   Future<List<Map<String, dynamic>>> loadProjectAssignmentsRemote(String projectId) async {
+    projectAssignmentsError = null;
     try {
       return await api.listProjectAssignments(projectId);
-    } on ApiException {
+    } on ApiException catch (e) {
+      projectAssignmentsError = e.message;
       return [];
     } catch (_) {
+      projectAssignmentsError = 'Unable to load project assignments.';
       return [];
     }
   }
