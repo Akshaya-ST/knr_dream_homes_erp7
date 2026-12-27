@@ -193,3 +193,14 @@ Profile-photo upload is not enabled in this integration. Although the user model
 - The HR Attendance & Leave screen now includes a Monthly Report tab with a selectable date range, totals by recorded status, distinct employee count, and employee-wise attendance records.
 - No database migration is required. This feature uses the existing attendance_records table.
 - The report currently summarizes recorded attendance only. It does not infer absences for dates without a record, calculate statutory working days, calculate leave balances, or export payroll-ready data.
+
+
+## 14. Client portal project visibility
+
+- The Client Dashboard now links to My Projects and the live Project Updates screen.
+- My Projects calls the authenticated `GET /api/projects/mine` endpoint. The backend scopes this response to project assignment rows for the signed-in client.
+- A client can open an assigned project to see its basic details, stage progress, and shared document metadata.
+- Project stages are loaded from `GET /api/projects/{id}/stages`; document metadata is loaded from `GET /api/projects/{id}/documents`.
+- The backend checks project membership before returning project details, stages, or document metadata. The client UI is read-only and does not expose project editing or stage update actions.
+- This integration displays document names, categories, stage tags, and upload timestamps only. It does not claim that file contents are downloadable; a secure document storage/download service is a separate requirement.
+- No database migration is required. Existing project assignments, stages, and project_documents records are reused.
