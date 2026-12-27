@@ -453,6 +453,148 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // ---- Materials, GRNs and project issues (remote) -----------------------
+  final Map<String, List<Map<String, dynamic>>> remoteMaterialPlans = {};
+  final Map<String, List<Map<String, dynamic>>> remoteGoodsReceipts = {};
+  final Map<String, List<Map<String, dynamic>>> remoteMaterialIssues = {};
+  final Set<String> materialsLoading = {};
+  final Map<String, String> materialsErrors = {};
+
+  Future<void> refreshMaterialsRemote(String projectId) async {
+    materialsLoading.add(projectId);
+    materialsErrors.remove(projectId);
+    notifyListeners();
+    try {
+      final results = await Future.wait([
+        api.listMaterialPlans(projectId),
+        api.listGoodsReceipts(projectId),
+        api.listMaterialIssues(projectId),
+      ]);
+      remoteMaterialPlans[projectId] = results[0];
+      remoteGoodsReceipts[projectId] = results[1];
+      remoteMaterialIssues[projectId] = results[2];
+    } on ApiException catch (e) {
+      materialsErrors[projectId] = e.message;
+    } catch (_) {
+      materialsErrors[projectId] =
+          'Unable to load material records. Check the backend connection.';
+    } finally {
+      materialsLoading.remove(projectId);
+      notifyListeners();
+    }
+  }
+
+  Future<String?> saveMaterialPlanRemote({
+    required String projectId,
+    required String material,
+    required String unit,
+    required double plannedQty,
+    required double issuedQty,
+    required double actualQty,
+    required double wastageQty,
+    required double returnQty,
+    required double estimatedRate,
+    required double actualRate,
+  }) async {
+    if (material.trim().isEmpty || unit.trim().isEmpty) {
+      return 'Material name and unit are required.';
+    }
+    if ([plannedQty, issuedQty, actualQty, wastageQty, returnQty,
+      estimatedRate, actualRate].any((value) => value < 0)) {
+      return 'Material quantities and rates cannot be negative.';
+    }
+    try {
+      await api.saveMaterialPlan(projectId, {
+        'material': material.trim(),
+        'unit': unit.trim(),
+        'plannedQty': plannedQty,
+        'issuedQty': issuedQty,
+        'actualQty': actualQty,
+        'wastageQty': wastageQty,
+        'returnQty': returnQty,
+        'estimatedRate': estimatedRate,
+        'actualRate': actualRate,
+      });
+      await refreshMaterialsRemote(projectId);
+      logAudit(AuditAction.workAssigned, 'Saved material plan for $projectId: ${material.trim()}');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save the material plan.';
+    }
+  }
+
+  Future<String?> saveGoodsReceiptRemote({
+    required String projectId,
+    required String vendor,
+    required String material,
+    required double receivedQty,
+    required String unit,
+    required DateTime receivedDate,
+    required String poId,
+    required String challanNo,
+    required String remarks,
+  }) async {
+    if (vendor.trim().isEmpty || material.trim().isEmpty || unit.trim().isEmpty) {
+      return 'Vendor, material and unit are required.';
+    }
+    if (receivedQty <= 0) return 'Received quantity must be greater than zero.';
+    try {
+      await api.saveGoodsReceipt(projectId, {
+        'vendor': vendor.trim(),
+        'material': material.trim(),
+        'receivedQty': receivedQty,
+        'unit': unit.trim(),
+        'receivedDate': receivedDate.toIso8601String().split('T').first,
+        if (poId.trim().isNotEmpty) 'poId': poId.trim(),
+        if (challanNo.trim().isNotEmpty) 'challanNo': challanNo.trim(),
+        if (remarks.trim().isNotEmpty) 'remarks': remarks.trim(),
+      });
+      await refreshMaterialsRemote(projectId);
+      logAudit(AuditAction.workAssigned, 'Recorded goods receipt for $projectId: ${material.trim()}');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save the goods receipt.';
+    }
+  }
+
+  Future<String?> saveMaterialIssueRemote({
+    required String projectId,
+    required String material,
+    required double quantity,
+    required String unit,
+    required String issuedTo,
+    required DateTime issueDate,
+    int? stageNumber,
+    required String remarks,
+  }) async {
+    if (material.trim().isEmpty || unit.trim().isEmpty || issuedTo.trim().isEmpty) {
+      return 'Material, unit and issued-to fields are required.';
+    }
+    if (quantity <= 0) return 'Issue quantity must be greater than zero.';
+    try {
+      await api.saveMaterialIssue(projectId, {
+        'material': material.trim(),
+        'quantity': quantity,
+        'unit': unit.trim(),
+        'issuedTo': issuedTo.trim(),
+        'issueDate': issueDate.toIso8601String().split('T').first,
+        if (stageNumber != null) 'stageNumber': stageNumber,
+        if (remarks.trim().isNotEmpty) 'remarks': remarks.trim(),
+      });
+      await refreshMaterialsRemote(projectId);
+      logAudit(AuditAction.workAssigned, 'Recorded material issue for $projectId: ${material.trim()}');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save the material issue.';
+    }
+  }
+
   // ---- Remote notifications ----------------------------------------------
   bool notificationsLoading = false;
   String? notificationsError;
