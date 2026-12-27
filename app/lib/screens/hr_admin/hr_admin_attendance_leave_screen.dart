@@ -215,7 +215,7 @@ class _HrAdminAttendanceLeaveScreenState
 
   Widget _attendanceTab() {
     final employees = appState.users
-        .where((u) => u.role != UserRole.client)
+        .where((u) => u.role != UserRole.client && u.active)
         .toList()
       ..sort((a, b) => a.fullName.compareTo(b.fullName));
     return RefreshIndicator(
