@@ -20,9 +20,13 @@ class AppNotification {
     required this.timeLabel,
     required this.kind,
     required this.priority,
+    this.id,
+    this.createdAt,
     this.read = false,
   });
 
+  final int? id;
+  final DateTime? createdAt;
   final String title;
   final String body;
   final String timeLabel;
