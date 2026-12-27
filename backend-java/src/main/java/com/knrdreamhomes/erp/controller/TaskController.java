@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.knrdreamhomes.erp.config.SecurityUtils;
 import com.knrdreamhomes.erp.model.TaskItem;
@@ -57,6 +58,7 @@ public class TaskController {
   }
 
   @PostMapping
+  @Transactional
   public ResponseEntity<TaskItem> create(@RequestBody TaskItem task, Authentication auth) {
     String actorRole = SecurityUtils.role(auth);
     rbac.requirePermission(actorRole, "projects", "edit");
@@ -92,6 +94,7 @@ public class TaskController {
   }
 
   @PatchMapping("/{id}/done")
+  @Transactional
   public TaskItem setDone(
       @PathVariable Integer id,
       @RequestBody Map<String, Boolean> body,
