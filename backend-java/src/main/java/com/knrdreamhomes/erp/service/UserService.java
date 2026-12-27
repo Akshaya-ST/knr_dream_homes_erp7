@@ -128,6 +128,17 @@ public class UserService {
   }
 
   @Transactional
+  public User updateRole(String id, String role, String actorId) {
+    User existing = getById(id);
+    String previousRole = existing.getRole();
+    existing.setRole(role);
+    User saved = users.save(existing);
+    audit.log(actorId, actorId, "userRoleUpdated",
+        "Changed role for " + saved.getUsername() + " from " + previousRole + " to " + role);
+    return saved;
+  }
+
+  @Transactional
   public User setActive(String id, boolean active, String actorId) {
     User existing = getById(id);
     existing.setActive(active);
