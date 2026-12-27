@@ -150,6 +150,10 @@ class ApiClient {
       (await _request('GET', '/projects/$id/documents', authenticated: true))
           ['items']?.cast<Map<String, dynamic>>() ?? [];
 
+  Future<List<Map<String, dynamic>>> listProjectActivity(String id) async =>
+      (await _request('GET', '/projects/$id/activity', authenticated: true))
+          ['items']?.cast<Map<String, dynamic>>() ?? [];
+
   Future<List<Map<String, dynamic>>> listProjectMessages(String id) async =>
       (await _request('GET', '/projects/$id/messages', authenticated: true))
           ['items']?.cast<Map<String, dynamic>>() ?? [];
