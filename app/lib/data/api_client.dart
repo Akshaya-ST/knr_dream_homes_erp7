@@ -198,7 +198,7 @@ class ApiClient {
       request.fields['stageTag'] = stageTag.trim();
     }
     request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
-    final streamed = await request.send();
+    final streamed = await _http.send(request);
     final response = await http.Response.fromStream(streamed);
     final decoded = response.body.isEmpty ? <String, dynamic>{} : _decode(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
