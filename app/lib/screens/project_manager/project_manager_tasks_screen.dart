@@ -74,8 +74,8 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                 TextField(
                   controller: assigneeController,
                   decoration: const InputDecoration(
-                    labelText: 'New employee ID',
-                    helperText: 'Employee must already be assigned to this project.',
+                    labelText: 'Assigned user account ID',
+                    helperText: 'Enter the account ID (for example, USR-123). The user must already be assigned to this project.',
                   ),
                 ),
                 const SizedBox(height: 14),
