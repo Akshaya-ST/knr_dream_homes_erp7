@@ -162,7 +162,7 @@ The backend verifies that the project and user exist, rejects inactive users, pr
 The trainee and site-engineer assigned-work screens now use live backend data.
 
 - `GET /api/projects/mine` returns only projects assigned to the authenticated user.
-- `GET /api/projects` returns all projects to Project Manager-level roles and only assigned projects to other roles.
+- `GET /api/projects` returns only assigned projects for Employee, Trainee, Site Engineer, and Client roles; finance, HR, Stock/Purchase, and management retain broader project visibility.
 - Project detail, stage, document, and assignment reads verify membership for Employee, Trainee, Site Engineer, and Client roles. Finance, HR, Stock/Purchase, and management retain their existing broader project visibility.
 - `GET /api/tasks` returns all tasks to Project Manager-level roles and only the signed-in user's assigned tasks to other roles.
 - Assigned-work screens show project status, average stage progress, stage details, task deadlines, and completion state.
