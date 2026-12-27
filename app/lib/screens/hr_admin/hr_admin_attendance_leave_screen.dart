@@ -18,6 +18,11 @@ class _HrAdminAttendanceLeaveScreenState
   DateTime selectedDate = DateTime.now();
   bool attendanceLoading = false;
   bool leaveLoading = false;
+  bool reportLoading = false;
+  String? reportError;
+  DateTime reportFrom = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime reportTo = DateTime.now();
+  List<Map<String, dynamic>> reportRows = [];
   String? attendanceError;
   String? leaveError;
   List<Map<String, dynamic>> attendanceRows = [];
@@ -29,9 +34,10 @@ class _HrAdminAttendanceLeaveScreenState
   @override
   void initState() {
     super.initState();
-    tabs = TabController(length: 2, vsync: this);
+    tabs = TabController(length: 3, vsync: this);
     _loadAttendance();
     _loadLeaves();
+    _loadReport();
     _loadEmployees();
   }
 
@@ -68,6 +74,30 @@ class _HrAdminAttendanceLeaveScreenState
       if (!mounted) return;
       setState(() { attendanceLoading = false; attendanceError = e.toString(); });
     }
+  }
+
+  Future<void> _loadReport() async {
+    setState(() { reportLoading = true; reportError = null; });
+    try {
+      final rows = await appState.api.listHrAttendanceRange(reportFrom, reportTo);
+      if (!mounted) return;
+      setState(() { reportRows = rows; reportLoading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { reportLoading = false; reportError = e.toString(); });
+    }
+  }
+
+  Future<void> _chooseReportRange() async {
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+      initialDateRange: DateTimeRange(start: reportFrom, end: reportTo),
+    );
+    if (range == null) return;
+    setState(() { reportFrom = range.start; reportTo = range.end; });
+    await _loadReport();
   }
 
   Future<void> _loadLeaves() async {
@@ -195,6 +225,7 @@ class _HrAdminAttendanceLeaveScreenState
           tabs: const [
             Tab(icon: Icon(Icons.fact_check_outlined), text: 'Attendance'),
             Tab(icon: Icon(Icons.event_available_outlined), text: 'Leave Requests'),
+            Tab(icon: Icon(Icons.assessment_outlined), text: 'Monthly Report'),
           ],
         ),
         actions: [
@@ -202,7 +233,8 @@ class _HrAdminAttendanceLeaveScreenState
             tooltip: 'Refresh',
             onPressed: () {
               if (tabs.index == 0) _loadAttendance();
-              else _loadLeaves();
+              else if (tabs.index == 1) _loadLeaves();
+              else _loadReport();
             },
             icon: const Icon(Icons.refresh),
           ),
@@ -213,6 +245,7 @@ class _HrAdminAttendanceLeaveScreenState
         children: [
           _attendanceTab(),
           _leaveTab(),
+          _reportTab(),
         ],
       ),
     );
@@ -314,6 +347,72 @@ class _HrAdminAttendanceLeaveScreenState
       ),
     );
   }
+
+  Widget _reportTab() {
+    final counts = <String, int>{
+      'PRESENT': 0, 'ABSENT': 0, 'HALF_DAY': 0, 'ON_LEAVE': 0,
+    };
+    for (final row in reportRows) {
+      final status = row['status']?.toString().toUpperCase() ?? '';
+      if (counts.containsKey(status)) counts[status] = counts[status]! + 1;
+    }
+    final employeeIds = reportRows.map((r) => r['userId']?.toString() ?? '').toSet();
+    return RefreshIndicator(
+      onRefresh: _loadReport,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          OutlinedButton.icon(
+            onPressed: _chooseReportRange,
+            icon: const Icon(Icons.date_range),
+            label: Text('Period: ' + _date(reportFrom) + ' to ' + _date(reportTo)),
+          ),
+          if (reportLoading) const LinearProgressIndicator(),
+          if (reportError != null)
+            ListTile(
+              title: Text(reportError!),
+              trailing: TextButton(onPressed: _loadReport, child: const Text('Retry')),
+            ),
+          const SizedBox(height: 12),
+          Text('Attendance summary', style: Theme.of(context).textTheme.titleLarge),
+          Text(employeeIds.length.toString() + ' employees • ' +
+              reportRows.length.toString() + ' recorded days'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _reportCount('Present', counts['PRESENT']!),
+              _reportCount('Absent', counts['ABSENT']!),
+              _reportCount('Half day', counts['HALF_DAY']!),
+              _reportCount('On leave', counts['ON_LEAVE']!),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text('Employee-wise records', style: Theme.of(context).textTheme.titleMedium),
+          if (reportRows.isEmpty && !reportLoading && reportError == null)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No attendance records exist for this period.'),
+            ),
+          for (final row in reportRows)
+            Card(
+              child: ListTile(
+                title: Text(_employeeName(row['userId']?.toString())),
+                subtitle: Text(row['attendanceDate']?.toString() ?? ''),
+                trailing: Text(row['status']?.toString() ?? ''),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _reportCount(String label, int count) => Chip(
+    label: Text('$label: $count'),
+    avatar: const Icon(Icons.circle, size: 10),
+  );
 
   Widget _leaveTab() {
     final pending = leaveRows.where((r) => r['status']?.toString() == 'PENDING').toList();
