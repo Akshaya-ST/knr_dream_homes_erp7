@@ -135,7 +135,8 @@ Authenticated endpoints:
 
 Security rules:
 
-- The actor must have `users.edit`.
+- User creation and role changes validate the requested role against the actor's hierarchy on the backend; the Flutter dropdown is not the security boundary.
+- The actor must have `users.edit` for role changes (and `users.create` for creation).
 - Users cannot change their own role.
 - An actor can only change users below their own hierarchy level and assign a role below their own level.
 - The `superAdmin` role cannot be assigned through this endpoint.
