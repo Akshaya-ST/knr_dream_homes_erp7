@@ -235,6 +235,10 @@ class ApiClient {
       _request('PATCH', '/tasks/$id/done', body: {'done': done}, authenticated: true);
   Future<Map<String, dynamic>> updateTask(int id, Map<String, dynamic> changes) =>
       _request('PATCH', '/tasks/$id', body: changes, authenticated: true);
+  Future<List<Map<String, dynamic>>> listTaskComments(int id) async =>
+      (await _request('GET', '/tasks/$id/comments', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> postTaskComment(int id, String message) =>
+      _request('POST', '/tasks/$id/comments', body: {'message': message}, authenticated: true);
 
   // ---- Finance ------------------------------------------------------------
   Future<List<Map<String, dynamic>>> listFinanceTransactions({String? projectId}) async =>
