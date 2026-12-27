@@ -316,6 +316,143 @@ class AppState extends ChangeNotifier {
       .where((row) => row['income'] != true)
       .fold<int>(0, (sum, row) => sum + (int.tryParse(row['amount']?.toString() ?? '') ?? 0));
 
+  // ---- Project finance: cost items, variations and closure ---------------
+  final Map<String, List<Map<String, dynamic>>> remoteProjectCostItems = {};
+  final Map<String, List<Map<String, dynamic>>> remoteProjectVariations = {};
+  final Map<String, Map<String, dynamic>> remoteProjectClosures = {};
+  final Set<String> projectFinanceLoading = {};
+  final Map<String, String> projectFinanceErrors = {};
+
+  Future<void> refreshProjectFinanceRemote(String projectId) async {
+    projectFinanceLoading.add(projectId);
+    projectFinanceErrors.remove(projectId);
+    notifyListeners();
+    try {
+      final results = await Future.wait([
+        api.listProjectCostItems(projectId),
+        api.listProjectVariations(projectId),
+      ]);
+      remoteProjectCostItems[projectId] = results[0];
+      remoteProjectVariations[projectId] = results[1];
+      try {
+        remoteProjectClosures[projectId] =
+            await api.getProjectFinancialClosure(projectId);
+      } on ApiException catch (e) {
+        // A project may not have a closure record until Finance creates one.
+        if (e.statusCode == 404) {
+          remoteProjectClosures[projectId] = {
+            'projectId': projectId,
+            'originalContractValue': 0,
+            'revisedContractValue': 0,
+            'customerReceipts': 0,
+            'supplierDues': 0,
+            'subcontractorDues': 0,
+          };
+        } else {
+          rethrow;
+        }
+      }
+    } on ApiException catch (e) {
+      projectFinanceErrors[projectId] = e.message;
+    } catch (_) {
+      projectFinanceErrors[projectId] =
+          'Unable to load project finance details. Check the backend connection.';
+    } finally {
+      projectFinanceLoading.remove(projectId);
+      notifyListeners();
+    }
+  }
+
+  Future<String?> saveProjectCostItemRemote({
+    required String projectId,
+    required String category,
+    required int estimatedCost,
+    required int actualCost,
+    required String remarks,
+  }) async {
+    if (category.trim().isEmpty) return 'Cost category is required.';
+    if (estimatedCost < 0 || actualCost < 0) {
+      return 'Costs cannot be negative.';
+    }
+    try {
+      await api.saveProjectCostItem(projectId, {
+        'category': category.trim(),
+        'estimatedCost': estimatedCost,
+        'actualCost': actualCost,
+        'remarks': remarks.trim(),
+      });
+      await refreshProjectFinanceRemote(projectId);
+      logAudit(AuditAction.approval, 'Saved project cost item for $projectId: ${category.trim()}');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save the project cost item.';
+    }
+  }
+
+  Future<String?> saveProjectVariationRemote({
+    required String projectId,
+    required String description,
+    required int amount,
+    required DateTime variationDate,
+  }) async {
+    if (description.trim().isEmpty) return 'Variation description is required.';
+    if (amount <= 0) return 'Variation amount must be greater than zero.';
+    try {
+      await api.saveProjectVariation(projectId, {
+        'description': description.trim(),
+        'amount': amount,
+        'variationDate': variationDate.toIso8601String().split('T').first,
+        'approved': false,
+      });
+      await refreshProjectFinanceRemote(projectId);
+      logAudit(AuditAction.approval, 'Submitted project variation for $projectId');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save the project variation.';
+    }
+  }
+
+  Future<String?> saveProjectClosureRemote({
+    required String projectId,
+    required int originalContractValue,
+    required int revisedContractValue,
+    required int customerReceipts,
+    required int supplierDues,
+    required int subcontractorDues,
+  }) async {
+    final values = [
+      originalContractValue,
+      revisedContractValue,
+      customerReceipts,
+      supplierDues,
+      subcontractorDues,
+    ];
+    if (values.any((value) => value < 0)) {
+      return 'Financial values cannot be negative.';
+    }
+    try {
+      final saved = await api.saveProjectFinancialClosure(projectId, {
+        'originalContractValue': originalContractValue,
+        'revisedContractValue': revisedContractValue,
+        'customerReceipts': customerReceipts,
+        'supplierDues': supplierDues,
+        'subcontractorDues': subcontractorDues,
+      });
+      remoteProjectClosures[projectId] = saved;
+      logAudit(AuditAction.approval, 'Updated financial closure for $projectId');
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save the financial closure.';
+    }
+  }
+
   // ---- Remote notifications ----------------------------------------------
   bool notificationsLoading = false;
   String? notificationsError;
