@@ -312,17 +312,17 @@ The updated `database/schema.sql` and backend schema include the table for fresh
 
 Employees submit completed work using **Submit for Review** in My Assigned Tasks. A task is not marked complete until a Project Manager approves it.
 
-- \`POST /api/tasks/{taskId}/submit-review\` — only the assigned employee can submit a linked task.
-- \`PATCH /api/tasks/{taskId}/review\` with \`{"decision":"APPROVED","remarks":"..." }\` or \`{"decision":"REJECTED","remarks":"..." }\` — Project Manager-level roles can review submitted tasks.
+- `POST /api/tasks/{taskId}/submit-review` — only the assigned employee can submit a linked task.
+- `PATCH /api/tasks/{taskId}/review` with `{"decision":"APPROVED","remarks":"..." }` or `{"decision":"REJECTED","remarks":"..." }` — Project Manager-level roles can review submitted tasks.
 - Rejection remarks are mandatory (maximum 2,000 characters); approval remarks are optional.
-- Approval sets \`done=true\` and \`approvalStatus=APPROVED\`. Rejection sets \`done=false\` and \`approvalStatus=REJECTED\`; the employee can correct the work and resubmit.
+- Approval sets `done=true` and `approvalStatus=APPROVED`. Rejection sets `done=false` and `approvalStatus=REJECTED`; the employee can correct the work and resubmit.
 - Submissions and decisions are recorded in the project activity timeline and audit log. The employee receives a notification of the decision.
-- Employee completion cannot bypass review through the legacy \`PATCH /api/tasks/{id}/done\` endpoint. Project Manager-level users retain manual completion/reopen controls.
+- Employee completion cannot bypass review through the legacy `PATCH /api/tasks/{id}/done` endpoint. Project Manager-level users retain manual completion/reopen controls.
 
 For an existing database, apply this migration once from the repository root:
 
-\`\`\`powershell
+```powershell
 psql -U postgres -d knr_erp_db -f database/migrations/V20261227_07__task_approval_workflow.sql
-\`\`\`
+```
 
-The updated \`database/schema.sql\` includes these columns for fresh database setup. Existing completed tasks are initialized as approved; other existing tasks are initialized as not submitted.
+The updated `database/schema.sql` includes these columns for fresh database setup. Existing completed tasks are initialized as approved; other existing tasks are initialized as not submitted.
