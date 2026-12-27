@@ -18,6 +18,24 @@ class _ProjectManagerAllocateProjectScreenState
   final _projectIdCtrl = TextEditingController();
   String? _message;
   bool _isError = false;
+  bool _saving = false;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadReferenceData();
+  }
+
+  Future<void> _loadReferenceData() async {
+    setState(() => _loading = true);
+    await Future.wait([
+      appState.refreshUsersRemote(),
+      appState.refreshProjectsRemote(),
+    ]);
+    if (!mounted) return;
+    setState(() => _loading = false);
+  }
 
   @override
   void dispose() {
@@ -26,7 +44,7 @@ class _ProjectManagerAllocateProjectScreenState
     super.dispose();
   }
 
-  void _assign() {
+  Future<void> _assign() async {
     final uid = _userIdCtrl.text.trim();
     final pid = _projectIdCtrl.text.trim();
 
@@ -38,24 +56,23 @@ class _ProjectManagerAllocateProjectScreenState
       return;
     }
 
-    final ok = appState.allocateProjectToUser(
+    setState(() {
+      _saving = true;
+      _message = null;
+    });
+
+    final error = await appState.allocateProjectToUserRemote(
       userIdOrCode: uid,
       projectId: pid,
     );
 
-    if (ok) {
-      final user = appState.findUserByIdOrCode(uid);
-      setState(() {
-        _isError = false;
-        _message =
-            'Project $pid allocated to ${user?.fullName ?? uid}. They can now view it in Project Updates.';
-      });
-    } else {
-      setState(() {
-        _isError = true;
-        _message = 'User ID or Project ID not found. Please verify and try again.';
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _isError = error != null;
+      _message = error ??
+          'Project $pid has been assigned to the selected user and saved.';
+    });
   }
 
   @override
@@ -79,6 +96,14 @@ class _ProjectManagerAllocateProjectScreenState
             ),
           ),
           const SizedBox(height: 20),
+          if (_loading) const LinearProgressIndicator(),
+          if (!_loading) Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              '${appState.users.length} users and ${appState.remoteProjects.length} projects loaded from the backend.',
+              style: const TextStyle(color: KnrColors.muted, fontSize: 12),
+            ),
+          ),
           TextField(
             controller: _userIdCtrl,
             decoration: const InputDecoration(
@@ -96,9 +121,18 @@ class _ProjectManagerAllocateProjectScreenState
           ),
           const SizedBox(height: 20),
           FilledButton.icon(
-            onPressed: _assign,
-            icon: const Icon(Icons.check_circle_outline),
-            label: const Text('ASSIGN PROJECT'),
+            onPressed: (_saving || _loading) ? null : _assign,
+            icon: _saving
+                ? const SizedBox(width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.check_circle_outline),
+            label: Text(_saving ? 'SAVING...' : 'ASSIGN PROJECT'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: (_saving || _loading) ? null : _loadReferenceData,
+            icon: const Icon(Icons.refresh),
+            label: const Text('REFRESH USERS AND PROJECTS'),
           ),
           if (_message != null) ...[
             const SizedBox(height: 16),
