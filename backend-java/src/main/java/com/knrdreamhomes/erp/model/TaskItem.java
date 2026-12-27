@@ -34,6 +34,17 @@ public class TaskItem {
 
   private boolean done;
 
+  @Column(name = "approval_status")
+  private String approvalStatus = "NOT_SUBMITTED";
+  @Column(name = "submitted_at")
+  private LocalDateTime submittedAt;
+  @Column(name = "reviewed_by")
+  private String reviewedBy;
+  @Column(name = "reviewed_at")
+  private LocalDateTime reviewedAt;
+  @Column(name = "review_remarks", length = 2000)
+  private String reviewRemarks;
+
   @Column(name = "created_at")
   private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -53,6 +64,16 @@ public class TaskItem {
   public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
   public boolean isDone() { return done; }
   public void setDone(boolean done) { this.done = done; }
+  public String getApprovalStatus() { return approvalStatus; }
+  public void setApprovalStatus(String value) { this.approvalStatus = value; }
+  public LocalDateTime getSubmittedAt() { return submittedAt; }
+  public void setSubmittedAt(LocalDateTime value) { this.submittedAt = value; }
+  public String getReviewedBy() { return reviewedBy; }
+  public void setReviewedBy(String value) { this.reviewedBy = value; }
+  public LocalDateTime getReviewedAt() { return reviewedAt; }
+  public void setReviewedAt(LocalDateTime value) { this.reviewedAt = value; }
+  public String getReviewRemarks() { return reviewRemarks; }
+  public void setReviewRemarks(String value) { this.reviewRemarks = value; }
   public LocalDateTime getCreatedAt() { return createdAt; }
   public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }
