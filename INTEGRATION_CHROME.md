@@ -156,3 +156,18 @@ Authenticated endpoints:
 - `DELETE /api/projects/{id}/assignments/{userId}` — remove an assignment; requires `projects.edit`.
 
 The backend verifies that the project and user exist, rejects inactive users, prevents duplicate assignments, and blocks System Admin accounts from assignment. Adding or removing an assignment updates both `project_assignments` and the user's `assigned_project_ids` field in the same transaction. Actions are audited; new assignments generate a notification for the assigned user. No database migration is needed because the existing assignment table and user array support this workflow.
+
+## 11. Employee projects and assigned work
+
+The trainee and site-engineer assigned-work screens now use live backend data.
+
+- `GET /api/projects/mine` returns only projects assigned to the authenticated user.
+- `GET /api/projects` returns all projects to Project Manager-level roles and only assigned projects to other roles.
+- Project detail, stage, document, and assignment reads verify project membership for non-manager roles.
+- `GET /api/tasks` returns all tasks to Project Manager-level roles and only the signed-in user's assigned tasks to other roles.
+- Assigned-work screens show project status, average stage progress, stage details, task deadlines, and completion state.
+- Employees can mark their own assigned tasks complete or reopen them through `PATCH /api/tasks/{id}/done`; the backend checks task ownership.
+
+The employee project scope is based on rows in `project_assignments`, not only the cached `assigned_project_ids` user field. The project membership check is enforced by Spring Boot and is not dependent on Flutter filtering.
+
+The shared live assigned-work screen is currently connected to the Trainee and Site Engineer dashboards. Other role-specific assigned-work placeholder screens and a standalone generic Employee dashboard still need to be connected. Task ownership is enforced for completion updates; Project Manager-level users retain the existing broader task-management access.
