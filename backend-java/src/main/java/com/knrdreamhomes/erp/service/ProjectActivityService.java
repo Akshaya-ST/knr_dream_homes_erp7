@@ -23,7 +23,7 @@ public class ProjectActivityService {
     User actor = actorId == null ? null : users.findById(actorId).orElse(null);
     ProjectActivity activity = new ProjectActivity();
     activity.setProjectId(projectId);
-    activity.setActorId(actorId);
+    activity.setActorId(actor == null ? null : actorId);
     activity.setActorName(limit(actor == null ? "System" : actor.getFullName(), 120));
     activity.setActorRole(limit(actor == null ? "system" : actor.getRole(), 40));
     activity.setEventType(limit(eventType, 50));
