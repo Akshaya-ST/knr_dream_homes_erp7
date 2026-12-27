@@ -35,12 +35,22 @@ public class ProjectController {
   }
 
   @GetMapping
-  public List<Project> listAll() {
-    return projectService.listAll();
+  public List<Project> listAll(Authentication auth) {
+    String role = SecurityUtils.role(auth);
+    if (rbac.isAtLeast(role, "projectManager")) {
+      return projectService.listAll();
+    }
+    return projectService.listForUser(SecurityUtils.userId(auth));
+  }
+
+  @GetMapping("/mine")
+  public List<Project> listMine(Authentication auth) {
+    return projectService.listForUser(SecurityUtils.userId(auth));
   }
 
   @GetMapping("/{id}")
-  public Project getById(@PathVariable String id) {
+  public Project getById(@PathVariable String id, Authentication auth) {
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     return projectService.getById(id);
   }
 
@@ -58,7 +68,8 @@ public class ProjectController {
   }
 
   @GetMapping("/{id}/stages")
-  public List<ProjectStage> listStages(@PathVariable String id) {
+  public List<ProjectStage> listStages(@PathVariable String id, Authentication auth) {
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     return projectService.listStages(id);
   }
 
@@ -69,11 +80,13 @@ public class ProjectController {
       @RequestBody ProjectStage patch,
       Authentication auth) {
     rbac.requirePermission(SecurityUtils.role(auth), "site", "edit");
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     return projectService.updateStage(id, stageNumber, patch, SecurityUtils.userId(auth));
   }
 
   @GetMapping("/{id}/documents")
-  public List<ProjectDocument> listDocuments(@PathVariable String id) {
+  public List<ProjectDocument> listDocuments(@PathVariable String id, Authentication auth) {
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     return projectService.listDocuments(id);
   }
 
@@ -83,6 +96,7 @@ public class ProjectController {
       @RequestBody ProjectDocument doc,
       Authentication auth) {
     rbac.requirePermission(SecurityUtils.role(auth), "site", "create");
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(projectService.addDocument(id, doc, SecurityUtils.userId(auth)));
   }
@@ -90,6 +104,7 @@ public class ProjectController {
   @GetMapping("/{id}/assignments")
   public List<ProjectAssignment> listAssignments(@PathVariable String id, Authentication auth) {
     rbac.requirePermission(SecurityUtils.role(auth), "projects", "view");
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
     return projectService.listAssignments(id);
   }
 
