@@ -52,6 +52,22 @@ class BackendCoreTests {
   }
 
   @Test
+  void roleChangesCannotSelfEscalateOrGrantEqualHigherRoles() {
+    RbacService rbac = new RbacService();
+    assertDoesNotThrow(() -> rbac.requireRoleChangeAllowed(
+        "MD-1", "EMP-1", "managingDirector", "employee", "siteEngineer"));
+    assertThrows(SecurityException.class, () -> rbac.requireRoleChangeAllowed(
+        "MD-1", "MD-1", "managingDirector", "managingDirector", "employee"));
+    assertThrows(SecurityException.class, () -> rbac.requireRoleChangeAllowed(
+        "MD-1", "EMP-1", "managingDirector", "employee", "managingDirector"));
+    assertThrows(SecurityException.class, () -> rbac.requireRoleChangeAllowed(
+        "MD-1", "EMP-1", "managingDirector", "employee", "superAdmin"));
+    assertThrows(IllegalArgumentException.class, () -> rbac.requireRoleChangeAllowed(
+        "MD-1", "EMP-1", "managingDirector", "employee", "unknownRole"));
+    assertTrue(rbac.permissionsFor("hrAdmin").get("hr").contains("approve"));
+  }
+
+  @Test
   void userJsonSerializationExcludesPasswordHash() throws Exception {
     User user = new User();
     user.setId("USR-001");
