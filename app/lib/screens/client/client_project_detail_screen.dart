@@ -1,4 +1,8 @@
+import 'dart:html' as html;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../../models/models.dart';
+import 'client_project_messages_screen.dart';
 
 import '../../data/app_state.dart';
 import '../widgets/common.dart';
@@ -44,6 +48,55 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
     }
   }
 
+  Future<void> _downloadDocument(Map<String, dynamic> doc) async {
+    try {
+      final id = widget.project['id'].toString();
+      final bytes = await appState.api.downloadProjectDocument(id, doc['id'] as int);
+      final blob = html.Blob([bytes]);
+      final url = html.Url.createObjectUrlFromBlob(blob);
+      html.AnchorElement(href: url)
+        ..download = doc['fileName']?.toString() ?? 'project-document'
+        ..click();
+      html.Url.revokeObjectUrl(url);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Download failed: $e')),
+      );
+    }
+  }
+
+  Future<void> _uploadDocument() async {
+    final picker = html.FileUploadInputElement()
+      ..accept = '.pdf,.png,.jpg,.jpeg,.docx,.xlsx';
+    picker.click();
+    await picker.onChange.first;
+    final file = picker.files?.isNotEmpty == true ? picker.files!.first : null;
+    if (file == null) return;
+    final reader = html.FileReader();
+    reader.readAsArrayBuffer(file);
+    await reader.onLoad.first;
+    final buffer = reader.result as ByteBuffer;
+    try {
+      await appState.api.uploadProjectDocument(
+        projectId: widget.project['id'].toString(),
+        bytes: Uint8List.view(buffer),
+        fileName: file.name,
+        category: 'General',
+      );
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Document uploaded successfully.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Upload failed: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final project = widget.project;
@@ -82,7 +135,20 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                 ),
               ),
             const Divider(),
-            Text('Project documents', style: Theme.of(context).textTheme.titleLarge),
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Project documents',
+                      style: Theme.of(context).textTheme.titleLarge),
+                ),
+                if (appState.currentUser?.role != UserRole.client)
+                  IconButton(
+                    tooltip: 'Upload document',
+                    onPressed: _uploadDocument,
+                    icon: const Icon(Icons.upload_file),
+                  ),
+              ],
+            ),
             if (!loading && error == null && documents.isEmpty)
               const Text('No documents have been shared for this project.'),
             for (final doc in documents)
@@ -95,10 +161,28 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                     if (doc['stageTag'] != null) doc['stageTag'].toString(),
                     if (doc['uploadedAt'] != null) doc['uploadedAt'].toString(),
                   ].join(' • ')),
+                  trailing: IconButton(
+                    tooltip: 'Download document',
+                    icon: const Icon(Icons.download_outlined),
+                    onPressed: doc['id'] is int
+                        ? () => _downloadDocument(doc)
+                        : null,
+                  ),
                 ),
               ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.forum_outlined),
+              label: const Text('Project Messages'),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ClientProjectMessagesScreen(project: project),
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
-            const Text('Documents are displayed as shared records. Secure file download is not configured in this portal yet.'),
+            const Text('Only authenticated project members can access shared documents and messages.'),
           ],
         ),
       ),
