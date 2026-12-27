@@ -123,3 +123,23 @@ These methods are API-client coverage, not proof that every existing Flutter scr
 ## 8. Required verification before production use
 
 Run `mvn clean test`, `flutter analyze`, and `flutter test` locally, then exercise each endpoint with a valid account and verify the resulting rows in PostgreSQL. This GitHub editing environment cannot access your local PostgreSQL instance or launch your Chrome app, so no runtime integration test is claimed here. Review request DTO fields, role permissions, and schema constraints against the forms before entering production data.
+
+## 9. Employee role and permission management
+
+The MD user screen now supports changing an employee's role and viewing the permission set associated with that role.
+
+Authenticated endpoints:
+
+- `PATCH /api/users/{id}/role` with `{"role":"siteEngineer"}` — updates a user's role after backend authorization.
+- `GET /api/users/{id}/permissions` — returns the user's role and effective role-based module/action permissions.
+
+Security rules:
+
+- The actor must have `users.edit`.
+- Users cannot change their own role.
+- An actor can only change users below their own hierarchy level and assign a role below their own level.
+- The `superAdmin` role cannot be assigned through this endpoint.
+- Role changes are audited.
+- The JWT filter now reloads the user's current role and active status from PostgreSQL on each authenticated request. Role changes and deactivation therefore affect subsequent API requests without waiting for an old token's embedded role claim to expire.
+
+Permission management is currently role-template based: the screen displays the permission matrix for the selected role. Per-user permission overrides and custom permission checkboxes are not implemented because the current database model has no permission-override storage. Project assignment removal is also not included in this role-management update.
