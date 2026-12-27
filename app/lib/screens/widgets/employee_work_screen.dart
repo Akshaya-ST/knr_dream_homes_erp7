@@ -4,6 +4,7 @@ import '../../data/app_state.dart';
 import '../../data/api_client.dart';
 import 'common.dart';
 import 'task_comments_dialog.dart';
+import 'task_progress_dialog.dart';
 import '../client/client_project_detail_screen.dart';
 
 class EmployeeWorkScreen extends StatefulWidget {
@@ -216,17 +217,55 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                             leading: Icon(done ? Icons.task_alt : Icons.assignment_outlined,
                                 color: done ? Colors.green : null),
                             title: Text(task['title']?.toString() ?? 'Task'),
-                            subtitle: Text([
-                              if ((task['project']?.toString() ?? '').isNotEmpty) task['project'].toString(),
-                              _dateLabel(task['dueDate']),
-                              done ? 'Approved and completed' : reviewStatus.replaceAll('_', ' '),
-                              if ((task['reviewRemarks']?.toString() ?? '').isNotEmpty)
-                                'Manager remarks: ${task['reviewRemarks']}',
-                            ].join(' • ')),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text([
+                                  if ((task['project']?.toString() ?? '').isNotEmpty) task['project'].toString(),
+                                  _dateLabel(task['dueDate']),
+                                  done ? 'Approved and completed' : reviewStatus.replaceAll('_', ' '),
+                                  if ((task['reviewRemarks']?.toString() ?? '').isNotEmpty)
+                                    'Manager remarks: ${task['reviewRemarks']}',
+                                ].join(' • ')),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: LinearProgressIndicator(
+                                        value: ((task['progressPercent'] as num?)?.toDouble() ?? 0) / 100,
+                                        minHeight: 6,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text('${task['progressPercent'] ?? 0}%'),
+                                  ],
+                                ),
+                              ],
+                            ),
                             trailing: Wrap(
                               spacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                if (!done && reviewStatus != 'PENDING_REVIEW')
+                                  IconButton(
+                                    tooltip: 'Update task progress',
+                                    icon: const Icon(Icons.trending_up),
+                                    onPressed: id == null || updating ? null : () async {
+                                      final changed = await showDialog<bool>(
+                                        context: context,
+                                        builder: (_) => TaskProgressDialog(task: task, allowUpdate: true),
+                                      );
+                                      if (changed == true && mounted) await _load();
+                                    },
+                                  ),
+                                IconButton(
+                                  tooltip: 'Progress history',
+                                  icon: const Icon(Icons.timeline_outlined),
+                                  onPressed: id == null ? null : () => showDialog<void>(
+                                    context: context,
+                                    builder: (_) => TaskProgressDialog(task: task, allowUpdate: false),
+                                  ),
+                                ),
                                 IconButton(
                                   tooltip: 'Task discussion',
                                   icon: const Icon(Icons.forum_outlined),
