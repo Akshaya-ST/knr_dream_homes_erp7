@@ -172,7 +172,7 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
       await appState.refreshTasksRemote();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Task \${decision.toLowerCase()} successfully.')),
+        SnackBar(content: Text('Task ${decision.toLowerCase()} successfully.')),
       );
     } on ApiException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
@@ -301,7 +301,7 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                           ),
                         ] else
                           Tooltip(
-                            message: 'Review status: \${task['approvalStatus'] ?? 'NOT_SUBMITTED'}',
+                            message: 'Review status: ${task['approvalStatus'] ?? 'NOT_SUBMITTED'}',
                             child: const Icon(Icons.fact_check_outlined, size: 20),
                           ),
                         IconButton(
