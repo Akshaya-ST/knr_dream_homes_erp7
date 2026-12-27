@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
+import '../../data/api_client.dart';
 import '../widgets/common.dart';
 import '../widgets/task_comments_dialog.dart';
 
@@ -133,6 +134,55 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
     assigneeController.dispose();
   }
 
+  Future<void> _reviewTask(Map<String, dynamic> task, String decision) async {
+    final id = int.tryParse(task['id']?.toString() ?? '');
+    if (id == null) return;
+    final controller = TextEditingController();
+    final remarks = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(decision == 'APPROVED' ? 'Approve task' : 'Reject task'),
+        content: TextField(
+          controller: controller,
+          maxLength: 2000,
+          minLines: 2,
+          maxLines: 4,
+          decoration: InputDecoration(
+            labelText: decision == 'REJECTED' ? 'Rejection remarks (required)' : 'Remarks (optional)',
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('CANCEL')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+              child: Text(decision)),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (remarks == null) return;
+    if (decision == 'REJECTED' && remarks.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Rejection remarks are required.')),
+      );
+      return;
+    }
+    try {
+      await appState.api.reviewTask(id, decision, remarks);
+      await appState.refreshTasksRemote();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Task \${decision.toLowerCase()} successfully.')),
+      );
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to submit the task review.')),
+      );
+    }
+  }
+
   Future<void> _toggleTask(Map<String, dynamic> task, bool done) async {
     final rawId = task['id'];
     final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
@@ -238,6 +288,22 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                     secondary: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (task['approvalStatus'] == 'PENDING_REVIEW') ...[
+                          IconButton(
+                            tooltip: 'Approve task',
+                            icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+                            onPressed: () => _reviewTask(task, 'APPROVED'),
+                          ),
+                          IconButton(
+                            tooltip: 'Reject task',
+                            icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+                            onPressed: () => _reviewTask(task, 'REJECTED'),
+                          ),
+                        ] else
+                          Tooltip(
+                            message: 'Review status: \${task['approvalStatus'] ?? 'NOT_SUBMITTED'}',
+                            child: const Icon(Icons.fact_check_outlined, size: 20),
+                          ),
                         IconButton(
                           tooltip: 'Task discussion',
                           icon: const Icon(Icons.forum_outlined),
