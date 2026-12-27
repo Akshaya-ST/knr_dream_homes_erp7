@@ -326,3 +326,20 @@ psql -U postgres -d knr_erp_db -f database/migrations/V20261227_07__task_approva
 ```
 
 The updated `database/schema.sql` includes these columns for fresh database setup. Existing completed tasks are initialized as approved; other existing tasks are initialized as not submitted.
+
+
+## 22. Task progress tracking
+
+Employees assigned to a linked task can post progress updates from My Assigned Tasks. Each update stores a percentage, optional note, author, and timestamp. The latest percentage is also stored on the task for quick dashboard display.
+
+- GET /api/tasks/{taskId}/progress returns the latest 100 progress updates, newest first. Access is limited to the assigned employee and Project Manager-level users with project access.
+- POST /api/tasks/{taskId}/progress accepts progressPercent (0-99) and an optional note. Notes are limited to 500 characters.
+- Employees cannot set 100% directly. They must use Submit for Review; the task becomes 100% complete only after manager approval.
+- Progress cannot be changed after submission for review or approval. Rejected tasks can receive new progress updates before resubmission.
+- Each update is recorded in the project activity timeline and audit log. The task creator receives a notification when another employee updates progress.
+- Progress history is append-only through the API; the latest 100 entries are shown.
+- Apply database/migrations/V20261227_08__task_progress_tracking.sql once to an existing database:
+
+  psql -U postgres -d knr_erp_db -f database/migrations/V20261227_08__task_progress_tracking.sql
+
+The updated database/schema.sql and backend schema include the progress fields and history table for fresh database setup.
