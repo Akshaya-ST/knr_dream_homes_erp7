@@ -5,6 +5,7 @@ import '../../data/app_state.dart';
 import '../../data/api_client.dart';
 import '../widgets/common.dart';
 import '../widgets/task_comments_dialog.dart';
+import '../widgets/task_progress_dialog.dart';
 
 class ProjectManagerTasksScreen extends StatefulWidget {
   const ProjectManagerTasksScreen({super.key});
@@ -278,16 +279,45 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                     ),
                     subtitle: Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        'Project: ${_projectLabel(task['projectId'])}\n'
-                        '${description.isEmpty ? 'No description' : description}\n'
-                        'Assigned to: ${task['assignedTo'] ?? 'Unassigned'}'
-                        ' • Due: ${_dateLabel(task['dueDate'])}',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Project: ${_projectLabel(task['projectId'])}\\n'
+                            '${description.isEmpty ? 'No description' : description}\\n'
+                            'Assigned to: ${task['assignedTo'] ?? 'Unassigned'}'
+                            ' • Due: ${_dateLabel(task['dueDate'])}',
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: LinearProgressIndicator(
+                                  value: ((task['progressPercent'] as num?)?.toDouble() ?? 0) / 100,
+                                  minHeight: 6,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text('${task['progressPercent'] ?? 0}%'),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                     secondary: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        IconButton(
+                          tooltip: 'View progress history',
+                          icon: const Icon(Icons.timeline_outlined),
+                          onPressed: () async {
+                            await showDialog<bool>(
+                              context: context,
+                              builder: (_) => TaskProgressDialog(task: task, allowUpdate: false),
+                            );
+                            await appState.refreshTasksRemote();
+                          },
+                        ),
                         if (task['approvalStatus'] == 'PENDING_REVIEW') ...[
                           IconButton(
                             tooltip: 'Approve task',
