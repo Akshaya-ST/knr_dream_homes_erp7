@@ -18,6 +18,7 @@ class ClientProjectDetailScreen extends StatefulWidget {
 
 class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
   bool loading = true;
+  bool uploading = false;
   String? error;
   List<Map<String, dynamic>> stages = [];
   List<Map<String, dynamic>> documents = [];
@@ -54,9 +55,11 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
       final bytes = await appState.api.downloadProjectDocument(id, doc['id'] as int);
       final blob = html.Blob([bytes]);
       final url = html.Url.createObjectUrlFromBlob(blob);
-      html.AnchorElement(href: url)
-        ..download = doc['fileName']?.toString() ?? 'project-document'
-        ..click();
+      final anchor = html.AnchorElement(href: url)
+        ..download = doc['fileName']?.toString() ?? 'project-document';
+      html.document.body?.append(anchor);
+      anchor.click();
+      anchor.remove();
       html.Url.revokeObjectUrl(url);
     } catch (e) {
       if (!mounted) return;
@@ -67,17 +70,22 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
   }
 
   Future<void> _uploadDocument() async {
+    if (uploading) return;
     final picker = html.FileUploadInputElement()
       ..accept = '.pdf,.png,.jpg,.jpeg,.docx,.xlsx';
+    html.document.body?.append(picker);
+    final selected = picker.onChange.first;
     picker.click();
-    await picker.onChange.first;
+    await selected;
     final file = picker.files?.isNotEmpty == true ? picker.files!.first : null;
+    picker.remove();
     if (file == null) return;
-    final reader = html.FileReader();
-    reader.readAsArrayBuffer(file);
-    await reader.onLoad.first;
-    final buffer = reader.result as ByteBuffer;
+    setState(() => uploading = true);
     try {
+      final reader = html.FileReader();
+      reader.readAsArrayBuffer(file);
+      await reader.onLoad.first;
+      final buffer = reader.result as ByteBuffer;
       await appState.api.uploadProjectDocument(
         projectId: widget.project['id'].toString(),
         bytes: Uint8List.view(buffer),
@@ -94,6 +102,8 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Upload failed: $e')),
       );
+    } finally {
+      if (mounted) setState(() => uploading = false);
     }
   }
 
@@ -145,8 +155,11 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                     .contains(appState.currentUser?.role))
                   IconButton(
                     tooltip: 'Upload document',
-                    onPressed: _uploadDocument,
-                    icon: const Icon(Icons.upload_file),
+                    onPressed: uploading ? null : _uploadDocument,
+                    icon: uploading
+                        ? const SizedBox(width: 18, height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.upload_file),
                   ),
               ],
             ),
