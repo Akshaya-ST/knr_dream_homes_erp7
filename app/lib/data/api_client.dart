@@ -184,6 +184,28 @@ class ApiClient {
   Future<Map<String, dynamic>> saveLabourRecord(String id, Map<String, dynamic> data) =>
       _saveProjectCollection('/materials/projects/$id/labour', data);
 
+  // ---- HR attendance and leave --------------------------------------------
+  Future<List<Map<String, dynamic>>> listHrAttendance(DateTime date) async =>
+      (await _request('GET', '/hr/attendance',
+        query: {'date': date.toIso8601String().substring(0, 10)},
+        authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> markHrAttendance(Map<String, dynamic> data) =>
+      _request('POST', '/hr/attendance', body: data, authenticated: true);
+  Future<List<Map<String, dynamic>>> listMyAttendance(DateTime from, DateTime to) async =>
+      (await _request('GET', '/hr/attendance/me', query: {
+        'from': from.toIso8601String().substring(0, 10),
+        'to': to.toIso8601String().substring(0, 10),
+      }, authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<List<Map<String, dynamic>>> listLeaveRequests() async =>
+      (await _request('GET', '/hr/leave-requests', authenticated: true))
+        ['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> applyLeaveRequest(Map<String, dynamic> data) =>
+      _request('POST', '/hr/leave-requests', body: data, authenticated: true);
+  Future<Map<String, dynamic>> decideLeaveRequest(
+      String id, String status, String reason) =>
+      _request('PATCH', '/hr/leave-requests/$id/decision',
+        body: {'status': status, 'reason': reason}, authenticated: true);
+
   // ---- Approvals ----------------------------------------------------------
   Future<List<Map<String, dynamic>>> listApprovals({String? status}) async =>
       (await _request('GET', '/approvals',
