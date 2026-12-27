@@ -92,12 +92,12 @@ class _MdDashboardState extends State<MdDashboard> {
                       width: btnWidth,
                       height: 140,
                       child: DashboardSquareButton(
-                        icon: Icons.apartment_outlined,
-                        label: 'Projects',
+                        icon: Icons.event_available_outlined,
+                        label: 'My Leave Requests',
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const MdProjectsScreen(),
+                            builder: (_) => const EmployeeLeaveScreen(),
                           ),
                         ),
                       ),
@@ -106,12 +106,12 @@ class _MdDashboardState extends State<MdDashboard> {
                       width: btnWidth,
                       height: 140,
                       child: DashboardSquareButton(
-                        icon: Icons.event_available_outlined,
-                        label: 'My Leave Requests',
+                        icon: Icons.apartment_outlined,
+                        label: 'Projects',
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const EmployeeLeaveScreen(),
+                            builder: (_) => const MdProjectsScreen(),
                           ),
                         ),
                       ),
