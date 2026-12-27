@@ -333,9 +333,10 @@ CREATE TABLE IF NOT EXISTS tasks (
   reviewed_by VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
   reviewed_at TIMESTAMP,
   review_remarks VARCHAR(2000),
-  progress_percent INTEGER NOT NULL DEFAULT 0 CHECK (progress_percent >= 0 AND progress_percent <= 100),
+  progress_percent INTEGER NOT NULL DEFAULT 0,
   progress_updated_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT NOW(),
+  CONSTRAINT chk_tasks_progress_percent CHECK (progress_percent >= 0 AND progress_percent <= 100),
   CONSTRAINT fk_tasks_project FOREIGN KEY (project_id)
     REFERENCES projects(id) ON DELETE SET NULL
 );
