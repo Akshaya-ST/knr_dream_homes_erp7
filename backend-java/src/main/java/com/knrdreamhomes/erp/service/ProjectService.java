@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.knrdreamhomes.erp.model.Project;
 import com.knrdreamhomes.erp.model.ProjectAssignment;
+import com.knrdreamhomes.erp.model.ProjectAssignmentId;
 import com.knrdreamhomes.erp.model.ProjectDocument;
 import com.knrdreamhomes.erp.model.ProjectStage;
 import com.knrdreamhomes.erp.repository.ProjectAssignmentRepository;
