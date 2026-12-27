@@ -22,6 +22,8 @@ import com.knrdreamhomes.erp.repository.TaskRepository;
 import com.knrdreamhomes.erp.service.AuditService;
 import com.knrdreamhomes.erp.service.RbacService;
 import com.knrdreamhomes.erp.service.NotificationService;
+import com.knrdreamhomes.erp.service.ProjectService;
+import com.knrdreamhomes.erp.service.ProjectActivityService;
 
 @RestController
 @RequestMapping("/api/tasks")
@@ -31,12 +33,18 @@ public class TaskController {
   private final RbacService rbac;
   private final AuditService audit;
   private final NotificationService notificationService;
+  private final ProjectService projectService;
+  private final ProjectActivityService projectActivity;
 
-  public TaskController(TaskRepository tasks, RbacService rbac, AuditService audit, NotificationService notificationService) {
+  public TaskController(TaskRepository tasks, RbacService rbac, AuditService audit,
+      NotificationService notificationService, ProjectService projectService,
+      ProjectActivityService projectActivity) {
     this.tasks = tasks;
     this.rbac = rbac;
     this.audit = audit;
     this.notificationService = notificationService;
+    this.projectService = projectService;
+    this.projectActivity = projectActivity;
   }
 
   @GetMapping
@@ -50,15 +58,28 @@ public class TaskController {
 
   @PostMapping
   public ResponseEntity<TaskItem> create(@RequestBody TaskItem task, Authentication auth) {
-    if ("client".equals(SecurityUtils.role(auth))) {
-      throw new SecurityException("Clients cannot create tasks");
-    }
+    String actorRole = SecurityUtils.role(auth);
+    rbac.requirePermission(actorRole, "projects", "edit");
     String actorId = SecurityUtils.userId(auth);
     if (task.getTitle() == null || task.getTitle().isBlank()) {
       throw new IllegalArgumentException("Task title is required");
     }
+    if (task.getProjectId() == null || task.getProjectId().isBlank()) {
+      throw new IllegalArgumentException("A project must be selected for this task");
+    }
+    String projectId = task.getProjectId().trim();
+    projectService.requireProjectAccess(projectId, actorId, actorRole);
+    if (task.getAssignedTo() == null || task.getAssignedTo().isBlank()) {
+      throw new IllegalArgumentException("A task assignee is required");
+    }
+    projectService.requireUserAssignedToProject(projectId, task.getAssignedTo().trim());
+    task.setProjectId(projectId);
+    task.setAssignedTo(task.getAssignedTo().trim());
     task.setCreatedBy(actorId);
     TaskItem saved = tasks.save(task);
+    projectActivity.record(projectId, actorId, "TASK_CREATED",
+        "Task assigned: " + saved.getTitle(),
+        "Task assigned to " + saved.getAssignedTo() + ".");
     audit.log(actorId, actorId, "workAssigned", "Created task: " + saved.getTitle());
     notificationService.notifyUser(
         saved.getAssignedTo(),
@@ -89,6 +110,12 @@ public class TaskController {
     boolean changed = task.isDone() != done;
     task.setDone(done);
     TaskItem saved = tasks.save(task);
+    if (changed && task.getProjectId() != null && !task.getProjectId().isBlank()) {
+      projectActivity.record(task.getProjectId(), actorId,
+          done ? "TASK_COMPLETED" : "TASK_REOPENED",
+          done ? "Task completed: " + task.getTitle() : "Task reopened: " + task.getTitle(),
+          "Task status changed to " + (done ? "completed" : "open") + ".");
+    }
     if (changed && done && task.getCreatedBy() != null && !task.getCreatedBy().equals(actorId)) {
       notificationService.notifyUser(
           task.getCreatedBy(),
