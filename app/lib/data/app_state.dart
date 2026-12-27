@@ -9,7 +9,6 @@ class AppState extends ChangeNotifier {
 
   AppState() {
     _seedUsers();
-    _seedNotifications();
     _seedInitialAuditLogs();
   }
 
@@ -147,80 +146,6 @@ class AppState extends ChangeNotifier {
     ]);
   }
 
-  // ---- Seed Notifications -------------------------------------------------
-  void _seedNotifications() {
-    _roleNotifications[UserRole.client] = [
-      AppNotification(
-        title: 'Site Update',
-        body: 'Slab work completed at Kalapatti.',
-        timeLabel: 'Today',
-        kind: NotificationKind.milestone,
-        priority: NotificationPriority.normal,
-      ),
-      AppNotification(
-        title: 'Payment Reminder',
-        body: 'Next milestone invoice due.',
-        timeLabel: 'Yesterday',
-        kind: NotificationKind.approval,
-        priority: NotificationPriority.high,
-      ),
-    ];
-
-    _roleNotifications[UserRole.managingDirector] = [
-      AppNotification(
-        title: 'High-Value Approval',
-        body: 'PO-2026-045 Cement ₹1,75,000 awaiting approval.',
-        timeLabel: '10m ago',
-        kind: NotificationKind.approval,
-        priority: NotificationPriority.high,
-      ),
-      AppNotification(
-        title: 'Monthly Summary',
-        body: 'Portfolio report is ready.',
-        timeLabel: 'Today',
-        kind: NotificationKind.task,
-        priority: NotificationPriority.normal,
-      ),
-    ];
-
-    _roleNotifications[UserRole.projectManager] = [
-      AppNotification(
-        title: 'Site Report Submitted',
-        body: 'SR-003 needs verification.',
-        timeLabel: '30m ago',
-        kind: NotificationKind.approval,
-        priority: NotificationPriority.high,
-      ),
-      AppNotification(
-        title: 'Material Request',
-        body: 'PR-026 raised for Cement.',
-        timeLabel: '1h ago',
-        kind: NotificationKind.task,
-        priority: NotificationPriority.normal,
-      ),
-    ];
-
-    for (final r in [
-      UserRole.superAdmin,
-      UserRole.hrAdmin,
-      UserRole.siteEngineer,
-      UserRole.financeOfficer,
-      UserRole.storePurchaseOfficer,
-      UserRole.trainee,
-      UserRole.employee,
-    ]) {
-      _roleNotifications[r] = [
-        AppNotification(
-          title: 'Welcome',
-          body: 'Signed in to KNR Dream Homes ERP.',
-          timeLabel: 'Today',
-          kind: NotificationKind.task,
-          priority: NotificationPriority.normal,
-        ),
-      ];
-    }
-  }
-
   void _seedInitialAuditLogs() {
     _auditLogs.addAll([
       AuditLog(
@@ -324,7 +249,59 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  // ---- Notifications API --------------------------------------------------
+  // ---- Remote notifications ----------------------------------------------
+  bool notificationsLoading = false;
+  String? notificationsError;
+
+  NotificationKind _notificationKind(String? value) {
+    switch ((value ?? '').toLowerCase()) {
+      case 'stock': return NotificationKind.stock;
+      case 'approval': return NotificationKind.approval;
+      case 'lead': return NotificationKind.lead;
+      case 'milestone': return NotificationKind.milestone;
+      default: return NotificationKind.task;
+    }
+  }
+
+  NotificationPriority _notificationPriority(String? value) =>
+      (value ?? '').toLowerCase() == 'high'
+          ? NotificationPriority.high
+          : NotificationPriority.normal;
+
+  AppNotification _notificationFromApi(Map<String, dynamic> data) {
+    final createdAt = DateTime.tryParse(data['createdAt']?.toString() ?? '');
+    return AppNotification(
+      id: int.tryParse(data['id']?.toString() ?? ''),
+      title: data['title']?.toString() ?? 'Notification',
+      body: data['body']?.toString() ?? '',
+      timeLabel: data['timeLabel']?.toString() ??
+          (createdAt == null ? '' : createdAt.toLocal().toString()),
+      kind: _notificationKind(data['kind']?.toString()),
+      priority: _notificationPriority(data['priority']?.toString()),
+      read: data['read'] == true,
+      createdAt: createdAt,
+    );
+  }
+
+  Future<void> refreshNotificationsRemote() async {
+    if (currentUser == null) return;
+    notificationsLoading = true;
+    notificationsError = null;
+    notifyListeners();
+    try {
+      final rows = await api.listNotifications();
+      _roleNotifications[currentUser!.role] =
+          rows.map(_notificationFromApi).toList();
+    } on ApiException catch (e) {
+      notificationsError = e.message;
+    } catch (_) {
+      notificationsError = 'Unable to load notifications. Check the backend connection.';
+    } finally {
+      notificationsLoading = false;
+      notifyListeners();
+    }
+  }
+
   List<AppNotification> notificationsFor(UserRole role) =>
       _roleNotifications[role] ?? const [];
 
@@ -339,14 +316,32 @@ class AppState extends ChangeNotifier {
         .length;
   }
 
-  void markRead(AppNotification n) {
-    n.read = true;
-    notifyListeners();
+  Future<String?> markReadRemote(AppNotification notification) async {
+    if (notification.read) return null;
+    final id = notification.id;
+    if (id == null) return 'This notification has no server ID. Refresh and try again.';
+    try {
+      await api.markNotificationRead(id);
+      notification.read = true;
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to mark notification as read.';
+    }
   }
 
-  void markCategoryRead(UserRole role, NotificationPriority priority) {
-    for (final n in notificationsFor(role)) {
-      if (n.priority == priority) n.read = true;
+  Future<void> markCategoryRead(UserRole role, NotificationPriority priority) async {
+    final unread = notificationsFor(role)
+        .where((n) => n.priority == priority && !n.read)
+        .toList();
+    for (final notification in unread) {
+      final error = await markReadRemote(notification);
+      if (error != null) {
+        notificationsError = error;
+        break;
+      }
     }
     notifyListeners();
   }
@@ -931,6 +926,7 @@ class AppState extends ChangeNotifier {
       await api.saveToken(token);
       currentUser = _userFromApi(user);
       loggedIn = true;
+      refreshNotificationsRemote();
       _pendingOtpUser = null;
       _pendingIdentifier = null;
       notifyListeners();
@@ -953,6 +949,7 @@ class AppState extends ChangeNotifier {
       await api.saveToken(token);
       currentUser = _userFromApi(user);
       loggedIn = true;
+      refreshNotificationsRemote();
       _pendingOtpUser = null;
       _pendingIdentifier = null;
       notifyListeners();
