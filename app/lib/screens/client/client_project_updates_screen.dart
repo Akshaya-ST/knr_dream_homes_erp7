@@ -44,7 +44,7 @@ class _ClientProjectUpdatesScreenState extends State<ClientProjectUpdatesScreen>
     if (rows.isEmpty) return 0;
     final total = rows.fold<double>(0, (sum, row) =>
         sum + ((row['progress'] as num?)?.toDouble() ?? 0));
-    return (total / rows.length).clamp(0, 100);
+    return (total / rows.length).clamp(0, 100).toDouble();
   }
 
   @override
