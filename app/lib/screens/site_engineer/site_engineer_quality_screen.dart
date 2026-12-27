@@ -50,7 +50,7 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
           setDialog(()=>saving=true);
           final result=await appState.saveQualityRecordRemote(projectId:projectId!,kind:kind,data:payload);
           if(!mounted)return;
-          if(result!=null)setDialog(()=>{saving=false,error=result});
+          if(result!=null)setDialog(() { saving = false; error = result; });
           else{Navigator.pop(ctx);ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$title saved.')));}
         },child:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Text('Save')),
       ],
