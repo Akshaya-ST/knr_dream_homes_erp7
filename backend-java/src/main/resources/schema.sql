@@ -333,10 +333,24 @@ CREATE TABLE IF NOT EXISTS tasks (
   reviewed_by VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
   reviewed_at TIMESTAMP,
   review_remarks VARCHAR(2000),
+  progress_percent INTEGER NOT NULL DEFAULT 0 CHECK (progress_percent >= 0 AND progress_percent <= 100),
+  progress_updated_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT NOW(),
   CONSTRAINT fk_tasks_project FOREIGN KEY (project_id)
     REFERENCES projects(id) ON DELETE SET NULL
 );
+
+CREATE TABLE IF NOT EXISTS task_progress_updates (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  author_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  progress_percent INTEGER NOT NULL CHECK (progress_percent >= 0 AND progress_percent <= 99),
+  note VARCHAR(500),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_task_progress_task_created
+  ON task_progress_updates(task_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS task_comments (
   id SERIAL PRIMARY KEY,
