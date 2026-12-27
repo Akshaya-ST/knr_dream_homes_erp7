@@ -183,7 +183,7 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text('Only authenticated project members can access shared documents and messages.'),
+            const Text('Access is controlled by your account permissions and project assignment rules.'),
           ],
         ),
       ),
