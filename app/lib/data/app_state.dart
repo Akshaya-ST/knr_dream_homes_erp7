@@ -249,6 +249,73 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // ---- Finance transactions (remote) -------------------------------------
+  final List<Map<String, dynamic>> remoteFinanceTransactions = [];
+  bool financeTransactionsLoading = false;
+  String? financeTransactionsError;
+
+  Future<void> refreshFinanceTransactionsRemote({String? projectId}) async {
+    financeTransactionsLoading = true;
+    financeTransactionsError = null;
+    notifyListeners();
+    try {
+      final rows = await api.listFinanceTransactions(projectId: projectId);
+      remoteFinanceTransactions
+        ..clear()
+        ..addAll(rows);
+    } on ApiException catch (e) {
+      financeTransactionsError = e.message;
+    } catch (_) {
+      financeTransactionsError =
+          'Unable to load finance transactions. Check the backend connection.';
+    } finally {
+      financeTransactionsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> createFinanceTransactionRemote({
+    String? projectId,
+    required String title,
+    required String note,
+    required int amount,
+    required bool income,
+    required DateTime txnDate,
+  }) async {
+    if (title.trim().isEmpty) return 'Transaction title is required.';
+    if (amount <= 0) return 'Enter an amount greater than zero.';
+    try {
+      await api.createFinanceTransaction({
+        if (projectId != null && projectId.trim().isNotEmpty)
+          'projectId': projectId,
+        'title': title.trim(),
+        'note': note.trim(),
+        'amount': amount,
+        'income': income,
+        'txnDate': txnDate.toIso8601String().split('T').first,
+        'status': 'approved',
+      });
+      await refreshFinanceTransactionsRemote();
+      logAudit(
+        AuditAction.approval,
+        'Recorded ${income ? 'income' : 'expense'} transaction: ${title.trim()}',
+      );
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to save transaction. Check the backend connection.';
+    }
+  }
+
+  int get financeIncomeTotal => remoteFinanceTransactions
+      .where((row) => row['income'] == true)
+      .fold<int>(0, (sum, row) => sum + (int.tryParse(row['amount']?.toString() ?? '') ?? 0));
+
+  int get financeExpenseTotal => remoteFinanceTransactions
+      .where((row) => row['income'] != true)
+      .fold<int>(0, (sum, row) => sum + (int.tryParse(row['amount']?.toString() ?? '') ?? 0));
+
   // ---- Remote notifications ----------------------------------------------
   bool notificationsLoading = false;
   String? notificationsError;
