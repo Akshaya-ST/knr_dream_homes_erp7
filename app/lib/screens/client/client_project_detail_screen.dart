@@ -141,7 +141,8 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                   child: Text('Project documents',
                       style: Theme.of(context).textTheme.titleLarge),
                 ),
-                if (appState.currentUser?.role != UserRole.client)
+                if (const {UserRole.projectManager, UserRole.siteEngineer, UserRole.managingDirector}
+                    .contains(appState.currentUser?.role))
                   IconButton(
                     tooltip: 'Upload document',
                     onPressed: _uploadDocument,
