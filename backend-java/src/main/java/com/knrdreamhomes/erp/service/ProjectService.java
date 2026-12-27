@@ -16,6 +16,8 @@ import com.knrdreamhomes.erp.repository.ProjectAssignmentRepository;
 import com.knrdreamhomes.erp.repository.ProjectDocumentRepository;
 import com.knrdreamhomes.erp.repository.ProjectRepository;
 import com.knrdreamhomes.erp.repository.ProjectStageRepository;
+import com.knrdreamhomes.erp.repository.UserRepository;
+import com.knrdreamhomes.erp.model.User;
 
 @Service
 public class ProjectService {
@@ -26,6 +28,7 @@ public class ProjectService {
   private final ProjectAssignmentRepository assignments;
   private final AuditService audit;
   private final NotificationService notificationService;
+  private final UserRepository users;
 
   public ProjectService(
       ProjectRepository projects,
@@ -33,13 +36,15 @@ public class ProjectService {
       ProjectDocumentRepository documents,
       ProjectAssignmentRepository assignments,
       AuditService audit,
-      NotificationService notificationService) {
+      NotificationService notificationService,
+      UserRepository users) {
     this.projects = projects;
     this.stages = stages;
     this.documents = documents;
     this.assignments = assignments;
     this.audit = audit;
     this.notificationService = notificationService;
+    this.users = users;
   }
 
   public List<Project> listAll() {
@@ -138,14 +143,31 @@ public class ProjectService {
 
   @Transactional
   public ProjectAssignment assignUser(String projectId, String userId, String actorId) {
-    getById(projectId);
+    Project project = getById(projectId);
+    User user = users.findById(userId)
+        .orElseThrow(() -> new NoSuchElementException("User not found: " + userId));
+    if (!user.isActive()) {
+      throw new IllegalArgumentException("Inactive users cannot be assigned to projects");
+    }
+    if ("superAdmin".equals(user.getRole())) {
+      throw new IllegalArgumentException("System Admin accounts cannot be assigned to projects");
+    }
+    if (assignments.existsByProjectIdAndUserId(projectId, userId)) {
+      throw new IllegalArgumentException("This user is already assigned to the project");
+    }
     ProjectAssignment a = new ProjectAssignment();
     a.setProjectId(projectId);
     a.setUserId(userId);
     a.setAssignedBy(actorId);
     ProjectAssignment saved = assignments.save(a);
+    String[] current = user.getAssignedProjectIds() == null ? new String[0] : user.getAssignedProjectIds();
+    if (java.util.Arrays.stream(current).noneMatch(projectId::equals)) {
+      String[] updated = java.util.Arrays.copyOf(current, current.length + 1);
+      updated[current.length] = projectId;
+      user.setAssignedProjectIds(updated);
+      users.save(user);
+    }
     audit.log(actorId, actorId, "projectAllocated", "Assigned " + userId + " to " + projectId);
-    Project project = getById(projectId);
     notificationService.notifyUser(
         userId,
         "Project assigned",
@@ -153,5 +175,25 @@ public class ProjectService {
         "milestone",
         "high");
     return saved;
+  }
+
+  @Transactional
+  public void removeUserAssignment(String projectId, String userId, String actorId) {
+    getById(projectId);
+    ProjectAssignmentId assignmentId = new ProjectAssignmentId();
+    assignmentId.setProjectId(projectId);
+    assignmentId.setUserId(userId);
+    if (!assignments.existsById(assignmentId)) {
+      throw new NoSuchElementException("Project assignment not found");
+    }
+    assignments.deleteById(assignmentId);
+    users.findById(userId).ifPresent(user -> {
+      String[] current = user.getAssignedProjectIds() == null ? new String[0] : user.getAssignedProjectIds();
+      user.setAssignedProjectIds(java.util.Arrays.stream(current)
+          .filter(id -> !projectId.equals(id))
+          .toArray(String[]::new));
+      users.save(user);
+    });
+    audit.log(actorId, actorId, "projectAllocated", "Removed " + userId + " from " + projectId);
   }
 }
