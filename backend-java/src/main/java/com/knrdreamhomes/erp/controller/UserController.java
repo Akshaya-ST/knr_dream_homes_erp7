@@ -78,6 +78,34 @@ public class UserController {
     return userService.updateProfile(id, patch, actorId);
   }
 
+  @PatchMapping("/{id}/role")
+  public User updateRole(
+      @PathVariable String id,
+      @RequestBody Map<String, String> body,
+      Authentication auth) {
+    String actorId = SecurityUtils.userId(auth);
+    String actorRole = SecurityUtils.role(auth);
+    rbac.requirePermission(actorRole, "users", "edit");
+    String newRole = body.get("role");
+    if (newRole == null || newRole.isBlank()) {
+      throw new IllegalArgumentException("role is required");
+    }
+    User target = userService.getById(id);
+    rbac.requireRoleChangeAllowed(actorId, id, actorRole, target.getRole(), newRole.trim());
+    return userService.updateRole(id, newRole.trim(), actorId);
+  }
+
+  @GetMapping("/{id}/permissions")
+  public Map<String, Object> getEffectivePermissions(
+      @PathVariable String id, Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "users", "view");
+    User target = userService.getById(id);
+    return Map.of(
+        "userId", target.getId(),
+        "role", target.getRole(),
+        "permissions", rbac.permissionsFor(target.getRole()));
+  }
+
   @PatchMapping("/{id}/active")
   public User setActive(
       @PathVariable String id,
