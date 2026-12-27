@@ -219,8 +219,9 @@ class _HrAdminAttendanceLeaveScreenState
               child: const Text('Cancel')),
           FilledButton(
               onPressed: () {
-                if (decision == 'REJECTED' && reason.text.trim().isEmpty)
+                if (decision == 'REJECTED' && reason.text.trim().isEmpty) {
                   return;
+                }
                 Navigator.pop(ctx, true);
               },
               child: Text(decision == 'APPROVED' ? 'Approve' : 'Reject')),

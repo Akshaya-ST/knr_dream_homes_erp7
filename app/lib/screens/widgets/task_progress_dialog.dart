@@ -44,11 +44,12 @@ class _TaskProgressDialogState extends State<TaskProgressDialog> {
   Future<void> _load() async {
     try {
       final rows = await appState.api.listTaskProgress(_taskId);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _updates = rows;
           _loading = false;
         });
+      }
     } on ApiException catch (e) {
       if (mounted) {
         setState(() => _loading = false);
@@ -69,9 +70,10 @@ class _TaskProgressDialogState extends State<TaskProgressDialog> {
       if (!mounted) return;
       Navigator.pop(context, true);
     } on ApiException catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.message)));
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

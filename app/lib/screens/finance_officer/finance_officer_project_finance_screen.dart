@@ -149,8 +149,9 @@ class _FinanceOfficerProjectFinanceScreenState
                               firstDate: DateTime(2000),
                               lastDate: DateTime(2100),
                             );
-                            if (picked != null)
+                            if (picked != null) {
                               setDialogState(() => date = picked);
+                            }
                           },
                     child: const Text('Choose'),
                   ),
@@ -379,8 +380,9 @@ class _FinanceOfficerProjectFinanceScreenState
           return RefreshIndicator(
             onRefresh: () async {
               await appState.refreshProjectsRemote();
-              if (_projectId != null)
+              if (_projectId != null) {
                 await appState.refreshProjectFinanceRemote(_projectId!);
+              }
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),

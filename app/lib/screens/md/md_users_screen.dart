@@ -62,8 +62,9 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
                       onSelected: (action) {
                         if (action == 'edit') _showEditUserDialog(context, u);
                         if (action == 'role') _showRoleDialog(context, u);
-                        if (action == 'permissions')
+                        if (action == 'permissions') {
                           _showPermissionsDialog(context, u);
+                        }
                         if (action == 'toggle') {
                           _changeUserStatus(context, u.id, !u.active);
                         }

@@ -224,8 +224,9 @@ class _StockPurchaseMaterialsScreenState
         numeric: const {'receivedQty'},
         submit: (v, date) {
           final qty = _num(v, 'receivedQty', fallback: -1);
-          if (qty <= 0)
+          if (qty <= 0) {
             return Future.value('Received quantity must be greater than zero.');
+          }
           return appState.saveGoodsReceiptRemote(
               projectId: projectId!,
               vendor: v['vendor'] ?? '',

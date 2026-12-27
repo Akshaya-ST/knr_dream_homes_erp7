@@ -81,8 +81,9 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
                                             initialDate: date,
                                             firstDate: DateTime(2000),
                                             lastDate: DateTime(2100));
-                                        if (d != null)
+                                        if (d != null) {
                                           setDialog(() => date = d);
+                                        }
                                       },
                                 child: const Text('Choose date'))
                           ]),
@@ -145,8 +146,9 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
     final raw = v['stageNumber'] ?? '';
     if (raw.isEmpty) return null;
     final n = int.tryParse(raw);
-    if (n == null || n < 1)
+    if (n == null || n < 1) {
       throw const FormatException('Stage number must be a positive integer.');
+    }
     return n;
   }
 
@@ -154,8 +156,9 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
     final raw = v[key] ?? '';
     if (raw.isEmpty) return null;
     final n = double.tryParse(raw);
-    if (n == null || n < 0)
+    if (n == null || n < 0) {
       throw FormatException('Enter a valid non-negative $key value.');
+    }
     return n;
   }
 
@@ -173,8 +176,9 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
         'strength7Day',
         'strength28Day'
       }, (v, d) {
-        if ((v['mixGrade'] ?? '').isEmpty)
+        if ((v['mixGrade'] ?? '').isEmpty) {
           throw const FormatException('Mix grade is required.');
+        }
         return {
           'stageNumber': _stage(v),
           'mixGrade': v['mixGrade'],
@@ -194,9 +198,11 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
         ('supplier', 'Supplier'),
         ('testResult', 'Test result')
       ], const {}, (v, d) {
-        if ((v['material'] ?? '').isEmpty || (v['certificateNo'] ?? '').isEmpty)
+        if ((v['material'] ?? '').isEmpty ||
+            (v['certificateNo'] ?? '').isEmpty) {
           throw const FormatException(
               'Material and certificate number are required.');
+        }
         return {
           'material': v['material'],
           'batchNo': v['batchNo'],
@@ -217,9 +223,10 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
         'stageNumber'
       }, (v, d) {
         final p = (v['passed'] ?? '').toLowerCase();
-        if ((v['area'] ?? '').isEmpty || !['true', 'false'].contains(p))
+        if ((v['area'] ?? '').isEmpty || !['true', 'false'].contains(p)) {
           throw const FormatException(
               'Area and a true/false result are required.');
+        }
         return {
           'stageNumber': _stage(v),
           'area': v['area'],
@@ -239,8 +246,9 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
       ], const {
         'stageNumber'
       }, (v, d) {
-        if ((v['severity'] ?? '').isEmpty || (v['description'] ?? '').isEmpty)
+        if ((v['severity'] ?? '').isEmpty || (v['description'] ?? '').isEmpty) {
           throw const FormatException('Severity and description are required.');
+        }
         return {
           'stageNumber': _stage(v),
           'severity': v['severity']!.toUpperCase(),
@@ -258,8 +266,9 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
       ], const {
         'stageNumber'
       }, (v, d) {
-        if ((v['location'] ?? '').isEmpty || (v['description'] ?? '').isEmpty)
+        if ((v['location'] ?? '').isEmpty || (v['description'] ?? '').isEmpty) {
           throw const FormatException('Location and description are required.');
+        }
         return {
           'stageNumber': _stage(v),
           'location': v['location'],

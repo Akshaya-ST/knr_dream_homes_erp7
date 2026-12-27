@@ -34,8 +34,9 @@ class _ClientProjectUpdatesScreenState
       final loaded = <String, List<Map<String, dynamic>>>{};
       for (final project in rows) {
         final id = project['id']?.toString() ?? '';
-        if (id.isNotEmpty)
+        if (id.isNotEmpty) {
           loaded[id] = await appState.api.listProjectStages(id);
+        }
       }
       if (!mounted) return;
       setState(() {

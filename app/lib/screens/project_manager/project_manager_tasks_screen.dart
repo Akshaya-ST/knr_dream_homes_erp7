@@ -35,8 +35,9 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
     final id = projectId?.toString() ?? '';
     if (id.isEmpty) return 'Legacy task (no linked project)';
     for (final project in appState.remoteProjects) {
-      if (project['id']?.toString() == id)
+      if (project['id']?.toString() == id) {
         return project['name']?.toString() ?? id;
+      }
     }
     return id;
   }
@@ -99,8 +100,9 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                       firstDate: DateTime(2020),
                       lastDate: DateTime(2100),
                     );
-                    if (picked != null)
+                    if (picked != null) {
                       setDialogState(() => selectedDate = picked);
+                    }
                   },
                 ),
               ],
@@ -189,9 +191,10 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
         SnackBar(content: Text('Task ${decision.toLowerCase()} successfully.')),
       );
     } on ApiException catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.message)));
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

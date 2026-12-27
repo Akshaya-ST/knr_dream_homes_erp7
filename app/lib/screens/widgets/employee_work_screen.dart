@@ -44,12 +44,13 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
 
       final enrichedProjects = await Future.wait(projects.map((project) async {
         final id = project['id']?.toString();
-        if (id == null || id.isEmpty)
+        if (id == null || id.isEmpty) {
           return {
             ...project,
             '_stages': <Map<String, dynamic>>[],
             '_progress': 0.0
           };
+        }
         try {
           final stages = await appState.api.listProjectStages(id);
           final values = stages
@@ -77,9 +78,10 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error =
             'Unable to load your assigned work. Check the backend connection.');
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -101,9 +103,10 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
         const SnackBar(content: Text('Task submitted for manager review.')),
       );
     } on ApiException catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.message)));
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -316,8 +319,9 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                                       task: task,
                                                       allowUpdate: true),
                                             );
-                                            if (changed == true && mounted)
+                                            if (changed == true && mounted) {
                                               await _load();
+                                            }
                                           },
                                   ),
                                 IconButton(

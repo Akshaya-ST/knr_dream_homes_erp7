@@ -651,8 +651,9 @@ class AppState extends ChangeNotifier {
   }) async {
     if (trade.trim().isEmpty) return 'Labour trade is required.';
     if (workerCount <= 0) return 'Worker count must be greater than zero.';
-    if (hours <= 0 || hours > 24)
+    if (hours <= 0 || hours > 24) {
       return 'Working hours must be between 0 and 24.';
+    }
     if (stageNumber != null && stageNumber < 1) {
       return 'Stage number must be a positive integer.';
     }
@@ -831,8 +832,9 @@ class AppState extends ChangeNotifier {
   Future<String?> markReadRemote(AppNotification notification) async {
     if (notification.read) return null;
     final id = notification.id;
-    if (id == null)
+    if (id == null) {
       return 'This notification has no server ID. Refresh and try again.';
+    }
     try {
       await api.markNotificationRead(id);
       notification.read = true;
@@ -1124,8 +1126,9 @@ class AppState extends ChangeNotifier {
         break;
       }
     }
-    if (actor == null || target == null)
+    if (actor == null || target == null) {
       return 'User or current session was not found.';
+    }
     if (actor.id == userId) return 'You cannot change your own role.';
     if (target.role.hierarchyLevel >= actor.role.hierarchyLevel ||
         role.hierarchyLevel >= actor.role.hierarchyLevel ||
@@ -1634,8 +1637,9 @@ class AppState extends ChangeNotifier {
       }
       final token = result['token']?.toString();
       final user = result['user'];
-      if (token == null || user is! Map<String, dynamic>)
+      if (token == null || user is! Map<String, dynamic>) {
         return 'Invalid login response from server.';
+      }
       await api.saveToken(token);
       currentUser = _userFromApi(user);
       loggedIn = true;
@@ -1658,8 +1662,9 @@ class AppState extends ChangeNotifier {
       final result = await api.verifyOtp(identifier: identifier, otp: otp);
       final token = result['token']?.toString();
       final user = result['user'];
-      if (token == null || user is! Map<String, dynamic>)
+      if (token == null || user is! Map<String, dynamic>) {
         return 'Invalid OTP response from server.';
+      }
       await api.saveToken(token);
       currentUser = _userFromApi(user);
       loggedIn = true;
