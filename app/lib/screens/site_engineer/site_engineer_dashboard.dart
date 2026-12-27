@@ -11,6 +11,7 @@ import 'site_engineer_profile_screen.dart';
 import 'site_engineer_project_updates_screen.dart';
 import 'site_engineer_projects_assigned_screen.dart';
 import 'site_engineer_tasks_assigned_screen.dart';
+import '../hr/employee_leave_screen.dart';
 
 class SiteEngineerDashboard extends StatelessWidget {
   const SiteEngineerDashboard({super.key});
@@ -110,6 +111,20 @@ class SiteEngineerDashboard extends StatelessWidget {
                         ),
                       ),
                     ),
+                SizedBox(
+                  width: btnWidth,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.event_available_outlined,
+                    label: 'My Leave Requests',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const EmployeeLeaveScreen(),
+                      ),
+                    ),
+                  ),
+                ),
                   ],
                 ),
               ),
