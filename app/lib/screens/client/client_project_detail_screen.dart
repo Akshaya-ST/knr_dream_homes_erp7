@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../models/models.dart';
 import 'client_project_messages_screen.dart';
+import 'project_activity_screen.dart';
 
 import '../../data/app_state.dart';
 import '../widgets/common.dart';
@@ -191,6 +192,17 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                 ),
               ),
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.history_outlined),
+              label: const Text('Project Activity Timeline'),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ProjectActivityScreen(project: project),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             OutlinedButton.icon(
               icon: const Icon(Icons.forum_outlined),
               label: const Text('Project Messages'),
