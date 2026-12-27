@@ -117,10 +117,14 @@ public class ProjectService {
     java.util.List<String> changedFields = new java.util.ArrayList<>();
     if (patch.getName() != null && !patch.getName().isBlank() && !patch.getName().equals(existing.getName())) changedFields.add("name");
     if (patch.getClient() != null && !patch.getClient().equals(existing.getClient())) changedFields.add("client");
+    if (patch.getClientMobile() != null && !patch.getClientMobile().equals(existing.getClientMobile())) changedFields.add("client contact number");
+    if (patch.getClientEmail() != null && !patch.getClientEmail().equals(existing.getClientEmail())) changedFields.add("client email");
     if (patch.getManager() != null && !patch.getManager().equals(existing.getManager())) changedFields.add("manager");
     if (patch.getSiteEngineer() != null && !patch.getSiteEngineer().equals(existing.getSiteEngineer())) changedFields.add("site engineer");
     if (patch.getStatus() != null && !patch.getStatus().equals(existing.getStatus())) changedFields.add("status");
     if (patch.getTargetDate() != null && !patch.getTargetDate().equals(existing.getTargetDate())) changedFields.add("target date");
+    if (patch.getCompletedOn() != null && !patch.getCompletedOn().equals(existing.getCompletedOn())) changedFields.add("completion date");
+    if (patch.getRevisedContractValue() > 0 && patch.getRevisedContractValue() != existing.getRevisedContractValue()) changedFields.add("revised contract value");
     if (patch.getName() != null && !patch.getName().isBlank()) existing.setName(patch.getName());
     if (patch.getClient() != null) existing.setClient(patch.getClient());
     if (patch.getClientMobile() != null) existing.setClientMobile(patch.getClientMobile());
