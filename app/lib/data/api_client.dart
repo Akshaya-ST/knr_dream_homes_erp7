@@ -332,8 +332,8 @@ class ApiClient {
         authenticated: true);
   }
   Future<List<Map<String, dynamic>>> listProjectMilestones(String projectId) async =>
-      (await _request('GET', '/projects/$projectId/milestones', authenticated: true))
-          .cast<Map<String, dynamic>>();
+      (await _request('GET', '/projects/$projectId/milestones',
+          authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
   Future<Map<String, dynamic>> createProjectMilestone(
           String projectId, Map<String, dynamic> data) =>
       _request('POST', '/projects/$projectId/milestones',
