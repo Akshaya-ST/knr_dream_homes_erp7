@@ -107,6 +107,28 @@ public class FinanceService {
     return result;
   }
 
+  @Transactional
+  public ProjectCostItem updateCostItem(String projectId, Integer itemId, ProjectCostItem patch, String actorId) {
+    if (patch.getCategory() == null || patch.getCategory().isBlank()) {
+      throw new IllegalArgumentException("Cost category is required");
+    }
+    if (patch.getEstimatedCost() < 0 || patch.getActualCost() < 0) {
+      throw new IllegalArgumentException("Costs cannot be negative");
+    }
+    ProjectCostItem existing = costItems.findById(itemId)
+        .orElseThrow(() -> new java.util.NoSuchElementException("Project cost item not found"));
+    if (!Objects.equals(existing.getProjectId(), projectId)) {
+      throw new SecurityException("Cost item does not belong to this project");
+    }
+    existing.setCategory(patch.getCategory().trim());
+    existing.setEstimatedCost(patch.getEstimatedCost());
+    existing.setActualCost(patch.getActualCost());
+    existing.setRemarks(patch.getRemarks());
+    ProjectCostItem saved = costItems.save(existing);
+    audit.log(actorId, actorId, "approval", "Updated project cost item " + saved.getCategory() + " for " + projectId);
+    return saved;
+  }
+
   public List<ProjectCostItem> listCostItems(String projectId) {
     return costItems.findByProjectId(projectId);
   }
