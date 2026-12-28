@@ -25,6 +25,7 @@ import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -58,6 +59,7 @@ public class EmployeeTimesheetController {
   }
 
   @PostMapping("/timesheets/submit")
+  @Transactional
   public ResponseEntity<Map<String,Object>> submit(@RequestBody Map<String,Object> body, Authentication auth) {
     String userId=SecurityUtils.userId(auth), role=SecurityUtils.role(auth);
     String projectId=Objects.toString(body.get("projectId"), "").trim();
@@ -108,6 +110,7 @@ public class EmployeeTimesheetController {
   }
 
   @PatchMapping("/timesheets/{timesheetId}/review")
+  @Transactional
   public Map<String,Object> review(@PathVariable Long timesheetId, @RequestBody Map<String,Object> body, Authentication auth) {
     String reviewer=SecurityUtils.userId(auth), role=SecurityUtils.role(auth);
     if(!rbac.isAtLeast(role,"projectManager")) throw new SecurityException("Project Manager access is required");
