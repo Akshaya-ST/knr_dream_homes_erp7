@@ -322,6 +322,18 @@ class ApiClient {
   Future<Map<String, dynamic>> updateTask(
           int id, Map<String, dynamic> changes) =>
       _request('PATCH', '/tasks/$id', body: changes, authenticated: true);
+  Future<Map<String, dynamic>> listTaskDependencies(int id) =>
+      _request('GET', '/tasks/$id/dependencies', authenticated: true);
+  Future<Map<String, dynamic>> addTaskDependency(int id, int dependsOnTaskId) =>
+      _request('POST', '/tasks/$id/dependencies',
+          body: {'dependsOnTaskId': dependsOnTaskId}, authenticated: true);
+  Future<void> removeTaskDependency(int id, int dependencyId) async {
+    await _request('DELETE', '/tasks/$id/dependencies/$dependencyId',
+        authenticated: true);
+  }
+  Future<Map<String, dynamic>> listProjectDependencies(String projectId) =>
+      _request('GET', '/projects/$projectId/dependencies',
+          authenticated: true);
   Future<Map<String, dynamic>> submitTaskForReview(int id) =>
       _request('POST', '/tasks/$id/submit-review', authenticated: true);
   Future<Map<String, dynamic>> reviewTask(
