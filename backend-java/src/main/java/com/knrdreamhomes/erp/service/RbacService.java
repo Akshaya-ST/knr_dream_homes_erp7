@@ -45,6 +45,7 @@ public class RbacService {
       Map.entry("projectManager", Map.of(
           "users", Set.of("view", "create"),
           "projects", Set.of("view", "create", "edit"),
+          "finance", Set.of("view"),
           "site", Set.of("view", "create", "edit", "approve"),
           "materials", Set.of("view", "approve"),
           "purchase", Set.of("view", "create", "approve"),
