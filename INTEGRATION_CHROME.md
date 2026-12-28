@@ -365,3 +365,17 @@ psql -U postgres -d knr_erp_db -f database/migrations/V20261227_09__task_time_tr
 
 The updated `database/schema.sql` and backend schema include the table for fresh database setup. This integration records manually entered daily hours; it is not a live start/stop punch clock, payroll calculation, or timesheet approval workflow. Timesheet approval is planned separately in Phase 3.
 
+## 24. Employee performance dashboard
+
+The Employee Work screen now provides **My Performance**, and the Project Manager task screen provides an **Employee Performance Dashboard**.
+
+- `GET /api/performance/me?from=YYYY-MM-DD&to=YYYY-MM-DD` returns the signed-in user's task summary, current task progress, completed/pending/overdue/review counts, worklog hours for the selected date range, and the latest progress updates authored by that user.
+- `GET /api/performance/employees?from=YYYY-MM-DD&to=YYYY-MM-DD` is restricted to Project Manager-level roles and returns a dashboard for active Employees, Trainees, and Site Engineers. Each employee summary includes task counts, overdue work, tasks awaiting review, average current task progress, worklog hours in the selected date range, assigned task details, and recent progress updates.
+- The Project Manager overview shows employee count, completed and pending staff tasks, total recorded staff hours, and expandable employee cards with task-level details.
+- The employee view shows the signed-in employee's own summary only. The endpoint derives the employee identity from the authenticated session; a caller cannot request another employee's private summary by changing an ID.
+- The date range is limited to one year. It filters worklog hours; task status and average progress reflect current task state, not a historical snapshot as of the selected dates.
+- Progress history displays up to the latest 10 updates from the employee's latest 50 authored updates. Worklog totals use existing task worklog records.
+- No database migration is required. This integration reuses the tasks, task_progress_updates, task_worklogs, and users tables.
+
+This dashboard is an operational workload and task-progress view. It is not a formal HR appraisal, payroll calculation, or automated employee ranking system. Task counts and logged hours should be interpreted in project context rather than as a standalone measure of employee quality.
+
