@@ -47,7 +47,7 @@ public class ProjectMilestoneController {
     int progress=body.get("progress")==null?0:Integer.parseInt(body.get("progress").toString());
     if(progress<0||progress>100) throw new IllegalArgumentException("Milestone progress must be between 0 and 100.");
     ProjectMilestone m=new ProjectMilestone();m.setProjectId(projectId);m.setTitle(title);m.setDescription(description.isEmpty()?null:description);
-    m.setTargetDate(target);m.setProgress(progress);m.setStatus(progress==100?"COMPLETED":"OPEN");m.setCompletedDate(progress==100?LocalDate.now():null);m.setCreatedBy(actor);
+    m.setTargetDate(target);m.setProgress(progress);m.setStatus(progress==100?"COMPLETED":progress>0?"IN_PROGRESS":"OPEN");m.setCompletedDate(progress==100?LocalDate.now():null);m.setCreatedBy(actor);
     ProjectMilestone saved=milestones.save(m);
     activity.record(projectId,actor,"MILESTONE_CREATED","Milestone created: "+title,"Target date: "+target+".");
     return ResponseEntity.status(HttpStatus.CREATED).body(saved);
