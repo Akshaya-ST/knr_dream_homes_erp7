@@ -185,13 +185,14 @@ public class TaskController {
           "Start date: " + previousStartDate + " to " + saved.getStartDate() + "; due date: " + previousDueDate + " to " + saved.getDueDate() + ".");
       if (saved.getAssignedTo() != null) {
         notificationService.notifyUser(saved.getAssignedTo(), "Task schedule updated",
-            "The schedule for '" + saved.getTitle() + "' is now "
+            "The schedule for '" + saved.getTitle() + "' changed. Start: "
+                + (saved.getStartDate() == null ? "not set" : saved.getStartDate()) + "; due: "
                 + (saved.getDueDate() == null ? "not set" : saved.getDueDate()) + ".",
             "task", "normal");
       }
     }
     audit.log(actorId, actorId, "taskUpdated",
-        "Updated task " + saved.getId() + " (assignee/deadline)");
+        "Updated task " + saved.getId() + " (assignee/schedule)");
     return saved;
   }
 
