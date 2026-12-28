@@ -448,3 +448,29 @@ The Gantt view displays up to 365 days in one horizontal range and is a visual s
 - The forecast is an operational planning estimate. It does not replace approved accounting entries or reconcile transaction-ledger expenses automatically.
 - Project Managers receive finance view permission only; existing finance create/edit permissions remain restricted to authorized finance roles.
 - No database migration is required because this integration reuses project_cost_items, variation_costs, and projects schedule dates.
+
+
+## Project Resource Allocation and Risk Management
+
+The Project Manager Projects screen includes a **Resource allocation and project risks** action for each project.
+
+### Resource allocation
+- Add, edit, and remove project resource allocations for existing project team members.
+- Each allocation records employee, allocation percentage (1–100), start date, end date, and notes.
+- The backend checks date ranges and prevents an employee's overlapping allocations across projects from exceeding 100% in total.
+- Resource changes are added to project activity and audit history; the employee receives a notification when a new allocation is created.
+- APIs: GET/POST `/api/projects/{projectId}/resource-allocations`; PUT/DELETE `/api/projects/{projectId}/resource-allocations/{allocationId}`.
+
+### Project risk register
+- Record risk title, category, description, likelihood (1–5), impact (1–5), mitigation plan, owner, target date, and status.
+- Risk score is calculated as likelihood × impact (1–25). Status values: OPEN, MITIGATING, RESOLVED, CLOSED.
+- Create, edit, and delete operations are recorded in project activity and audit history. Assigned owners receive notifications.
+- APIs: GET/POST `/api/projects/{projectId}/risks`; PUT/DELETE `/api/projects/{projectId}/risks/{riskId}`.
+
+Both modules require project view access to read and project edit permission to modify. For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261228_12__resource_allocation_and_project_risks.sql
+```
+
+Fresh database setup includes both tables in `database/schema.sql` and `backend-java/src/main/resources/schema.sql`. Resource allocations are planning percentages, not attendance or payroll records. Risk scores are a prioritization aid and do not represent an automated safety assessment.
