@@ -59,7 +59,7 @@ public class ProjectMilestoneController {
     if(body.containsKey("title")){String title=Objects.toString(body.get("title"),"").trim();if(title.isEmpty()||title.length()>160)throw new IllegalArgumentException("Milestone title must contain 1 to 160 characters.");m.setTitle(title);}
     if(body.containsKey("description")){String d=Objects.toString(body.get("description"),"").trim();if(d.length()>1000)throw new IllegalArgumentException("Description must be 1000 characters or fewer.");m.setDescription(d.isEmpty()?null:d);}
     if(body.containsKey("targetDate"))m.setTargetDate(parseDate(body.get("targetDate")));
-    if(body.containsKey("progress")){int p=Integer.parseInt(body.get("progress").toString());if(p<0||p>100)throw new IllegalArgumentException("Progress must be between 0 and 100.");m.setProgress(p);}
+    if(body.containsKey("progress")){int p=Integer.parseInt(body.get("progress").toString());if(p<0||p>100)throw new IllegalArgumentException("Progress must be between 0 and 100.");m.setProgress(p);m.setStatus(p==100?"COMPLETED":p>0?"IN_PROGRESS":"OPEN");}
     if(body.containsKey("status")){String s=Objects.toString(body.get("status"),"").toUpperCase(Locale.ROOT);if(!Set.of("OPEN","IN_PROGRESS","COMPLETED").contains(s))throw new IllegalArgumentException("Status must be OPEN, IN_PROGRESS, or COMPLETED.");m.setStatus(s);}
     if(m.getProgress()==100)m.setStatus("COMPLETED");
     if("COMPLETED".equals(m.getStatus())){m.setProgress(100);if(m.getCompletedDate()==null)m.setCompletedDate(LocalDate.now());}
