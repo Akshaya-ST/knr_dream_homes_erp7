@@ -17,6 +17,7 @@ class _ProjectGovernanceScreenState extends State<ProjectGovernanceScreen> {
   List<Map<String, dynamic>> _allocations = [];
   List<Map<String, dynamic>> _risks = [];
   List<Map<String, dynamic>> _users = [];
+  List<String> _teamUserIds = [];
 
   String get _projectId => widget.project['id'].toString();
   String _nameFor(String? id) {
@@ -39,6 +40,7 @@ class _ProjectGovernanceScreenState extends State<ProjectGovernanceScreen> {
         appState.api.listProjectResourceAllocations(_projectId),
         appState.api.listProjectRisks(_projectId),
         appState.api.listUsers(),
+        appState.api.listProjectAssignments(_projectId),
       ]);
       if (!mounted) return;
       setState(() {
@@ -47,6 +49,10 @@ class _ProjectGovernanceScreenState extends State<ProjectGovernanceScreen> {
         _users = (values[2] as List<Map<String, dynamic>>)
             .where((u) => u['active'] != false &&
                 !['client', 'superAdmin'].contains(u['role']?.toString()))
+            .toList();
+        _teamUserIds = (values[3] as List<Map<String, dynamic>>)
+            .map((a) => a['userId']?.toString() ?? '')
+            .where((id) => id.isNotEmpty)
             .toList();
         _loading = false;
       });
@@ -116,7 +122,7 @@ class _ProjectGovernanceScreenState extends State<ProjectGovernanceScreen> {
                 value: _users.any((u) => u['id']?.toString() == userId) ? userId : null,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Employee / team member'),
-                items: _users.map((u) => DropdownMenuItem<String>(
+                items: _users.where((u) => _teamUserIds.contains(u['id']?.toString())).map((u) => DropdownMenuItem<String>(
                   value: u['id'].toString(),
                   child: Text('${u['fullName'] ?? u['employeeCode'] ?? u['id']} • ${u['employeeCode'] ?? ''}', overflow: TextOverflow.ellipsis),
                 )).toList(),
@@ -215,7 +221,7 @@ class _ProjectGovernanceScreenState extends State<ProjectGovernanceScreen> {
                 isExpanded: true, decoration: const InputDecoration(labelText: 'Risk owner (optional)'),
                 items: [
                   const DropdownMenuItem<String>(value: '', child: Text('Unassigned')),
-                  ..._users.map((u) => DropdownMenuItem<String>(value: u['id'].toString(), child: Text(u['fullName']?.toString() ?? u['id'].toString()))),
+                  ..._users.where((u) => _teamUserIds.contains(u['id']?.toString())).map((u) => DropdownMenuItem<String>(value: u['id'].toString(), child: Text(u['fullName']?.toString() ?? u['id'].toString()))),
                 ],
                 onChanged: (v) => setDialogState(() => ownerId = (v == null || v.isEmpty) ? null : v),
               ),
@@ -311,7 +317,7 @@ class _ProjectGovernanceScreenState extends State<ProjectGovernanceScreen> {
         FilledButton.icon(onPressed: _allocationDialog, icon: const Icon(Icons.add), label: const Text('Allocate')),
       ]),
       const SizedBox(height: 8),
-      const Text('Allocation percentages are checked across overlapping project dates. An employee cannot be allocated above 100% in total.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+      const Text('Only existing project team members can be selected. Allocation percentages are checked across overlapping project dates, and an employee cannot exceed 100% total allocation.', style: TextStyle(color: Colors.black54, fontSize: 12)),
       const SizedBox(height: 12),
       if (_allocations.isEmpty) const _GovernanceEmpty(text: 'No resources allocated to this project yet.')
       else ..._allocations.map((row) => Card(
