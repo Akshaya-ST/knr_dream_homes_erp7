@@ -23,6 +23,9 @@ public class TaskItem {
   @Column(name = "project_id")
   private String projectId;
 
+  @Column(name = "start_date")
+  private LocalDate startDate;
+
   @Column(name = "due_date")
   private LocalDate dueDate;
 
@@ -62,6 +65,8 @@ public class TaskItem {
   public void setProject(String project) { this.project = project; }
   public String getProjectId() { return projectId; }
   public void setProjectId(String projectId) { this.projectId = projectId; }
+  public LocalDate getStartDate() { return startDate; }
+  public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
   public LocalDate getDueDate() { return dueDate; }
   public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
   public String getAssignedTo() { return assignedTo; }
