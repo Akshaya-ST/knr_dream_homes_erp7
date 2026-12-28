@@ -59,7 +59,7 @@ class _TaskWorklogDialogState extends State<TaskWorklogDialog> {
       final result = await appState.api.listTaskWorklogs(id);
       if (!mounted) return;
       setState(() {
-        _items = result['items'] as List<Map<String, dynamic>>? ?? [];
+        _items = (result['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
         _totalHours = (result['totalHours'] as num?)?.toDouble() ?? 0;
       });
     } on ApiException catch (e) {
