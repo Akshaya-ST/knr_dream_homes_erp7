@@ -8,6 +8,7 @@ import 'task_progress_dialog.dart';
 import 'task_worklog_dialog.dart';
 import 'employee_timesheet_dialog.dart';
 import 'employee_performance_dialog.dart';
+import 'task_dependencies_dialog.dart';
 import '../client/client_project_detail_screen.dart';
 
 class EmployeeWorkScreen extends StatefulWidget {
@@ -380,6 +381,20 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                             context: context,
                                             builder: (_) => TaskProgressDialog(
                                                 task: task, allowUpdate: false),
+                                          ),
+                                ),
+                                IconButton(
+                                  tooltip: 'View prerequisite tasks',
+                                  icon: const Icon(Icons.account_tree_outlined),
+                                  onPressed: id == null ||
+                                          (task['projectId']?.toString() ?? '').isEmpty
+                                      ? null
+                                      : () => showDialog<void>(
+                                            context: context,
+                                            builder: (_) => TaskDependenciesDialog(
+                                              task: task,
+                                              managerView: false,
+                                            ),
                                           ),
                                 ),
                                 IconButton(
