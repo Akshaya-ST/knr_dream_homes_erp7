@@ -6,6 +6,7 @@ import 'common.dart';
 import 'task_comments_dialog.dart';
 import 'task_progress_dialog.dart';
 import 'task_worklog_dialog.dart';
+import 'employee_timesheet_dialog.dart';
 import '../client/client_project_detail_screen.dart';
 
 class EmployeeWorkScreen extends StatefulWidget {
@@ -158,6 +159,17 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: OutlinedButton.icon(
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => const EmployeeTimesheetDialog(),
+                          ),
+                          icon: const Icon(Icons.receipt_long_outlined),
+                          label: const Text('MY TIMESHEET'),
+                        ),
+                      ),
                       Text('MY PROJECTS',
                           style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 8),
