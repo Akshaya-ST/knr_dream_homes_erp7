@@ -303,6 +303,24 @@ class ApiClient {
         authenticated: true);
   }
 
+  Future<List<Map<String, dynamic>>> listProjectResourceAllocations(String id) async =>
+      (await _request('GET', '/projects/$id/resource-allocations', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> createProjectResourceAllocation(String id, Map<String, dynamic> data) =>
+      _request('POST', '/projects/$id/resource-allocations', body: data, authenticated: true);
+  Future<Map<String, dynamic>> updateProjectResourceAllocation(String id, int allocationId, Map<String, dynamic> data) =>
+      _request('PUT', '/projects/$id/resource-allocations/$allocationId', body: data, authenticated: true);
+  Future<void> deleteProjectResourceAllocation(String id, int allocationId) async =>
+      _request('DELETE', '/projects/$id/resource-allocations/$allocationId', authenticated: true);
+
+  Future<List<Map<String, dynamic>>> listProjectRisks(String id) async =>
+      (await _request('GET', '/projects/$id/risks', authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> createProjectRisk(String id, Map<String, dynamic> data) =>
+      _request('POST', '/projects/$id/risks', body: data, authenticated: true);
+  Future<Map<String, dynamic>> updateProjectRisk(String id, int riskId, Map<String, dynamic> data) =>
+      _request('PUT', '/projects/$id/risks/$riskId', body: data, authenticated: true);
+  Future<void> deleteProjectRisk(String id, int riskId) async =>
+      _request('DELETE', '/projects/$id/risks/$riskId', authenticated: true);
+
   Future<List<Map<String, dynamic>>> listProjectAssignments(String id) async =>
       (await _request('GET', '/projects/$id/assignments',
               authenticated: true))['items']
