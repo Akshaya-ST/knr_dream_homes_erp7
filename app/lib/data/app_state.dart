@@ -401,6 +401,31 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<String?> updateProjectCostItemRemote({
+    required String projectId,
+    required int itemId,
+    required String category,
+    required int estimatedCost,
+    required int actualCost,
+    required String remarks,
+  }) async {
+    if (category.trim().isEmpty) return 'Cost category is required.';
+    if (estimatedCost < 0 || actualCost < 0) return 'Costs cannot be negative.';
+    try {
+      await api.updateProjectCostItem(projectId, itemId, {
+        'category': category.trim(), 'estimatedCost': estimatedCost,
+        'actualCost': actualCost, 'remarks': remarks.trim(),
+      });
+      await refreshProjectFinanceRemote(projectId);
+      logAudit(AuditAction.approval, 'Updated project cost item $itemId for $projectId');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to update the project cost item.';
+    }
+  }
+
   Future<String?> saveProjectVariationRemote({
     required String projectId,
     required String description,
