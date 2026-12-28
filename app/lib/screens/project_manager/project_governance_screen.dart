@@ -119,7 +119,7 @@ class _ProjectGovernanceScreenState extends State<ProjectGovernanceScreen> {
           content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min, children: [
               DropdownButtonFormField<String>(
-                value: _users.any((u) => u['id']?.toString() == userId) ? userId : null,
+                value: _teamUserIds.contains(userId) ? userId : null,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Employee / team member'),
                 items: _users.where((u) => _teamUserIds.contains(u['id']?.toString())).map((u) => DropdownMenuItem<String>(
@@ -217,7 +217,7 @@ class _ProjectGovernanceScreenState extends State<ProjectGovernanceScreen> {
               TextField(controller: mitigation, maxLines: 3, decoration: const InputDecoration(labelText: 'Mitigation plan')),
               TextField(controller: target, decoration: const InputDecoration(labelText: 'Target date (YYYY-MM-DD, optional)')),
               DropdownButtonFormField<String>(
-                value: _users.any((u) => u['id']?.toString() == ownerId) ? ownerId : null,
+                value: _teamUserIds.contains(ownerId) ? ownerId : null,
                 isExpanded: true, decoration: const InputDecoration(labelText: 'Risk owner (optional)'),
                 items: [
                   const DropdownMenuItem<String>(value: '', child: Text('Unassigned')),
