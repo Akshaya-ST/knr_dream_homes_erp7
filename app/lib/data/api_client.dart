@@ -339,6 +339,42 @@ class ApiClient {
       _request('POST', '/tasks/$id/progress',
           body: {'progressPercent': progressPercent, 'note': note},
           authenticated: true);
+  Future<Map<String, dynamic>> listTaskWorklogs(int id) =>
+      _request('GET', '/tasks/$id/worklogs', authenticated: true);
+  Future<Map<String, dynamic>> createTaskWorklog({
+    required int taskId,
+    required DateTime workDate,
+    required double hours,
+    required String description,
+  }) =>
+      _request('POST', '/tasks/$taskId/worklogs',
+          body: {
+            'workDate': workDate.toIso8601String().split('T').first,
+            'hours': hours,
+            'description': description,
+          },
+          authenticated: true);
+  Future<Map<String, dynamic>> listMyWorklogs({
+    required DateTime from,
+    required DateTime to,
+  }) =>
+      _request('GET', '/worklogs/me',
+          query: {
+            'from': from.toIso8601String().split('T').first,
+            'to': to.toIso8601String().split('T').first,
+          },
+          authenticated: true);
+  Future<Map<String, dynamic>> getProjectWorklogReport(
+    String projectId, {
+    required DateTime from,
+    required DateTime to,
+  }) =>
+      _request('GET', '/projects/$projectId/worklogs/report',
+          query: {
+            'from': from.toIso8601String().split('T').first,
+            'to': to.toIso8601String().split('T').first,
+          },
+          authenticated: true);
   Future<List<Map<String, dynamic>>> listTaskComments(int id) async =>
       (await _request('GET', '/tasks/$id/comments',
               authenticated: true))['items']
