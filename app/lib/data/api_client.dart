@@ -331,6 +331,21 @@ class ApiClient {
     await _request('DELETE', '/tasks/$id/dependencies/$dependencyId',
         authenticated: true);
   }
+  Future<List<Map<String, dynamic>>> listProjectMilestones(String projectId) async =>
+      (await _request('GET', '/projects/$projectId/milestones', authenticated: true))
+          .cast<Map<String, dynamic>>();
+  Future<Map<String, dynamic>> createProjectMilestone(
+          String projectId, Map<String, dynamic> data) =>
+      _request('POST', '/projects/$projectId/milestones',
+          body: data, authenticated: true);
+  Future<Map<String, dynamic>> updateProjectMilestone(
+          String projectId, int milestoneId, Map<String, dynamic> data) =>
+      _request('PUT', '/projects/$projectId/milestones/$milestoneId',
+          body: data, authenticated: true);
+  Future<void> deleteProjectMilestone(String projectId, int milestoneId) async {
+    await _request('DELETE', '/projects/$projectId/milestones/$milestoneId',
+        authenticated: true);
+  }
   Future<Map<String, dynamic>> listProjectDependencies(String projectId) =>
       _request('GET', '/projects/$projectId/dependencies',
           authenticated: true);
