@@ -324,6 +324,7 @@ class AppState extends ChangeNotifier {
 
   // ---- Project finance: cost items, variations and closure ---------------
   final Map<String, List<Map<String, dynamic>>> remoteProjectCostItems = {};
+  final Map<String, Map<String, dynamic>> remoteProjectBudgetForecast = {};
   final Map<String, List<Map<String, dynamic>>> remoteProjectVariations = {};
   final Map<String, Map<String, dynamic>> remoteProjectClosures = {};
   final Set<String> projectFinanceLoading = {};
@@ -337,9 +338,11 @@ class AppState extends ChangeNotifier {
       final results = await Future.wait([
         api.listProjectCostItems(projectId),
         api.listProjectVariations(projectId),
+        api.getProjectBudgetForecast(projectId),
       ]);
       remoteProjectCostItems[projectId] = results[0];
       remoteProjectVariations[projectId] = results[1];
+      remoteProjectBudgetForecast[projectId] = results[2];
       try {
         remoteProjectClosures[projectId] =
             await api.getProjectFinancialClosure(projectId);
