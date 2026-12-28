@@ -343,3 +343,25 @@ Employees assigned to a linked task can post progress updates from My Assigned T
   psql -U postgres -d knr_erp_db -f database/migrations/V20261227_08__task_progress_tracking.sql
 
 The updated database/schema.sql and backend schema include the progress fields and history table for fresh database setup.
+
+## 23. Task time tracking and employee worklogs
+
+Employees can record daily hours against tasks assigned to them. Each worklog stores the task, project, employee identity, work date, hours, optional work summary, and creation timestamp. The employee task list includes a **Record work time** action and a task worklog history view. Project Manager task cards include a read-only worklog history action and a project labour-hour report grouped by employee and task.
+
+Authenticated endpoints:
+
+- `POST /api/tasks/{taskId}/worklogs` — the assigned employee records `workDate` (YYYY-MM-DD), `hours` (positive decimal up to 24), and optional `description` (up to 1,000 characters).
+- `GET /api/tasks/{taskId}/worklogs` — returns task worklog entries and total hours; access is limited to the assigned employee, task creator, or Project Manager-level users with project access.
+- `GET /api/worklogs/me?from=YYYY-MM-DD&to=YYYY-MM-DD` — returns the authenticated employee's own worklogs for the requested date range (defaults to the current month).
+- `GET /api/projects/{projectId}/worklogs/report?from=YYYY-MM-DD&to=YYYY-MM-DD` — Project Manager-level users can view project entries, total hours, hours by employee, and hours by task. The date range is limited to one year.
+
+The backend rejects future work dates, entries over 24 hours, daily totals over 24 hours per employee, worklogs against unlinked tasks, and entries after a task is submitted for review or approved. Worklogs are append-only; correction or deletion is not exposed in this integration. Recording a worklog creates a project activity event, an audit entry, and notifications to the task creator and Project Manager role.
+
+For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_09__task_time_tracking_worklogs.sql
+```
+
+The updated `database/schema.sql` and backend schema include the table for fresh database setup. This integration records manually entered daily hours; it is not a live start/stop punch clock, payroll calculation, or timesheet approval workflow. Timesheet approval is planned separately in Phase 3.
+
