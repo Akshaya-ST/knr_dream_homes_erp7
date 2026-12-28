@@ -45,13 +45,13 @@ class _EmployeeTimesheetDialogState extends State<EmployeeTimesheetDialog> {
         appState.api.listMyProjects(),
         appState.api.listMyTimesheets(),
       ]);
-      final result = results[0];
+      final result = results[0] as Map<String, dynamic>;
       if (!mounted) return;
       setState(() {
         _items = (result['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
         _totalHours = (result['totalHours'] as num?)?.toDouble() ?? 0;
-        _projects = results[1];
-        _submissions = (results[2]['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+        _projects = (results[1] as List).cast<Map<String, dynamic>>();
+        _submissions = (results[2] as List).cast<Map<String, dynamic>>();
         if (_selectedProjectId == null && _projects.isNotEmpty) _selectedProjectId = _projects.first['id']?.toString();
       });
     } on ApiException catch (e) {
