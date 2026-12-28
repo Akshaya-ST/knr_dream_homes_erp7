@@ -79,13 +79,24 @@ public class TaskDependencyController {
   }
   @GetMapping("/api/projects/{projectId}/dependencies")
   public Map<String,Object> projectDependencies(@PathVariable String projectId,Authentication auth) {
-    String actor=SecurityUtils.userId(auth),role=SecurityUtils.role(auth);
+    String actor=SecurityUtils.userId(auth), role=SecurityUtils.role(auth);
     if(!rbac.isAtLeast(role,"projectManager")) throw new SecurityException("Only Project Managers can view the project dependency overview.");
     projects.requireProjectAccess(projectId,actor,role);
     List<TaskItem> projectTasks=tasks.findAll().stream().filter(t->projectId.equals(t.getProjectId())).toList();
     Set<Integer> ids=projectTasks.stream().map(TaskItem::getId).collect(Collectors.toSet());
-    List<Map<String,Object>> edges=projectTasks.stream().flatMap(t->dependencies.findByTaskIdOrderByCreatedAtAsc(t.getId()).stream()
-      .filter(d->ids.contains(d.getDependsOnTaskId())).map(d->Map.<String,Object>of("taskId",t.getId(),"taskTitle",t.getTitle(),"dependsOnTaskId",d.getDependsOnTaskId(),"dependsOnTitle",task(d.getDependsOnTaskId()).getTitle(),"blocked",!complete(task(d.getDependsOnTaskId()))))).toList();
-    return Map.of("items",edges,"blockedTaskCount",edges.stream().filter(e->Boolean.TRUE.equals(e.get("blocked"))).map(e->e.get("taskId")).distinct().count());
+    List<Map<String,Object>> edges=projectTasks.stream()
+      .flatMap(t -> dependencies.findByTaskIdOrderByCreatedAtAsc(t.getId()).stream()
+        .filter(d -> ids.contains(d.getDependsOnTaskId()))
+        .map(d -> {
+          TaskItem prerequisite=task(d.getDependsOnTaskId());
+          Map<String,Object> edge=new LinkedHashMap<>();
+          edge.put("taskId",t.getId()); edge.put("taskTitle",t.getTitle());
+          edge.put("dependsOnTaskId",prerequisite.getId()); edge.put("dependsOnTitle",prerequisite.getTitle());
+          edge.put("blocked",!complete(prerequisite)); return edge;
+        }))
+      .toList();
+    long blockedCount=edges.stream().filter(e -> Boolean.TRUE.equals(e.get("blocked")))
+      .map(e -> e.get("taskId")).distinct().count();
+    return Map.of("items",edges,"blockedTaskCount",blockedCount);
   }
 }
