@@ -659,4 +659,35 @@ class ApiClient {
               authenticated: true))['items']
           ?.cast<Map<String, dynamic>>() ??
       [];
+
+  // ---- Timesheet approval and project reports -----------------------------
+  Future<List<Map<String, dynamic>>> listMyTimesheets() async =>
+      (await _request('GET', '/timesheets/me', authenticated: true))['items']
+          ?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> submitTimesheet({
+    required String projectId, required DateTime from, required DateTime to,
+  }) => _request('POST', '/timesheets/submit', authenticated: true, body: {
+        'projectId': projectId,
+        'from': from.toIso8601String().substring(0, 10),
+        'to': to.toIso8601String().substring(0, 10),
+      });
+  Future<List<Map<String, dynamic>>> listProjectTimesheets(String projectId,
+          {bool pendingOnly = false}) async =>
+      (await _request('GET', pendingOnly
+          ? '/projects/$projectId/timesheets/pending'
+          : '/projects/$projectId/timesheets', authenticated: true))['items']
+          ?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> reviewTimesheet(
+          int id, String status, String remarks) =>
+      _request('PATCH', '/timesheets/$id/review', authenticated: true,
+          body: {'status': status, 'remarks': remarks});
+  Future<Map<String, dynamic>> getProjectReport(String projectId,
+          {DateTime? from, DateTime? to}) =>
+      _request('GET', '/projects/$projectId/reports/summary',
+          authenticated: true,
+          query: {
+            if (from != null) 'from': from.toIso8601String().substring(0, 10),
+            if (to != null) 'to': to.toIso8601String().substring(0, 10),
+          });
+
 }
