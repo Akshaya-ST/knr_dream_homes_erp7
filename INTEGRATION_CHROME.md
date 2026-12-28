@@ -436,4 +436,4 @@ psql -U postgres -d knr_erp_db -f database/migrations/V20261227_11__milestones_a
 
 Fresh database setup includes the milestone table and task start-date column in both schema files. Existing task records remain valid; their start date is initially NULL, and the Gantt view uses their due date as a one-day schedule marker until a planned start date is entered.
 
-The Gantt view is a visual schedule, not a resource-loaded critical-path calculation. The calendar agenda and Gantt view use the project's current task and milestone dates; they do not create recurring events or external calendar invitations.
+The Gantt view displays up to 365 days in one horizontal range and is a visual schedule, not a resource-loaded critical-path calculation. The calendar agenda and Gantt view use the project's current task and milestone dates; they do not create recurring events or external calendar invitations.
