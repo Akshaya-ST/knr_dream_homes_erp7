@@ -7,6 +7,7 @@ import '../client/client_project_detail_screen.dart';
 import 'project_timeline_screen.dart';
 import '../finance_officer/finance_officer_project_finance_screen.dart';
 import 'project_governance_screen.dart';
+import 'project_reports_screen.dart';
 
 enum _ProjectTab { ongoing, completed, startNew }
 
@@ -210,6 +211,13 @@ class _ProjectManagerProjectsScreenState
                         icon: const Icon(Icons.groups_2_outlined),
                         onPressed: () => Navigator.push(context, MaterialPageRoute(
                           builder: (_) => ProjectGovernanceScreen(project: p),
+                        )),
+                      ),
+                      IconButton(
+                        tooltip: 'Project reports and timesheet approvals',
+                        icon: const Icon(Icons.assessment_outlined),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => ProjectReportsScreen(project: p),
                         )),
                       ),
                       IconButton(
