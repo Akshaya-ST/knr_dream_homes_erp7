@@ -8,6 +8,7 @@ import '../widgets/task_comments_dialog.dart';
 import '../widgets/task_progress_dialog.dart';
 import '../widgets/task_worklog_dialog.dart';
 import '../widgets/employee_performance_dialog.dart';
+import '../widgets/task_dependencies_dialog.dart';
 import 'project_worklog_report_dialog.dart';
 
 class ProjectManagerTasksScreen extends StatefulWidget {
@@ -452,6 +453,19 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                                         builder: (_) =>
                                             TaskCommentsDialog(task: task),
                                       ),
+                        ),
+                        IconButton(
+                          tooltip: 'Manage task dependencies',
+                          icon: const Icon(Icons.account_tree_outlined),
+                          onPressed: (task['projectId']?.toString() ?? '').isEmpty
+                              ? null
+                              : () => showDialog<void>(
+                                    context: context,
+                                    builder: (_) => TaskDependenciesDialog(
+                                      task: task,
+                                      managerView: true,
+                                    ),
+                                  ),
                         ),
                         IconButton(
                           tooltip: 'Reassign task / change deadline',
