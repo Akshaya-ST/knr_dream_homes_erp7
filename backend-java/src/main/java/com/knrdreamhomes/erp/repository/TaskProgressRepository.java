@@ -6,4 +6,5 @@ import com.knrdreamhomes.erp.model.TaskProgressUpdate;
 
 public interface TaskProgressRepository extends JpaRepository<TaskProgressUpdate, Integer> {
   List<TaskProgressUpdate> findTop100ByTaskIdOrderByCreatedAtDesc(Integer taskId);
+  List<TaskProgressUpdate> findTop50ByAuthorIdOrderByCreatedAtDesc(String authorId);
 }
