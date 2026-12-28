@@ -245,7 +245,7 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
     final latest=dates.isEmpty?earliest.add(const Duration(days:20)):dates.reduce((a,b)=>a.isAfter(b)?a:b);
     final start=DateTime(earliest.year,earliest.month,earliest.day);
     final last=DateTime(latest.year,latest.month,latest.day);
-    final days=(last.difference(start).inDays+1).clamp(14,120).toInt();
+    final days=(last.difference(start).inDays+1).clamp(14,365).toInt();
     final width=days*25.0;
     final rows=<Widget>[];
     rows.add(_timelineHeader(start,days,width));
