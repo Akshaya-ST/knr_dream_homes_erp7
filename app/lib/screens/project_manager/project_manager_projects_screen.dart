@@ -6,6 +6,7 @@ import '../widgets/common.dart';
 import '../client/client_project_detail_screen.dart';
 import 'project_timeline_screen.dart';
 import '../finance_officer/finance_officer_project_finance_screen.dart';
+import 'project_governance_screen.dart';
 
 enum _ProjectTab { ongoing, completed, startNew }
 
@@ -202,6 +203,13 @@ class _ProjectManagerProjectsScreenState
                           builder: (_) => FinanceOfficerProjectFinanceScreen(
                             initialProjectId: p['id']?.toString(), readOnly: true,
                           ),
+                        )),
+                      ),
+                      IconButton(
+                        tooltip: 'Resource allocation and project risks',
+                        icon: const Icon(Icons.groups_2_outlined),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => ProjectGovernanceScreen(project: p),
                         )),
                       ),
                       IconButton(
