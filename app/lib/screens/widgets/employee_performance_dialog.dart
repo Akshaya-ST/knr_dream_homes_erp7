@@ -182,8 +182,12 @@ class _EmployeePerformanceDialogState extends State<EmployeePerformanceDialog> {
     return AlertDialog(
       title: Text(title),
       content: SizedBox(
-        width: 760,
-        height: 600,
+        width: MediaQuery.of(context).size.width > 820
+            ? 760
+            : MediaQuery.of(context).size.width * 0.88,
+        height: MediaQuery.of(context).size.height > 720
+            ? 600
+            : MediaQuery.of(context).size.height * 0.72,
         child: Column(
           children: [
             Row(
