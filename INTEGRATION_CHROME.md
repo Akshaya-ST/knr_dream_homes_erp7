@@ -379,3 +379,24 @@ The Employee Work screen now provides **My Performance**, and the Project Manage
 
 This dashboard is an operational workload and task-progress view. It is not a formal HR appraisal, payroll calculation, or automated employee ranking system. Task counts and logged hours should be interpreted in project context rather than as a standalone measure of employee quality.
 
+
+
+## 25. Task dependencies and blocked-work control
+
+Project Managers can define prerequisite relationships between tasks in the same project from the task card's **Manage task dependencies** action. Employees can open **View prerequisite tasks** to see which prerequisites are still waiting for approval.
+
+- `GET /api/tasks/{taskId}/dependencies` returns the prerequisite list and whether the task is blocked.
+- `POST /api/tasks/{taskId}/dependencies` accepts `{"dependsOnTaskId": 123}`. Only Project Manager-level roles can add dependencies.
+- `DELETE /api/tasks/{taskId}/dependencies/{dependencyId}` removes a dependency and is restricted to Project Manager-level roles.
+- `GET /api/projects/{projectId}/dependencies` returns the project's dependency edges and blocked-task count for Project Manager-level users.
+- Both tasks must belong to the same linked project. Self-dependencies, duplicate links, and circular dependency chains are rejected.
+- A prerequisite is complete only when it is approved through the task review workflow (`done=true` and `approvalStatus=APPROVED`). Progress percentage alone does not unblock dependent tasks.
+- The backend blocks employee submission for review and manager approval while any prerequisite remains incomplete. The rule is enforced server-side.
+- When a prerequisite is approved, assignees of dependent tasks are notified once all of that task's prerequisites are approved. If several prerequisites are approved at different times, the notification is sent when the final prerequisite becomes approved.
+- Apply this migration once to an existing database from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_10__task_dependencies.sql
+```
+
+Fresh database setup includes the `task_dependencies` table in both schema files. This integration provides task-level prerequisite relationships; it does not yet calculate a critical path or display a Gantt chart.
