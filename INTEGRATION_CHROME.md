@@ -363,7 +363,7 @@ For an existing database, apply this migration once from the repository root:
 psql -U postgres -d knr_erp_db -f database/migrations/V20261227_09__task_time_tracking_worklogs.sql
 ```
 
-The updated `database/schema.sql` and backend schema include the table for fresh database setup. This integration records manually entered daily hours; it is not a live start/stop punch clock, payroll calculation, or timesheet approval workflow. Timesheet approval is planned separately in Phase 3.
+The updated `database/schema.sql` and backend schema include the table for fresh database setup. This integration records manually entered daily hours; it is not a live start/stop punch clock or payroll calculation. Employee timesheet approval is now implemented as a separate project-scoped workflow.
 
 ## 24. Employee performance dashboard
 
@@ -474,3 +474,30 @@ psql -U postgres -d knr_erp_db -f database/migrations/V20261228_12__resource_all
 ```
 
 Fresh database setup includes both tables in `database/schema.sql` and `backend-java/src/main/resources/schema.sql`. Resource allocations are planning percentages, not attendance or payroll records. Risk scores are a prioritization aid and do not represent an automated safety assessment.
+
+
+## 29. Employee timesheet approval and automated project reports
+
+### Employee timesheet approval
+- The Employee Work screen's **My Timesheet** dialog now lets an employee select a project and submit the displayed date period for manager review.
+- `POST /api/timesheets/submit` accepts `projectId`, `from`, and `to` (ISO `YYYY-MM-DD`). A submission requires existing worklog entries for that employee, project, and period. Periods are limited to 32 days.
+- `GET /api/timesheets/me` returns the employee's submission history.
+- Project Managers can review submissions in the **Project report and timesheet approvals** screen opened from each Project Manager project card.
+- `GET /api/projects/{projectId}/timesheets` lists submission history; `GET /api/projects/{projectId}/timesheets/pending` lists items awaiting review.
+- `PATCH /api/timesheets/{timesheetId}/review` accepts `status` (`APPROVED` or `REJECTED`) and `remarks`. Rejection remarks are mandatory. The employee receives a notification for the decision.
+- Worklog creation is blocked for dates covered by a submitted or approved timesheet. A rejected period is unlocked and can be corrected by adding further worklogs and resubmitting the same period.
+- Timesheet decisions are recorded in the project activity timeline and audit log.
+
+### Automated project report
+- Project Managers can open **Project report and timesheet approvals** from a project card and use the Project report tab.
+- `GET /api/projects/{projectId}/reports/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` returns project task totals, completed/open/overdue task counts, average task progress, date-filtered worklog hours and employee breakdown, milestones, resource allocations, project risks, and finance transactions.
+- Finance totals include approved transactions only and are limited to the selected date range. The report is an operational summary, not an audited financial statement. Worklog hours are manually entered by employees.
+- The date range is limited to one year. Task and milestone status are current-state values; the selected date range filters worklogs and finance transactions, not historical task snapshots.
+
+For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261228_13__timesheet_approval.sql
+```
+
+For a fresh database, both `database/schema.sql` and `backend-java/src/main/resources/schema.sql` include the `employee_timesheets` table. The migration is manual; Spring Boot does not apply it automatically. Do not rerun it if it has already been applied.
