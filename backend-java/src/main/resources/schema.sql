@@ -381,6 +381,26 @@ CREATE TABLE IF NOT EXISTS task_attachments (
 CREATE INDEX IF NOT EXISTS idx_task_attachments_task_uploaded
   ON task_attachments(task_id, uploaded_at DESC);
 
+CREATE TABLE IF NOT EXISTS task_worklogs (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  project_id VARCHAR(20) NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  user_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  employee_name VARCHAR(120) NOT NULL,
+  task_title VARCHAR(200) NOT NULL,
+  work_date DATE NOT NULL,
+  hours NUMERIC(6,2) NOT NULL CHECK (hours > 0 AND hours <= 24),
+  description VARCHAR(1000),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_task_worklogs_task_date
+  ON task_worklogs(task_id, work_date DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_task_worklogs_user_date
+  ON task_worklogs(user_id, work_date DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_task_worklogs_project_date
+  ON task_worklogs(project_id, work_date DESC, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS audit_logs (
   id VARCHAR(20) PRIMARY KEY,
   user_id VARCHAR(20),
