@@ -17,6 +17,7 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
   List<Map<String, dynamic>> _tasks = [];
   List<Map<String, dynamic>> _milestones = [];
   List<Map<String, dynamic>> _dependencies = [];
+  DateTime _selectedDay = DateTime.now();
   String get _projectId => widget.project['id']?.toString() ?? '';
 
   @override
@@ -152,6 +153,10 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
         RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(16),children:[
           _summary(),
           const SizedBox(height:16),
+          const Text('TASK CALENDAR',style:TextStyle(fontWeight:FontWeight.w800,letterSpacing:0.6)),
+          const SizedBox(height:8),
+          _calendarSection(),
+          const SizedBox(height:16),
           Row(children:[const Expanded(child:Text('PROJECT GANTT VIEW',style:TextStyle(fontWeight:FontWeight.w800,letterSpacing:0.6))),Text('${_tasks.length} tasks • ${_milestones.length} milestones',style:Theme.of(context).textTheme.bodySmall)]),
           const SizedBox(height:8),
           _gantt(),
@@ -162,6 +167,43 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
           ..._milestones.map(_milestoneCard),
         ])),
     );
+  }
+
+  Widget _calendarSection(){
+    final day=DateTime(_selectedDay.year,_selectedDay.month,_selectedDay.day);
+    final dayTasks=_tasks.where((t){
+      final start=_date(t['startDate'])??_date(t['dueDate']);
+      final end=_date(t['dueDate'])??start;
+      if(start==null||end==null)return false;
+      return !day.isBefore(DateTime(start.year,start.month,start.day)) &&
+          !day.isAfter(DateTime(end.year,end.month,end.day));
+    }).toList();
+    final dayMilestones=_milestones.where((m){
+      final d=_date(m['targetDate']);
+      return d!=null&&d.year==day.year&&d.month==day.month&&d.day==day.day;
+    }).toList();
+    return Card(elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:const BorderSide(color:KnrColors.border)),child:Padding(padding:const EdgeInsets.all(8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      CalendarDatePicker(
+        initialDate:_selectedDay,
+        firstDate:DateTime(2020),
+        lastDate:DateTime(2100),
+        onDateChanged:(d)=>setState(()=>_selectedDay=d),
+      ),
+      const Divider(),
+      Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),child:Text('AGENDA • ${_label(day)}',style:const TextStyle(fontWeight:FontWeight.w800))),
+      if(dayTasks.isEmpty&&dayMilestones.isEmpty)
+        const Padding(padding:EdgeInsets.all(12),child:Text('No scheduled tasks or milestones on this date.')),
+      ...dayTasks.map((t)=>ListTile(
+        dense:true,leading:Icon(t['done']==true?Icons.task_alt:Icons.assignment_outlined,color:t['done']==true?KnrColors.green:KnrColors.primary),
+        title:Text(t['title']?.toString()??'Task'),
+        subtitle:Text('Task • ${t['assignedTo']??'Unassigned'} • Due ${_label(_date(t['dueDate']))}'),
+      )),
+      ...dayMilestones.map((m)=>ListTile(
+        dense:true,leading:const Icon(Icons.flag_outlined,color:KnrColors.amber),
+        title:Text(m['title']?.toString()??'Milestone'),
+        subtitle:Text('Milestone • ${m['status']??'OPEN'}'),
+      )),
+    ])));
   }
 
   Widget _summary(){
