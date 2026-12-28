@@ -138,7 +138,7 @@ class _EmployeeTimesheetDialogState extends State<EmployeeTimesheetDialog> {
                 decoration: const InputDecoration(labelText: 'Project for submission'),
                 items: _projects.map((project) => DropdownMenuItem<String>(
                   value: project['id']?.toString(),
-                  child: Text('\u0024{project['name'] ?? project['id']}'),
+                  child: Text('${project['name'] ?? project['id']}'),
                 )).toList(),
                 onChanged: _loading || _submitting ? null : (value) => setState(() => _selectedProjectId = value),
               ),
@@ -163,8 +163,8 @@ class _EmployeeTimesheetDialogState extends State<EmployeeTimesheetDialog> {
                 itemCount: _submissions.length,
                 itemBuilder: (_, index) {
                   final item = _submissions[index];
-                  return ListTile(dense: true, title: Text('\u0024{item['projectId']} • \u0024{item['periodStart']} to \u0024{item['periodEnd']}'),
-                    subtitle: Text('\u0024{item['totalHours'] ?? 0} hours • \u0024{item['entryCount'] ?? 0} entries\u0024{(item['remarks'] ?? '').toString().isEmpty ? '' : ' • \u0024{item['remarks']}'}'),
+                  return ListTile(dense: true, title: Text('${item['projectId']} • ${item['periodStart']} to ${item['periodEnd']}'),
+                    subtitle: Text('${item['totalHours'] ?? 0} hours • ${item['entryCount'] ?? 0} entries${(item['remarks'] ?? '').toString().isEmpty ? '' : ' • ${item['remarks']}'}'),
                     trailing: Text(item['status']?.toString() ?? 'SUBMITTED'));
                 },
               )),
