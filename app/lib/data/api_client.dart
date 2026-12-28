@@ -375,6 +375,26 @@ class ApiClient {
             'to': to.toIso8601String().split('T').first,
           },
           authenticated: true);
+  Future<Map<String, dynamic>> getMyPerformance({
+    required DateTime from,
+    required DateTime to,
+  }) =>
+      _request('GET', '/performance/me',
+          query: {
+            'from': from.toIso8601String().split('T').first,
+            'to': to.toIso8601String().split('T').first,
+          },
+          authenticated: true);
+  Future<Map<String, dynamic>> getEmployeePerformance({
+    required DateTime from,
+    required DateTime to,
+  }) =>
+      _request('GET', '/performance/employees',
+          query: {
+            'from': from.toIso8601String().split('T').first,
+            'to': to.toIso8601String().split('T').first,
+          },
+          authenticated: true);
   Future<List<Map<String, dynamic>>> listTaskComments(int id) async =>
       (await _request('GET', '/tasks/$id/comments',
               authenticated: true))['items']
