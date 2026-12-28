@@ -79,18 +79,24 @@ public class EmployeePerformanceController {
     LocalDate start = from == null ? end.withDayOfMonth(1) : from;
     validateRange(start, end);
 
-    List<TaskItem> allTasks = tasks.findAll();
+    List<User> staff = users.findByActiveTrueOrderByFullNameAsc().stream()
+        .filter(user -> STAFF_ROLES.contains(user.getRole()))
+        .toList();
+    Set<String> staffIds = staff.stream().map(User::getId).collect(Collectors.toSet());
+    List<TaskItem> allTasks = tasks.findAll().stream()
+        .filter(task -> task.getAssignedTo() != null && staffIds.contains(task.getAssignedTo()))
+        .toList();
     List<TaskWorklog> allWorklogs =
-        worklogs.findByWorkDateBetweenOrderByWorkDateDescCreatedAtDesc(start, end);
+        worklogs.findByWorkDateBetweenOrderByWorkDateDescCreatedAtDesc(start, end).stream()
+            .filter(entry -> staffIds.contains(entry.getUserId()))
+            .toList();
     Map<String, List<TaskItem>> tasksByEmployee = allTasks.stream()
-        .filter(t -> t.getAssignedTo() != null)
         .collect(Collectors.groupingBy(TaskItem::getAssignedTo));
     Map<String, List<TaskWorklog>> worklogsByEmployee = allWorklogs.stream()
         .collect(Collectors.groupingBy(TaskWorklog::getUserId));
 
     List<Map<String, Object>> summaries = new ArrayList<>();
-    for (User user : users.findByActiveTrueOrderByFullNameAsc()) {
-      if (!STAFF_ROLES.contains(user.getRole())) continue;
+    for (User user : staff) {
       summaries.add(buildSummary(user,
           tasksByEmployee.getOrDefault(user.getId(), List.of()),
           worklogsByEmployee.getOrDefault(user.getId(), List.of()),
