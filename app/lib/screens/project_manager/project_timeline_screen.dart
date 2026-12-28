@@ -177,7 +177,7 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
     ]);
   }
 
-  Widget _metric(String label,String value)=>Container(padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),decoration:BoxDecoration(color:KnrColors.surface,borderRadius:BorderRadius.circular(10),border:Border.all(color:KnrColors.border)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:KnrColors.primaryDark)),Text(label,style:const TextStyle(fontSize:11))]));
+  Widget _metric(String label,String value)=>Container(padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),decoration:BoxDecoration(color:KnrColors.background,borderRadius:BorderRadius.circular(10),border:Border.all(color:KnrColors.border)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:KnrColors.primaryDark)),Text(label,style:const TextStyle(fontSize:11))]));
 
   Widget _milestoneCard(Map<String,dynamic> m){
     final done=m['status']=='COMPLETED';final progress=((m['progress'] as num?)?.toInt()??0);
@@ -199,9 +199,11 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
       ..._milestones.map((m)=>_date(m['targetDate'])).whereType<DateTime>(),
     ];
     final today=DateTime.now();
-    final start=dates.isEmpty?DateTime(today.year,today.month,today.day):DateTime(dates.map((d)=>d.millisecondsSinceEpoch).reduce((a,b)=>a<b?a:b)==0?today.year:DateTime.fromMillisecondsSinceEpoch(dates.map((d)=>d.millisecondsSinceEpoch).reduce((a,b)=>a<b?a:b)).year,DateTime.fromMillisecondsSinceEpoch(dates.map((d)=>d.millisecondsSinceEpoch).reduce((a,b)=>a<b?a:b)).month,DateTime.fromMillisecondsSinceEpoch(dates.map((d)=>d.millisecondsSinceEpoch).reduce((a,b)=>a<b?a:b)).day);
-    final last=dates.isEmpty?start.add(const Duration(days:20)):DateTime.fromMillisecondsSinceEpoch(dates.map((d)=>d.millisecondsSinceEpoch).reduce((a,b)=>a>b?a:b));
-    final days=(last.difference(start).inDays+1).clamp(14,120);
+    final earliest=dates.isEmpty?today:dates.reduce((a,b)=>a.isBefore(b)?a:b);
+    final latest=dates.isEmpty?earliest.add(const Duration(days:20)):dates.reduce((a,b)=>a.isAfter(b)?a:b);
+    final start=DateTime(earliest.year,earliest.month,earliest.day);
+    final last=DateTime(latest.year,latest.month,latest.day);
+    final days=(last.difference(start).inDays+1).clamp(14,120).toInt();
     final width=days*25.0;
     final rows=<Widget>[];
     rows.add(_timelineHeader(start,days,width));
@@ -214,7 +216,7 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
     }
     for(final m in _milestones){
       final d=_date(m['targetDate']);
-      rows.add(_timelineRow('◆ ${m['title']}',d,d,start,days,width,color:KnrColors.orange,subtitle:'Milestone'));
+      rows.add(_timelineRow('◆ ${m['title']}',d,d,start,days,width,color:KnrColors.amber,subtitle:'Milestone'));
     }
     if(_tasks.isEmpty&&_milestones.isEmpty)return const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Add tasks and milestones to see the project timeline.')));
     return Card(elevation:0,clipBehavior:Clip.antiAlias,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:const BorderSide(color:KnrColors.border)),child:Column(children:rows));
@@ -226,8 +228,8 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
   ]);
 
   Widget _timelineRow(String title,DateTime? s,DateTime? e,DateTime rangeStart,int days,double width,{required Color color,String? subtitle}){
-    final offset=s==null?null:s.difference(rangeStart).inDays.clamp(0,days-1);
-    final duration=s==null?0:((e??s).difference(s).inDays+1).clamp(1,days-offset!);
+    final int? offset=s==null?null:s.difference(rangeStart).inDays.clamp(0,days-1).toInt();
+    final int duration=s==null?0:((e??s).difference(s).inDays+1).clamp(1,days-(offset??0)).toInt();
     return Container(height:48,decoration:const BoxDecoration(border:Border(top:BorderSide(color:KnrColors.border))),child:Row(children:[
       SizedBox(width:156,child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w600)),if(subtitle!=null)Text(subtitle,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:9,color:Colors.grey))]))),
       Expanded(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:SizedBox(width:width,height:48,child:Stack(children:[
