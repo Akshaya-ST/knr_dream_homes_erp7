@@ -15,6 +15,10 @@ class _EmployeeTimesheetDialogState extends State<EmployeeTimesheetDialog> {
   DateTime _from = DateTime(DateTime.now().year, DateTime.now().month, 1);
   DateTime _to = DateTime.now();
   List<Map<String, dynamic>> _items = [];
+  List<Map<String, dynamic>> _projects = [];
+  List<Map<String, dynamic>> _submissions = [];
+  String? _selectedProjectId;
+  bool _submitting = false;
   double _totalHours = 0;
   bool _loading = false;
   String? _error;
@@ -36,11 +40,19 @@ class _EmployeeTimesheetDialogState extends State<EmployeeTimesheetDialog> {
       _error = null;
     });
     try {
-      final result = await appState.api.listMyWorklogs(from: _from, to: _to);
+      final results = await Future.wait([
+        appState.api.listMyWorklogs(from: _from, to: _to),
+        appState.api.listMyProjects(),
+        appState.api.listMyTimesheets(),
+      ]);
+      final result = results[0];
       if (!mounted) return;
       setState(() {
         _items = (result['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
         _totalHours = (result['totalHours'] as num?)?.toDouble() ?? 0;
+        _projects = results[1];
+        _submissions = (results[2]['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+        if (_selectedProjectId == null && _projects.isNotEmpty) _selectedProjectId = _projects.first['id']?.toString();
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -48,6 +60,25 @@ class _EmployeeTimesheetDialogState extends State<EmployeeTimesheetDialog> {
       if (mounted) setState(() => _error = 'Unable to load your timesheet.');
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+
+  Future<void> _submit() async {
+    final projectId = _selectedProjectId;
+    if (projectId == null || projectId.isEmpty) return;
+    setState(() => _submitting = true);
+    try {
+      await appState.api.submitTimesheet(projectId: projectId, from: _from, to: _to);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Timesheet submitted for manager approval.')),
+      );
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -100,6 +131,23 @@ class _EmployeeTimesheetDialogState extends State<EmployeeTimesheetDialog> {
               ],
             ),
             const SizedBox(height: 10),
+            if (_projects.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _selectedProjectId,
+                decoration: const InputDecoration(labelText: 'Project for submission'),
+                items: _projects.map((project) => DropdownMenuItem<String>(
+                  value: project['id']?.toString(),
+                  child: Text('\u0024{project['name'] ?? project['id']}'),
+                )).toList(),
+                onChanged: _loading || _submitting ? null : (value) => setState(() => _selectedProjectId = value),
+              ),
+              Align(alignment: Alignment.centerRight, child: FilledButton.icon(
+                onPressed: _loading || _submitting || _items.where((e) => e['projectId']?.toString() == _selectedProjectId).isEmpty ? null : _submit,
+                icon: _submitting ? const SizedBox(width: 16,height: 16,child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_outlined),
+                label: Text(_submitting ? 'Submitting...' : 'Submit selected project period'),
+              )),
+            ],
             Card(
               child: ListTile(
                 title: const Text('Total recorded hours'),
@@ -109,6 +157,18 @@ class _EmployeeTimesheetDialogState extends State<EmployeeTimesheetDialog> {
             ),
             if (_error != null)
               Text(_error!, style: const TextStyle(color: Colors.red)),
+            if (_submissions.isNotEmpty) ...[
+              const Align(alignment: Alignment.centerLeft, child: Text('Submission history', style: TextStyle(fontWeight: FontWeight.w700))),
+              SizedBox(height: 92, child: ListView.builder(
+                itemCount: _submissions.length,
+                itemBuilder: (_, index) {
+                  final item = _submissions[index];
+                  return ListTile(dense: true, title: Text('\u0024{item['projectId']} • \u0024{item['periodStart']} to \u0024{item['periodEnd']}'),
+                    subtitle: Text('\u0024{item['totalHours'] ?? 0} hours • \u0024{item['entryCount'] ?? 0} entries\u0024{(item['remarks'] ?? '').toString().isEmpty ? '' : ' • \u0024{item['remarks']}'}'),
+                    trailing: Text(item['status']?.toString() ?? 'SUBMITTED'));
+                },
+              )),
+            ],
             if (_loading)
               const Padding(
                 padding: EdgeInsets.all(20),
