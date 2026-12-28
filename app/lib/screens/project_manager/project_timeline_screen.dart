@@ -210,9 +210,15 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
     for(final t in _tasks){
       final s=_date(t['startDate'])??_date(t['dueDate']);
       final e=_date(t['dueDate'])??s;
+      final taskId=t['id']?.toString()??'';
+      final related=_dependencies.where((d)=>d['taskId']?.toString()==taskId).toList();
+      final blocked=related.any((d)=>d['blocked']==true);
+      final prerequisites=related.map((d)=>d['dependsOnTitle']?.toString()??'').where((v)=>v.isNotEmpty).join(', ');
+      final info=[if(blocked)'BLOCKED', 'Assigned: ${t['assignedTo']??'Unassigned'}', if(prerequisites.isNotEmpty)'Depends on: $prerequisites'].join(' • ');
       rows.add(_timelineRow(t['title']?.toString()??'Task',s,e,start,days,width,
-        color:t['done']==true?KnrColors.green:KnrColors.primary,
-        subtitle:t['assignedTo']?.toString()??'Unassigned'));
+        color:t['done']==true?KnrColors.green:blocked?KnrColors.red:KnrColors.primary,
+        subtitle:info,
+        onEdit:()=>_editTaskSchedule(t)));
     }
     for(final m in _milestones){
       final d=_date(m['targetDate']);
@@ -227,11 +233,14 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
     Expanded(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:SizedBox(width:width,height:36,child:Row(children:List.generate(days,(i)=>SizedBox(width:25,child:Center(child:Text(i%7==0?' ${start.add(Duration(days:i)).day}/${start.add(Duration(days:i)).month}':'',style:const TextStyle(fontSize:9))))))))),
   ]);
 
-  Widget _timelineRow(String title,DateTime? s,DateTime? e,DateTime rangeStart,int days,double width,{required Color color,String? subtitle}){
+  Widget _timelineRow(String title,DateTime? s,DateTime? e,DateTime rangeStart,int days,double width,{required Color color,String? subtitle,VoidCallback? onEdit}){
     final int? offset=s==null?null:s.difference(rangeStart).inDays.clamp(0,days-1).toInt();
     final int duration=s==null?0:((e??s).difference(s).inDays+1).clamp(1,days-(offset??0)).toInt();
     return Container(height:48,decoration:const BoxDecoration(border:Border(top:BorderSide(color:KnrColors.border))),child:Row(children:[
-      SizedBox(width:156,child:Padding(padding:const EdgeInsets.symmetric(horizontal:8),child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w600)),if(subtitle!=null)Text(subtitle,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:9,color:Colors.grey))]))),
+      SizedBox(width:156,child:Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:Row(children:[
+        Expanded(child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w600)),if(subtitle!=null)Text(subtitle,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:9,color:Colors.grey))])),
+        if(onEdit!=null)IconButton(visualDensity:VisualDensity.compact,padding:EdgeInsets.zero,constraints:const BoxConstraints.tightFor(width:28,height:28),tooltip:'Edit task dates',icon:const Icon(Icons.edit_calendar_outlined,size:16),onPressed:onEdit),
+      ]))),
       Expanded(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:SizedBox(width:width,height:48,child:Stack(children:[
         Row(children:List.generate(days,(_)=>Container(width:25,height:48,decoration:const BoxDecoration(border:Border(right:BorderSide(color:KnrColors.border)))))),
         if(offset!=null)Positioned(left:offset*25.0,top:15,width:duration*25.0,height:18,child:Container(decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(5)))),
