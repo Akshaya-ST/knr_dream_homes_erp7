@@ -335,14 +335,15 @@ class AppState extends ChangeNotifier {
     projectFinanceErrors.remove(projectId);
     notifyListeners();
     try {
-      final results = await Future.wait([
-        api.listProjectCostItems(projectId),
-        api.listProjectVariations(projectId),
-        api.getProjectBudgetForecast(projectId),
-      ]);
-      remoteProjectCostItems[projectId] = results[0];
-      remoteProjectVariations[projectId] = results[1];
-      remoteProjectBudgetForecast[projectId] = results[2];
+      // These endpoints return different collection types. Fetch them into
+      // explicitly typed variables instead of relying on Future.wait's
+      // common Object result type.
+      final costItems = await api.listProjectCostItems(projectId);
+      final variations = await api.listProjectVariations(projectId);
+      final budgetForecast = await api.getProjectBudgetForecast(projectId);
+      remoteProjectCostItems[projectId] = costItems;
+      remoteProjectVariations[projectId] = variations;
+      remoteProjectBudgetForecast[projectId] = budgetForecast;
       try {
         remoteProjectClosures[projectId] =
             await api.getProjectFinancialClosure(projectId);
