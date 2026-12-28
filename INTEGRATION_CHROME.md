@@ -437,3 +437,14 @@ psql -U postgres -d knr_erp_db -f database/migrations/V20261227_11__milestones_a
 Fresh database setup includes the milestone table and task start-date column in both schema files. Existing task records remain valid; their start date is initially NULL, and the Gantt view uses their due date as a one-day schedule marker until a planned start date is entered.
 
 The Gantt view displays up to 365 days in one horizontal range and is a visual schedule, not a resource-loaded critical-path calculation. The calendar agenda and Gantt view use the project's current task and milestone dates; they do not create recurring events or external calendar invitations.
+
+
+## Project Budget vs Actual and Cost Forecasting
+- Project Managers can open the wallet icon on a project card to view approved budget, recorded actual cost, remaining budget, utilization, and cost-at-completion forecast. This is read-only for Project Managers.
+- Finance Officers manage project cost categories and financial records from Project Finance.
+- Forecast API: GET /api/finance/projects/{projectId}/budget-forecast
+- Approved budget is the sum of project cost-item estimates plus approved BOQ variations. Pending variations are excluded. Actual cost is the sum of recorded actuals on those cost items.
+- Forecasting uses actual cost divided by the elapsed fraction of the project schedule when valid start and target dates are available. If dates are unavailable or the project has not started, the forecast falls back to the greater of actual cost and approved budget.
+- The forecast is an operational planning estimate. It does not replace approved accounting entries or reconcile transaction-ledger expenses automatically.
+- Project Managers receive finance view permission only; existing finance create/edit permissions remain restricted to authorized finance roles.
+- No database migration is required because this integration reuses project_cost_items, variation_costs, and projects schedule dates.
