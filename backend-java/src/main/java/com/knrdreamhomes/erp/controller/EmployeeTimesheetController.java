@@ -89,6 +89,7 @@ public class EmployeeTimesheetController {
   public Map<String,Object> projectTimesheets(@PathVariable String projectId, Authentication auth) {
     String userId=SecurityUtils.userId(auth), role=SecurityUtils.role(auth);
     rbac.requirePermission(role,"projects","view");
+    if(!rbac.isAtLeast(role,"projectManager")) throw new SecurityException("Project Manager access is required");
     projects.requireProjectAccess(projectId,userId,role);
     List<Map<String,Object>> rows=timesheets.findByProjectIdOrderBySubmittedAtDesc(projectId).stream()
         .map(this::summary).toList();
