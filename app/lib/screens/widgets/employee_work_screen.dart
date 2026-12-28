@@ -5,6 +5,7 @@ import '../../data/api_client.dart';
 import 'common.dart';
 import 'task_comments_dialog.dart';
 import 'task_progress_dialog.dart';
+import 'task_worklog_dialog.dart';
 import '../client/client_project_detail_screen.dart';
 
 class EmployeeWorkScreen extends StatefulWidget {
@@ -300,6 +301,25 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                               spacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                if (!done && reviewStatus != 'PENDING_REVIEW')
+                                  IconButton(
+                                    tooltip: 'Record work time',
+                                    icon: const Icon(Icons.schedule_outlined),
+                                    onPressed: id == null ||
+                                            updating ||
+                                            (task['projectId']?.toString() ?? '').isEmpty
+                                        ? null
+                                        : () async {
+                                            final changed = await showDialog<bool>(
+                                              context: context,
+                                              builder: (_) => TaskWorklogDialog(
+                                                task: task,
+                                                allowCreate: true,
+                                              ),
+                                            );
+                                            if (changed == true && mounted) await _load();
+                                          },
+                                  ),
                                 if (!done && reviewStatus != 'PENDING_REVIEW')
                                   IconButton(
                                     tooltip: 'Update task progress',
