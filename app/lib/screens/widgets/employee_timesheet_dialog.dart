@@ -78,6 +78,7 @@ class _EmployeeTimesheetDialogState extends State<EmployeeTimesheetDialog> {
       title: const Text('My employee timesheet'),
       content: SizedBox(
         width: 560,
+        height: 500,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
