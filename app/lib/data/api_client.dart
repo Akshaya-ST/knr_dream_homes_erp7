@@ -508,6 +508,10 @@ class ApiClient {
           String id, Map<String, dynamic> data) =>
       _request('POST', '/finance/projects/$id/cost-items',
           body: data, authenticated: true);
+  Future<Map<String, dynamic>> updateProjectCostItem(
+          String id, int itemId, Map<String, dynamic> data) =>
+      _request('PUT', '/finance/projects/$id/cost-items/$itemId',
+          body: data, authenticated: true);
   Future<List<Map<String, dynamic>>> listProjectVariations(String id) async =>
       (await _request('GET', '/finance/projects/$id/variations',
               authenticated: true))['items']
