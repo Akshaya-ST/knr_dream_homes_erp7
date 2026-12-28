@@ -262,21 +262,36 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
               onRefresh: appState.refreshTasksRemote,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 180),
-                  Icon(Icons.task_alt, size: 44, color: KnrColors.muted),
-                  SizedBox(height: 12),
-                  Center(child: Text('No tasks found in the database.')),
+                children: [
+                  const SizedBox(height: 180),
+                  const Icon(Icons.task_alt, size: 44, color: KnrColors.muted),
+                  const SizedBox(height: 12),
+                  const Center(child: Text('No tasks found in the database.')),
                   const SizedBox(height: 18),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: OutlinedButton.icon(
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        builder: (_) => const ProjectWorklogReportDialog(),
-                      ),
-                      icon: const Icon(Icons.analytics_outlined),
-                      label: const Text('PROJECT LABOUR-HOUR REPORT'),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => const ProjectWorklogReportDialog(),
+                          ),
+                          icon: const Icon(Icons.analytics_outlined),
+                          label: const Text('PROJECT LABOUR-HOUR REPORT'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => const EmployeePerformanceDialog(managerView: true),
+                          ),
+                          icon: const Icon(Icons.insights_outlined),
+                          label: const Text('EMPLOYEE PERFORMANCE'),
+                        ),
+                      ],
                     ),
                   ),
                 ],
