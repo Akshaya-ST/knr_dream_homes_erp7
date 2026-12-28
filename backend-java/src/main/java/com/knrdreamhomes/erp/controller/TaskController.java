@@ -75,6 +75,7 @@ public class TaskController {
     if (task.getProjectId() == null || task.getProjectId().isBlank()) {
       throw new IllegalArgumentException("A project must be selected for this task");
     }
+    if (task.getStartDate() != null && task.getDueDate() != null && task.getStartDate().isAfter(task.getDueDate())) throw new IllegalArgumentException("Task start date cannot be after its due date.");
     String projectId = task.getProjectId().trim();
     projectService.requireProjectAccess(projectId, actorId, actorRole);
     if (task.getAssignedTo() == null || task.getAssignedTo().isBlank()) {
@@ -126,8 +127,10 @@ public class TaskController {
 
     boolean assigneeChanged = false;
     boolean deadlineChanged = false;
+    boolean startDateChanged = false;
     String previousAssignee = task.getAssignedTo();
     LocalDate previousDueDate = task.getDueDate();
+    LocalDate previousStartDate = task.getStartDate();
 
     if (body.containsKey("assignedTo")) {
       Object rawAssignee = body.get("assignedTo");
@@ -148,7 +151,18 @@ public class TaskController {
       task.setDueDate(nextDueDate);
     }
 
-    if (!assigneeChanged && !deadlineChanged) {
+    if (body.containsKey("startDate")) {
+      Object rawStartDate = body.get("startDate");
+      LocalDate nextStartDate = rawStartDate == null || rawStartDate.toString().isBlank()
+          ? null : LocalDate.parse(rawStartDate.toString());
+      startDateChanged = !Objects.equals(previousStartDate, nextStartDate);
+      task.setStartDate(nextStartDate);
+    }
+    if (task.getStartDate() != null && task.getDueDate() != null && task.getStartDate().isAfter(task.getDueDate())) {
+      throw new IllegalArgumentException("Task start date cannot be after its due date.");
+    }
+
+    if (!assigneeChanged && !deadlineChanged && !startDateChanged) {
       throw new IllegalArgumentException("No task changes were provided");
     }
 
@@ -165,13 +179,13 @@ public class TaskController {
             "task", "normal");
       }
     }
-    if (deadlineChanged) {
-      projectActivity.record(projectId, actorId, "TASK_DEADLINE_CHANGED",
-          "Task deadline updated: " + saved.getTitle(),
-          "Deadline changed from " + previousDueDate + " to " + saved.getDueDate() + ".");
+    if (deadlineChanged || startDateChanged) {
+      projectActivity.record(projectId, actorId, "TASK_SCHEDULE_CHANGED",
+          "Task schedule updated: " + saved.getTitle(),
+          "Start date: " + previousStartDate + " to " + saved.getStartDate() + "; due date: " + previousDueDate + " to " + saved.getDueDate() + ".");
       if (saved.getAssignedTo() != null) {
-        notificationService.notifyUser(saved.getAssignedTo(), "Task deadline updated",
-            "The deadline for '" + saved.getTitle() + "' is now "
+        notificationService.notifyUser(saved.getAssignedTo(), "Task schedule updated",
+            "The schedule for '" + saved.getTitle() + "' is now "
                 + (saved.getDueDate() == null ? "not set" : saved.getDueDate()) + ".",
             "task", "normal");
       }
