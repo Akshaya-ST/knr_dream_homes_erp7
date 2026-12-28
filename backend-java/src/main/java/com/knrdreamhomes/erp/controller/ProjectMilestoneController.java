@@ -29,6 +29,7 @@ public class ProjectMilestoneController {
   }
   @GetMapping
   public List<ProjectMilestone> list(@PathVariable String projectId,Authentication auth){
+    rbac.requirePermission(SecurityUtils.role(auth),"projects","view");
     projects.requireProjectAccess(projectId,SecurityUtils.userId(auth),SecurityUtils.role(auth));
     return milestones.findByProjectIdOrderByTargetDateAscIdAsc(projectId);
   }
@@ -36,6 +37,7 @@ public class ProjectMilestoneController {
   @Transactional
   public ResponseEntity<ProjectMilestone> create(@PathVariable String projectId,@RequestBody Map<String,Object> body,Authentication auth){
     String actor=SecurityUtils.userId(auth),role=SecurityUtils.role(auth);requireManager(role);
+    rbac.requirePermission(role,"projects","edit");
     projects.requireProjectAccess(projectId,actor,role);
     String title=Objects.toString(body.get("title"),"").trim();
     if(title.isEmpty()||title.length()>160) throw new IllegalArgumentException("Milestone title must contain 1 to 160 characters.");
@@ -54,6 +56,7 @@ public class ProjectMilestoneController {
   @Transactional
   public ProjectMilestone update(@PathVariable String projectId,@PathVariable Long milestoneId,@RequestBody Map<String,Object> body,Authentication auth){
     String actor=SecurityUtils.userId(auth),role=SecurityUtils.role(auth);requireManager(role);
+    rbac.requirePermission(role,"projects","edit");
     projects.requireProjectAccess(projectId,actor,role);
     ProjectMilestone m=milestones.findById(milestoneId).filter(x->projectId.equals(x.getProjectId())).orElseThrow(()->new NoSuchElementException("Milestone not found."));
     if(body.containsKey("title")){String title=Objects.toString(body.get("title"),"").trim();if(title.isEmpty()||title.length()>160)throw new IllegalArgumentException("Milestone title must contain 1 to 160 characters.");m.setTitle(title);}
@@ -72,6 +75,7 @@ public class ProjectMilestoneController {
   @Transactional
   public ResponseEntity<Void> delete(@PathVariable String projectId,@PathVariable Long milestoneId,Authentication auth){
     String actor=SecurityUtils.userId(auth),role=SecurityUtils.role(auth);requireManager(role);
+    rbac.requirePermission(role,"projects","edit");
     projects.requireProjectAccess(projectId,actor,role);
     ProjectMilestone m=milestones.findById(milestoneId).filter(x->projectId.equals(x.getProjectId())).orElseThrow(()->new NoSuchElementException("Milestone not found."));
     milestones.delete(m);activity.record(projectId,actor,"MILESTONE_DELETED","Milestone deleted: "+m.getTitle(),"The project milestone was removed.");
