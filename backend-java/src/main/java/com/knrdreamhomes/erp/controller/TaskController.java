@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.knrdreamhomes.erp.config.SecurityUtils;
 import com.knrdreamhomes.erp.model.TaskItem;
 import com.knrdreamhomes.erp.repository.TaskRepository;
+import com.knrdreamhomes.erp.repository.TaskDependencyRepository;
+import com.knrdreamhomes.erp.model.TaskDependency;
 import com.knrdreamhomes.erp.service.AuditService;
 import com.knrdreamhomes.erp.service.RbacService;
 import com.knrdreamhomes.erp.service.NotificationService;
@@ -33,6 +35,7 @@ import com.knrdreamhomes.erp.service.ProjectActivityService;
 public class TaskController {
 
   private final TaskRepository tasks;
+  private final TaskDependencyRepository taskDependencies;
   private final RbacService rbac;
   private final AuditService audit;
   private final NotificationService notificationService;
@@ -41,8 +44,9 @@ public class TaskController {
 
   public TaskController(TaskRepository tasks, RbacService rbac, AuditService audit,
       NotificationService notificationService, ProjectService projectService,
-      ProjectActivityService projectActivity) {
+      ProjectActivityService projectActivity, TaskDependencyRepository taskDependencies) {
     this.tasks = tasks;
+    this.taskDependencies = taskDependencies;
     this.rbac = rbac;
     this.audit = audit;
     this.notificationService = notificationService;
@@ -177,6 +181,15 @@ public class TaskController {
     return saved;
   }
 
+  private void requirePrerequisitesComplete(TaskItem task) {
+    List<TaskDependency> edges = taskDependencies.findByTaskIdOrderByCreatedAtAsc(task.getId());
+    List<String> blocked = edges.stream().map(edge -> tasks.findById(edge.getDependsOnTaskId()).orElse(null))
+        .filter(Objects::nonNull)
+        .filter(prerequisite -> !(prerequisite.isDone() && "APPROVED".equals(prerequisite.getApprovalStatus())))
+        .map(TaskItem::getTitle).toList();
+    if (!blocked.isEmpty()) throw new IllegalArgumentException("Task is blocked by incomplete prerequisites: " + String.join(", ", blocked));
+  }
+
   @PostMapping("/{id}/submit-review")
   @Transactional
   public TaskItem submitForReview(@PathVariable Integer id, Authentication auth) {
@@ -188,6 +201,7 @@ public class TaskController {
     if (task.getProjectId() == null || task.getProjectId().isBlank()) throw new IllegalArgumentException("Link this legacy task to a project before submitting it");
     projectService.requireProjectAccess(task.getProjectId(), actorId, actorRole);
     if ("PENDING_REVIEW".equals(task.getApprovalStatus())) throw new IllegalArgumentException("This task is already awaiting review");
+    requirePrerequisitesComplete(task);
     task.setDone(false);
     task.setApprovalStatus("PENDING_REVIEW");
     task.setSubmittedAt(LocalDateTime.now());
@@ -214,6 +228,7 @@ public class TaskController {
     String remarks = body.getOrDefault("remarks", "").trim();
     if (remarks.length() > 2000) throw new IllegalArgumentException("Review remarks must be 2000 characters or fewer");
     if ("REJECTED".equals(decision) && remarks.isBlank()) throw new IllegalArgumentException("Remarks are required when rejecting a task");
+    if ("APPROVED".equals(decision)) requirePrerequisitesComplete(task);
     task.setApprovalStatus(decision); task.setDone("APPROVED".equals(decision));
     if ("APPROVED".equals(decision)) {
       task.setProgressPercent(100);
@@ -224,6 +239,18 @@ public class TaskController {
     projectActivity.record(task.getProjectId(), actorId, "APPROVED".equals(decision) ? "TASK_APPROVED" : "TASK_REJECTED", "Task " + decision.toLowerCase() + ": " + task.getTitle(), "Project manager " + decision.toLowerCase() + " the submitted task.");
     audit.log(actorId, actorId, "taskReview", "Task " + id + " " + decision + (remarks.isBlank() ? "" : " with remarks"));
     if (task.getAssignedTo() != null && !task.getAssignedTo().equals(actorId)) notificationService.notifyUser(task.getAssignedTo(), "Task " + decision.toLowerCase(), "Your task " + task.getTitle() + " was " + decision.toLowerCase() + (remarks.isBlank() ? "." : ". Remarks: " + remarks), "task", "high");
+    if ("APPROVED".equals(decision)) {
+      for (TaskDependency edge : taskDependencies.findByDependsOnTaskId(task.getId())) {
+        TaskItem dependent = tasks.findById(edge.getTaskId()).orElse(null);
+        if (dependent == null || dependent.isDone() || dependent.getAssignedTo() == null) continue;
+        boolean allReady = taskDependencies.findByTaskIdOrderByCreatedAtAsc(dependent.getId()).stream()
+            .allMatch(dep -> tasks.findById(dep.getDependsOnTaskId())
+                .map(p -> p.isDone() && "APPROVED".equals(p.getApprovalStatus())).orElse(false));
+        if (allReady) notificationService.notifyUser(dependent.getAssignedTo(), "Task is now unblocked",
+            "All prerequisite tasks for '" + dependent.getTitle() + "' are approved. You can continue this task.",
+            "task", "normal");
+      }
+    }
     return saved;
   }
 
