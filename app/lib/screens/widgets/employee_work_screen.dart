@@ -45,6 +45,28 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
       ]);
       final projects = results[0];
       final tasks = results[1];
+      final enrichedTasks = await Future.wait(tasks.map((task) async {
+        final id = int.tryParse(task['id']?.toString() ?? '');
+        if (id == null || (task['projectId']?.toString() ?? '').isEmpty) {
+          return {...task, '_dependencyBlocked': false, '_blockedBy': <String>[]};
+        }
+        try {
+          final dependencyResult = await appState.api.listTaskDependencies(id);
+          final dependencies = (dependencyResult['items'] as List? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .where((dependency) => dependency['blocked'] == true)
+              .toList();
+          return {
+            ...task,
+            '_dependencyBlocked': dependencies.isNotEmpty,
+            '_blockedBy': dependencies
+                .map((dependency) => dependency['dependsOnTitle']?.toString() ?? 'Prerequisite task')
+                .toList(),
+          };
+        } catch (_) {
+          return {...task, '_dependencyBlocked': false, '_blockedBy': <String>[]};
+        }
+      }));
 
       final enrichedProjects = await Future.wait(projects.map((project) async {
         final id = project['id']?.toString();
@@ -77,7 +99,7 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
       if (!mounted) return;
       setState(() {
         _projects = enrichedProjects;
-        _tasks = tasks;
+        _tasks = enrichedTasks;
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -303,6 +325,8 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                   if ((task['reviewRemarks']?.toString() ?? '')
                                       .isNotEmpty)
                                     'Manager remarks: ${task['reviewRemarks']}',
+                                  if (task['_dependencyBlocked'] == true)
+                                    'BLOCKED • Waiting for: ${(task['_blockedBy'] as List? ?? []).join(', ')}',
                                 ].join(' • ')),
                                 const SizedBox(height: 8),
                                 Row(
@@ -418,10 +442,10 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                           child: CircularProgressIndicator(
                                               strokeWidth: 2))
                                       : TextButton(
-                                          onPressed: id == null
+                                          onPressed: id == null ||
+                                                  task['_dependencyBlocked'] == true
                                               ? null
-                                              : () =>
-                                                  _submitTaskForReview(task),
+                                              : () => _submitTaskForReview(task),
                                           child: Text(reviewStatus == 'REJECTED'
                                               ? 'RESUBMIT'
                                               : 'SUBMIT FOR REVIEW'),
