@@ -28,6 +28,7 @@ import com.knrdreamhomes.erp.model.TaskItem;
 import com.knrdreamhomes.erp.model.TaskWorklog;
 import com.knrdreamhomes.erp.model.User;
 import com.knrdreamhomes.erp.repository.TaskRepository;
+import com.knrdreamhomes.erp.repository.EmployeeTimesheetRepository;
 import com.knrdreamhomes.erp.repository.TaskWorklogRepository;
 import com.knrdreamhomes.erp.repository.UserRepository;
 import com.knrdreamhomes.erp.service.AuditService;
@@ -40,6 +41,7 @@ import com.knrdreamhomes.erp.service.RbacService;
 @RequestMapping("/api")
 public class TaskWorklogController {
   private final TaskRepository tasks;
+  private final EmployeeTimesheetRepository timesheets;
   private final TaskWorklogRepository worklogs;
   private final UserRepository users;
   private final ProjectService projects;
@@ -51,8 +53,9 @@ public class TaskWorklogController {
   public TaskWorklogController(TaskRepository tasks, TaskWorklogRepository worklogs,
       UserRepository users, ProjectService projects, RbacService rbac,
       AuditService audit, ProjectActivityService activity,
-      NotificationService notifications) {
+      NotificationService notifications, EmployeeTimesheetRepository timesheets) {
     this.tasks = tasks;
+    this.timesheets = timesheets;
     this.worklogs = worklogs;
     this.users = users;
     this.projects = projects;
@@ -93,6 +96,9 @@ public class TaskWorklogController {
       workDate = LocalDate.parse(Objects.toString(body.get("workDate"), ""));
     } catch (RuntimeException ex) {
       throw new IllegalArgumentException("A valid workDate in YYYY-MM-DD format is required");
+    }
+    if (timesheets.isWorkDateLocked(task.getProjectId(), actorId, workDate)) {
+      throw new IllegalArgumentException("This work date belongs to a submitted or approved timesheet and is locked.");
     }
     if (workDate.isAfter(LocalDate.now())) {
       throw new IllegalArgumentException("Work date cannot be in the future");
