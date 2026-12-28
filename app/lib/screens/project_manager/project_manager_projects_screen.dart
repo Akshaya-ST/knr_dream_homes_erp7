@@ -4,6 +4,7 @@ import '../../core/theme.dart';
 import '../../data/app_state.dart';
 import '../widgets/common.dart';
 import '../client/client_project_detail_screen.dart';
+import 'project_timeline_screen.dart';
 
 enum _ProjectTab { ongoing, completed, startNew }
 
@@ -180,10 +181,25 @@ class _ProjectManagerProjectsScreenState
                       builder: (_) => ClientProjectDetailScreen(project: p),
                     ),
                   ),
-                  trailing: IconButton(
-                    tooltip: 'Refresh projects',
-                    icon: const Icon(Icons.refresh),
-                    onPressed: appState.refreshProjectsRemote,
+                  trailing: Wrap(
+                    spacing: 0,
+                    children: [
+                      IconButton(
+                        tooltip: 'Project milestones and Gantt timeline',
+                        icon: const Icon(Icons.view_timeline_outlined),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ProjectTimelineScreen(project: p),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Refresh projects',
+                        icon: const Icon(Icons.refresh),
+                        onPressed: appState.refreshProjectsRemote,
+                      ),
+                    ],
                   ),
                 ),
               );
