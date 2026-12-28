@@ -17,7 +17,7 @@ public interface TaskWorklogRepository extends JpaRepository<TaskWorklog, Intege
   List<TaskWorklog> findByProjectIdAndWorkDateBetweenOrderByWorkDateDescCreatedAtDesc(
       String projectId, LocalDate from, LocalDate to);
 
-  @Query("select coalesce(sum(w.hours), 0) from TaskWorklog w where w.userId = :userId and w.workDate = :workDate")
+  @Query("select sum(w.hours) from TaskWorklog w where w.userId = :userId and w.workDate = :workDate")
   BigDecimal sumHoursForUserAndDate(@Param("userId") String userId,
       @Param("workDate") LocalDate workDate);
 }
