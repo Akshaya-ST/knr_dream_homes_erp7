@@ -7,6 +7,7 @@ import '../widgets/common.dart';
 import '../widgets/task_comments_dialog.dart';
 import '../widgets/task_progress_dialog.dart';
 import '../widgets/task_worklog_dialog.dart';
+import '../widgets/employee_performance_dialog.dart';
 import 'project_worklog_report_dialog.dart';
 
 class ProjectManagerTasksScreen extends StatefulWidget {
@@ -287,7 +288,7 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
             child: ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
-              itemCount: appState.remoteTasks.length + 1,
+              itemCount: appState.remoteTasks.length + 2,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 if (index == 0) {
@@ -305,7 +306,22 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                     ),
                   );
                 }
-                final task = appState.remoteTasks[index - 1];
+                if (index == 1) {
+                  return Card(
+                    elevation: 0,
+                    child: ListTile(
+                      leading: const Icon(Icons.insights_outlined),
+                      title: const Text('Employee performance dashboard'),
+                      subtitle: const Text('Review task completion, workload, progress and hours'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const EmployeePerformanceDialog(managerView: true),
+                      ),
+                    ),
+                  );
+                }
+                final task = appState.remoteTasks[index - 2];
                 final done = task['done'] == true;
                 final title = task['title']?.toString() ?? 'Untitled task';
                 final description = task['project']?.toString() ?? '';
