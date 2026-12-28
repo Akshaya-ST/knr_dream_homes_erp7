@@ -5,6 +5,7 @@ import '../../data/app_state.dart';
 import '../widgets/common.dart';
 import '../client/client_project_detail_screen.dart';
 import 'project_timeline_screen.dart';
+import '../finance_officer/finance_officer_project_finance_screen.dart';
 
 enum _ProjectTab { ongoing, completed, startNew }
 
@@ -193,6 +194,15 @@ class _ProjectManagerProjectsScreenState
                             builder: (_) => ProjectTimelineScreen(project: p),
                           ),
                         ),
+                      ),
+                      IconButton(
+                        tooltip: 'Project budget and cost forecast',
+                        icon: const Icon(Icons.account_balance_wallet_outlined),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => FinanceOfficerProjectFinanceScreen(
+                            initialProjectId: p['id']?.toString(), readOnly: true,
+                          ),
+                        )),
                       ),
                       IconButton(
                         tooltip: 'Refresh projects',
