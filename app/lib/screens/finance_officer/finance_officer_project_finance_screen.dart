@@ -40,84 +40,60 @@ class _FinanceOfficerProjectFinanceScreenState
   int _readAmount(TextEditingController controller) =>
       int.tryParse(controller.text.trim()) ?? -1;
 
-  Future<void> _addCostItem() async {
-    final category = TextEditingController();
-    final estimate = TextEditingController();
-    final actual = TextEditingController();
-    final remarks = TextEditingController();
+  Future<void> _addCostItem() => _showCostItemDialog();
+
+  Future<void> _editCostItem(Map<String, dynamic> row) =>
+      _showCostItemDialog(existing: row);
+
+  Future<void> _showCostItemDialog({Map<String, dynamic>? existing}) async {
+    final category = TextEditingController(text: existing?['category']?.toString() ?? '');
+    final estimate = TextEditingController(text: existing?['estimatedCost']?.toString() ?? '');
+    final actual = TextEditingController(text: existing?['actualCost']?.toString() ?? '0');
+    final remarks = TextEditingController(text: existing?['remarks']?.toString() ?? '');
+    final itemId = int.tryParse(existing?['id']?.toString() ?? '');
     var saving = false;
     String? error;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Add project cost item'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _field(category, 'Cost category *'),
-                _field(estimate, 'Estimated cost (₹) *', numeric: true),
-                _field(actual, 'Actual cost (₹)', numeric: true),
-                _field(remarks, 'Remarks', maxLines: 2),
-                if (error != null)
-                  Text(error!, style: const TextStyle(color: Colors.red)),
-              ],
-            ),
-          ),
+          title: Text(existing == null ? 'Add project cost item' : 'Update project cost item'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _field(category, 'Cost category *'),
+            _field(estimate, 'Estimated cost (₹) *', numeric: true),
+            _field(actual, 'Actual cost (₹)', numeric: true),
+            _field(remarks, 'Remarks', maxLines: 2),
+            if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+          ])),
           actions: [
-            TextButton(
-                onPressed: saving ? null : () => Navigator.pop(dialogContext),
-                child: const Text('Cancel')),
+            TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext), child: const Text('Cancel')),
             FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      final e = _readAmount(estimate);
-                      final a =
-                          actual.text.trim().isEmpty ? 0 : _readAmount(actual);
-                      if (category.text.trim().isEmpty || e < 0 || a < 0) {
-                        setDialogState(() => error =
-                            'Enter a category and valid non-negative amounts.');
-                        return;
-                      }
-                      setDialogState(() {
-                        saving = true;
-                        error = null;
-                      });
-                      final message = await appState.saveProjectCostItemRemote(
-                        projectId: _projectId!,
-                        category: category.text,
-                        estimatedCost: e,
-                        actualCost: a,
-                        remarks: remarks.text,
-                      );
-                      if (!mounted) return;
-                      if (message != null) {
-                        setDialogState(() {
-                          saving = false;
-                          error = message;
-                        });
-                      } else {
-                        Navigator.pop(dialogContext);
-                        _toast('Cost item saved.');
-                      }
-                    },
-              child: saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Save'),
+              onPressed: saving ? null : () async {
+                final e = _readAmount(estimate);
+                final a = actual.text.trim().isEmpty ? 0 : _readAmount(actual);
+                if (category.text.trim().isEmpty || e < 0 || a < 0 || (existing != null && itemId == null)) {
+                  setDialogState(() => error = 'Enter a category and valid non-negative amounts.');
+                  return;
+                }
+                setDialogState(() { saving = true; error = null; });
+                final message = existing == null
+                    ? await appState.saveProjectCostItemRemote(projectId: _projectId!, category: category.text, estimatedCost: e, actualCost: a, remarks: remarks.text)
+                    : await appState.updateProjectCostItemRemote(projectId: _projectId!, itemId: itemId!, category: category.text, estimatedCost: e, actualCost: a, remarks: remarks.text);
+                if (!mounted) return;
+                if (message != null) {
+                  setDialogState(() { saving = false; error = message; });
+                } else {
+                  Navigator.pop(dialogContext);
+                  _toast(existing == null ? 'Cost item saved.' : 'Cost item updated.');
+                }
+              },
+              child: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(existing == null ? 'Save' : 'Update'),
             ),
           ],
         ),
       ),
     );
-    category.dispose();
-    estimate.dispose();
-    actual.dispose();
-    remarks.dispose();
+    category.dispose(); estimate.dispose(); actual.dispose(); remarks.dispose();
   }
 
   Future<void> _addVariation() async {
@@ -501,6 +477,11 @@ class _FinanceOfficerProjectFinanceScreenState
                                 'Estimated: ${_money(row['estimatedCost'])} • Actual: ${_money(row['actualCost'])}\n${row['remarks'] ?? ''}'),
                             isThreeLine: true,
                             leading: const Icon(Icons.receipt_long_outlined),
+                            trailing: widget.readOnly ? null : IconButton(
+                              tooltip: 'Edit cost item',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: () => _editCostItem(row),
+                            ),
                           ),
                         )),
                   const SizedBox(height: 16),
