@@ -78,6 +78,14 @@ public class FinanceController {
     return ResponseEntity.status(HttpStatus.CREATED).body(finance.saveCostItem(item));
   }
 
+  @PutMapping("/projects/{projectId}/cost-items/{itemId}")
+  public ProjectCostItem updateCostItem(@PathVariable String projectId, @PathVariable Integer itemId,
+      @RequestBody ProjectCostItem item, Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "finance", "edit");
+    projects.requireProjectAccess(projectId, SecurityUtils.userId(auth), SecurityUtils.role(auth));
+    return finance.updateCostItem(projectId, itemId, item, SecurityUtils.userId(auth));
+  }
+
   @GetMapping("/projects/{projectId}/variations")
   public List<VariationCost> listVariations(@PathVariable String projectId, Authentication auth) {
     rbac.requirePermission(SecurityUtils.role(auth), "finance", "view");
