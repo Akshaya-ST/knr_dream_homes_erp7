@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -105,8 +104,8 @@ public class TaskWorklogController {
     } catch (NumberFormatException ex) {
       throw new IllegalArgumentException("A valid number of hours is required");
     }
-    if (hours.scale() > 2) {
-      hours = hours.setScale(2, RoundingMode.UNNECESSARY);
+    if (hours.stripTrailingZeros().scale() > 2) {
+      throw new IllegalArgumentException("Hours can have at most 2 decimal places");
     }
     if (hours.compareTo(BigDecimal.ZERO) <= 0 || hours.compareTo(new BigDecimal("24.00")) > 0) {
       throw new IllegalArgumentException("Hours must be greater than 0 and no more than 24 per entry");
