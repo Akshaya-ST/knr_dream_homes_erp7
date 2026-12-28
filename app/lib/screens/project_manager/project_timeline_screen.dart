@@ -100,7 +100,7 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
     final title=TextEditingController(text: milestone?['title']?.toString()??'');
     final description=TextEditingController(text: milestone?['description']?.toString()??'');
     DateTime? target=_date(milestone?['targetDate']);
-    double progress=((milestone?['progress'] as num?)?.toDouble()??0).clamp(0,100);
+    double progress=((milestone?['progress'] as num?)?.toDouble()??0).clamp(0,100).toDouble();
     final formKey=GlobalKey<FormState>();
     final result=await showDialog<bool>(context:context,builder:(dialogContext)=>
       StatefulBuilder(builder:(context,setDialogState)=>AlertDialog(
