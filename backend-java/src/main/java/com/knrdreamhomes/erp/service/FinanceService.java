@@ -8,6 +8,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.knrdreamhomes.erp.model.FinanceTransaction;
+import com.knrdreamhomes.erp.model.Project;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import com.knrdreamhomes.erp.model.ProjectCostItem;
 import com.knrdreamhomes.erp.model.ProjectFinancialClosure;
 import com.knrdreamhomes.erp.model.VariationCost;
@@ -57,6 +62,47 @@ public class FinanceService {
     FinanceTransaction saved = transactions.save(txn);
     audit.log(actorId, actorId, "approval", "Recorded transaction " + saved.getTitle() + " (" + saved.getAmount() + ")");
     return saved;
+  }
+
+  public Map<String, Object> getBudgetForecast(String projectId, Project project) {
+    List<ProjectCostItem> rows = costItems.findByProjectId(projectId);
+    long planned = rows.stream().mapToLong(ProjectCostItem::getEstimatedCost).sum();
+    long actual = rows.stream().mapToLong(ProjectCostItem::getActualCost).sum();
+    long approvedVariations = variations.findByProjectIdOrderByVariationDateDesc(projectId)
+        .stream().filter(VariationCost::isApproved).mapToLong(VariationCost::getAmount).sum();
+    long budget = Math.max(0L, planned + approvedVariations);
+    double elapsed = 0.0;
+    String method;
+    long forecast;
+    LocalDate start = project.getStartDate();
+    LocalDate target = project.getTargetDate();
+    if (start != null && target != null && target.isAfter(start)) {
+      long totalDays = Math.max(1L, ChronoUnit.DAYS.between(start, target));
+      long elapsedDays = Math.max(0L, ChronoUnit.DAYS.between(start, LocalDate.now()));
+      elapsed = Math.min(1.0, (double) elapsedDays / totalDays);
+    }
+    if (elapsed > 0.0) {
+      forecast = Math.round(actual / elapsed);
+      method = "Schedule elapsed-time burn-rate projection";
+    } else {
+      forecast = Math.max(actual, budget);
+      method = "Baseline fallback: project dates are unavailable or have not started";
+    }
+    Map<String, Object> result = new LinkedHashMap<>();
+    result.put("projectId", projectId);
+    result.put("plannedCost", planned);
+    result.put("approvedVariations", approvedVariations);
+    result.put("approvedBudget", budget);
+    result.put("actualCost", actual);
+    result.put("remainingBudget", budget - actual);
+    result.put("budgetUtilizationPercent", budget == 0 ? 0.0 : (double) actual * 100.0 / budget);
+    result.put("forecastAtCompletion", forecast);
+    result.put("projectedVariance", budget - forecast);
+    result.put("overBudgetRisk", forecast > budget);
+    result.put("elapsedSchedulePercent", elapsed * 100.0);
+    result.put("forecastMethod", method);
+    result.put("asOfDate", LocalDate.now().toString());
+    return result;
   }
 
   public List<ProjectCostItem> listCostItems(String projectId) {
