@@ -400,3 +400,40 @@ psql -U postgres -d knr_erp_db -f database/migrations/V20261227_10__task_depende
 ```
 
 Fresh database setup includes the `task_dependencies` table in both schema files. This integration provides task-level prerequisite relationships; it does not yet calculate a critical path or display a Gantt chart.
+
+
+## 26. Project milestone management
+
+The Project Manager Projects screen now has a **Project milestones and Gantt timeline** action for each project. The milestone panel supports creation, editing, progress updates, target dates, and deletion.
+
+Authenticated endpoints:
+
+- `GET /api/projects/{projectId}/milestones` — list project milestones for users who can access the project.
+- `POST /api/projects/{projectId}/milestones` — create a milestone; Project Manager-level role required. Body: `{"title":"Foundation complete","description":"...","targetDate":"2027-01-30","progress":0}`.
+- `PUT /api/projects/{projectId}/milestones/{milestoneId}` — update title, description, target date, progress, or status; Project Manager-level role required.
+- `DELETE /api/projects/{projectId}/milestones/{milestoneId}` — delete a milestone; Project Manager-level role required.
+
+Milestone progress is constrained to 0–100. Status is OPEN, IN_PROGRESS, or COMPLETED; setting progress to 100 completes the milestone and records its completion date. Project access is checked on every endpoint, and milestone changes are added to the project activity history.
+
+## 27. Task calendar and Gantt timeline
+
+The same Project Timeline screen includes a monthly date picker with a daily agenda and a horizontal Gantt-style schedule. It combines task planned start/due dates, milestone target dates, task assignment, completion state, and task dependency edges.
+
+- Task planned start dates are stored in `tasks.start_date`; existing due dates remain in `tasks.due_date`.
+- `POST /api/tasks` accepts the task `startDate` field when creating a task.
+- `PATCH /api/tasks/{id}` accepts `startDate` and `dueDate`; the backend rejects a start date later than the due date and notifies the assigned employee when the schedule changes.
+- The Gantt rows provide a task schedule editor. Milestone target dates appear as milestone rows.
+- The calendar agenda lists tasks scheduled across the selected date and milestones targeted for that date.
+- Dependency links are displayed in the Gantt task details; blocked tasks are highlighted.
+
+## 28. Database migration — milestones and task timeline
+
+Apply this migration once to an existing PostgreSQL database from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_11__milestones_and_task_timeline.sql
+```
+
+Fresh database setup includes the milestone table and task start-date column in both schema files. Existing task records remain valid; their start date is initially NULL, and the Gantt view uses their due date as a one-day schedule marker until a planned start date is entered.
+
+The Gantt view is a visual schedule, not a resource-loaded critical-path calculation. The calendar agenda and Gantt view use the project's current task and milestone dates; they do not create recurring events or external calendar invitations.
