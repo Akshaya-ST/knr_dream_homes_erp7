@@ -81,12 +81,14 @@ public class FinanceService {
       long elapsedDays = Math.max(0L, ChronoUnit.DAYS.between(start, LocalDate.now()));
       elapsed = Math.min(1.0, (double) elapsedDays / totalDays);
     }
-    if (elapsed > 0.0) {
+    if (elapsed > 0.0 && actual > 0L) {
       forecast = Math.round(actual / elapsed);
       method = "Schedule elapsed-time burn-rate projection";
     } else {
       forecast = Math.max(actual, budget);
-      method = "Baseline fallback: project dates are unavailable or have not started";
+      method = actual == 0L
+          ? "Baseline fallback: no actual cost has been recorded yet"
+          : "Baseline fallback: project dates are unavailable or have not started";
     }
     Map<String, Object> result = new LinkedHashMap<>();
     result.put("projectId", projectId);
