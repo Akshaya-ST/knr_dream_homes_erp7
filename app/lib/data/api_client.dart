@@ -756,4 +756,98 @@ class ApiClient {
       _request('PATCH', '/hr/documents/$id/review', authenticated: true,
           body: {'status': status, 'remarks': remarks});
 
+  // ---- Ten ERP operations integrations ----------------------------------
+  Future<List<Map<String, dynamic>>> _erpList(String endpoint,
+      {Map<String, String>? query}) async {
+    final result = await _request('GET', endpoint,
+        authenticated: true, query: query);
+    final items = result['items'];
+    return items is List ? items.whereType<Map<String, dynamic>>().toList() : [];
+  }
+
+  Future<List<Map<String, dynamic>>> listTrainingCourses() =>
+      _erpList('/erp/training/courses');
+  Future<Map<String, dynamic>> createTrainingCourse(Map<String, dynamic> data) =>
+      _request('POST', '/erp/training/courses', authenticated: true, body: data);
+  Future<List<Map<String, dynamic>>> listTrainingAssignments({String? userId}) =>
+      _erpList('/erp/training/assignments',
+          query: userId == null ? null : {'userId': userId});
+  Future<Map<String, dynamic>> assignTraining(Map<String, dynamic> data) =>
+      _request('POST', '/erp/training/assignments', authenticated: true, body: data);
+  Future<Map<String, dynamic>> updateTrainingStatus(int id, String status,
+          {String? remarks}) =>
+      _request('PATCH', '/erp/training/assignments/$id',
+          authenticated: true, body: {'status': status, 'remarks': remarks});
+
+  Future<List<Map<String, dynamic>>> listVendors() => _erpList('/erp/vendors');
+  Future<Map<String, dynamic>> createVendor(Map<String, dynamic> data) =>
+      _request('POST', '/erp/vendors', authenticated: true, body: data);
+  Future<Map<String, dynamic>> updateVendorStatus(int id, String status) =>
+      _request('PATCH', '/erp/vendors/$id/status',
+          authenticated: true, body: {'status': status});
+
+  Future<List<Map<String, dynamic>>> listPurchaseRequests({String? projectId}) =>
+      _erpList('/erp/purchase-requests',
+          query: projectId == null ? null : {'projectId': projectId});
+  Future<Map<String, dynamic>> createPurchaseRequest(Map<String, dynamic> data) =>
+      _request('POST', '/erp/purchase-requests', authenticated: true, body: data);
+  Future<Map<String, dynamic>> reviewPurchaseRequest(int id, String status,
+          {String? remarks}) =>
+      _request('PATCH', '/erp/purchase-requests/$id/review',
+          authenticated: true, body: {'status': status, 'remarks': remarks});
+  Future<Map<String, dynamic>> updatePurchaseRequestStatus(int id, String status) =>
+      _request('PATCH', '/erp/purchase-requests/$id/status',
+          authenticated: true, body: {'status': status});
+
+  Future<List<Map<String, dynamic>>> listMaterialConsumption(String projectId) =>
+      _erpList('/erp/projects/$projectId/consumption');
+  Future<Map<String, dynamic>> recordMaterialConsumption(
+          String projectId, Map<String, dynamic> data) =>
+      _request('POST', '/erp/projects/$projectId/consumption',
+          authenticated: true, body: data);
+
+  Future<List<Map<String, dynamic>>> listEquipment({String? projectId}) =>
+      _erpList('/erp/equipment',
+          query: projectId == null ? null : {'projectId': projectId});
+  Future<Map<String, dynamic>> createEquipment(Map<String, dynamic> data) =>
+      _request('POST', '/erp/equipment', authenticated: true, body: data);
+  Future<List<Map<String, dynamic>>> listEquipmentMaintenance(int id) =>
+      _erpList('/erp/equipment/$id/maintenance');
+  Future<Map<String, dynamic>> addEquipmentMaintenance(
+          int id, Map<String, dynamic> data) =>
+      _request('POST', '/erp/equipment/$id/maintenance',
+          authenticated: true, body: data);
+
+  Future<List<Map<String, dynamic>>> listSiteInspections(String projectId) =>
+      _erpList('/erp/projects/$projectId/inspections');
+  Future<Map<String, dynamic>> scheduleSiteInspection(
+          String projectId, Map<String, dynamic> data) =>
+      _request('POST', '/erp/projects/$projectId/inspections',
+          authenticated: true, body: data);
+  Future<Map<String, dynamic>> updateSiteInspection(
+          int id, Map<String, dynamic> data) =>
+      _request('PATCH', '/erp/inspections/$id',
+          authenticated: true, body: data);
+
+  Future<List<Map<String, dynamic>>> listSupplierInvoices({String? projectId}) =>
+      _erpList('/erp/invoices',
+          query: projectId == null ? null : {'projectId': projectId});
+  Future<Map<String, dynamic>> createSupplierInvoice(Map<String, dynamic> data) =>
+      _request('POST', '/erp/invoices', authenticated: true, body: data);
+  Future<Map<String, dynamic>> recordSupplierInvoicePayment(
+          int id, num amount) =>
+      _request('PATCH', '/erp/invoices/$id/payment',
+          authenticated: true, body: {'paymentAmount': amount});
+
+  Future<Map<String, dynamic>> getCashFlowSummary(DateTime from, DateTime to) =>
+      _request('GET', '/erp/cash-flow', authenticated: true, query: {
+        'from': from.toIso8601String().substring(0, 10),
+        'to': to.toIso8601String().substring(0, 10),
+      });
+  Future<Map<String, dynamic>> getProjectProfitability(String projectId) =>
+      _request('GET', '/erp/projects/$projectId/profitability',
+          authenticated: true);
+  Future<Map<String, dynamic>> getErpAnalytics() =>
+      _request('GET', '/erp/analytics', authenticated: true);
+
 }
