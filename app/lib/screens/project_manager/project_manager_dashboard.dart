@@ -21,7 +21,7 @@ class ProjectManagerDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final btnWidth = (MediaQuery.of(context).size.width - 44) / 2;
+    final btnWidth = ((MediaQuery.of(context).size.width - 44) / 2).clamp(0.0, 320.0);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: const KnrHeader(
