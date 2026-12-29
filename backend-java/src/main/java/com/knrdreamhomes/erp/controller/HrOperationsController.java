@@ -80,8 +80,14 @@ public class HrOperationsController {
 
  @GetMapping("/documents")
  public Map<String,Object> listDocuments(@RequestParam(required=false) String userId,Authentication auth){
-  String target=userId==null||userId.isBlank()?actor(auth):userId;
-  if(!target.equals(actor(auth)))hrView(auth);
+  if(isHr(auth)) {
+   return Map.of("items", userId==null||userId.isBlank()
+       ? documents.findAllByOrderByUploadedAtDesc()
+       : documents.findByUserIdOrderByUploadedAtDesc(userId));
+  }
+  String target=actor(auth);
+  if(userId!=null&&!userId.isBlank()&&!target.equals(userId))
+   throw new SecurityException("Employees may only view their own documents.");
   return Map.of("items",documents.findByUserIdOrderByUploadedAtDesc(target));
  }
  @PostMapping(value="/documents",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
