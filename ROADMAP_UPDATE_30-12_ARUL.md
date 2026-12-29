@@ -16,6 +16,7 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 - Updated the HR Admin dashboard tile layout to calculate widths from its actual available constraints and clamp the result, avoiding invalid negative/overflow widths on narrow screens.
 - Added `update-30-12-arul` to the CI push and pull-request branch filters so this branch is eligible for automated checks.
 - The HR Attendance & Leave screen still requires browser reproduction and a full Flutter stack trace before its reported rendering exceptions can be considered resolved. Full dashboard, login and permission audits remain open.
+- Hardened HR Workforce Reports loading: prevents overlapping refreshes, catches unexpected load failures, preserves per-project assignment failures, and always clears the loading state when the screen remains mounted.
 
 ## Phase 10 — HR and employee management
 - [ ] Employee onboarding workflow.
