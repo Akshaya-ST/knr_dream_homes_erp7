@@ -1,5 +1,4 @@
-import 'dart:html' as html;
-import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../models/models.dart';
 import 'client_project_messages_screen.dart';
@@ -67,14 +66,10 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
       final id = widget.project['id'].toString();
       final bytes =
           await appState.api.downloadProjectDocument(id, doc['id'] as int);
-      final blob = html.Blob([bytes]);
-      final url = html.Url.createObjectUrlFromBlob(blob);
-      final anchor = html.AnchorElement(href: url)
-        ..download = doc['fileName']?.toString() ?? 'project-document';
-      html.document.body?.append(anchor);
-      anchor.click();
-      anchor.remove();
-      html.Url.revokeObjectUrl(url);
+      await FilePicker.platform.saveFile(
+        fileName: doc['fileName']?.toString() ?? 'project-document',
+        bytes: bytes,
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -85,24 +80,26 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
 
   Future<void> _uploadDocument() async {
     if (uploading) return;
-    final picker = html.FileUploadInputElement()
-      ..accept = '.pdf,.png,.jpg,.jpeg,.docx,.xlsx';
-    html.document.body?.append(picker);
-    final selected = picker.onChange.first;
-    picker.click();
-    await selected;
-    final file = picker.files?.isNotEmpty == true ? picker.files!.first : null;
-    picker.remove();
-    if (file == null) return;
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg', 'docx', 'xlsx'],
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final file = result.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to read the selected file.')),
+      );
+      return;
+    }
     setState(() => uploading = true);
     try {
-      final reader = html.FileReader();
-      reader.readAsArrayBuffer(file);
-      await reader.onLoad.first;
-      final buffer = reader.result as ByteBuffer;
       await appState.api.uploadProjectDocument(
         projectId: widget.project['id'].toString(),
-        bytes: Uint8List.view(buffer),
+        bytes: bytes,
         fileName: file.name,
         category: 'General',
       );
