@@ -229,7 +229,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
   bool get _canAdd => switch (tabs.index) {
     0 => [UserRole.hrAdmin,UserRole.superAdmin].contains(appState.currentUser?.role),
     1 => [UserRole.storePurchaseOfficer,UserRole.siteEngineer,UserRole.projectManager,UserRole.managingDirector,UserRole.superAdmin].contains(appState.currentUser?.role),
-    2 => [UserRole.storePurchaseOfficer,UserRole.managingDirector,UserRole.superAdmin].contains(appState.currentUser?.role),
+    2 => [UserRole.storePurchaseOfficer,UserRole.siteEngineer,UserRole.projectManager,UserRole.managingDirector,UserRole.superAdmin].contains(appState.currentUser?.role),
     3 => [UserRole.siteEngineer,UserRole.storePurchaseOfficer,UserRole.superAdmin,UserRole.managingDirector].contains(appState.currentUser?.role),
     4 || 5 => [UserRole.siteEngineer,UserRole.projectManager,UserRole.managingDirector,UserRole.superAdmin].contains(appState.currentUser?.role),
     6 => [UserRole.financeOfficer,UserRole.managingDirector,UserRole.superAdmin].contains(appState.currentUser?.role),
@@ -270,16 +270,21 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
 
   Widget? _actionsFor(Map<String,dynamic> item) {
     final status=(item['status'] ?? '').toString();
+    final role=appState.currentUser?.role;
+    final canApprovePurchase=[UserRole.projectManager,UserRole.managingDirector,UserRole.superAdmin].contains(role);
+    final canManagePurchase=[UserRole.storePurchaseOfficer,UserRole.managingDirector,UserRole.superAdmin].contains(role);
+    final canManageSite=[UserRole.siteEngineer,UserRole.projectManager,UserRole.managingDirector,UserRole.superAdmin].contains(role);
+    final canManageFinance=[UserRole.financeOfficer,UserRole.managingDirector,UserRole.superAdmin].contains(role);
     List<String> actions=[];
     if(tabs.index==0 && ['ASSIGNED','IN_PROGRESS'].contains(status)) actions=['IN_PROGRESS','COMPLETED'];
-    if(tabs.index==1 && status=='SUBMITTED') actions=['APPROVED','REJECTED'];
-    if(tabs.index==1 && status=='APPROVED') actions=['ORDERED'];
-    if(tabs.index==1 && status=='ORDERED') actions=['RECEIVED'];
-    if(tabs.index==2 && status=='ACTIVE') actions=['INACTIVE','BLOCKED'];
-    if(tabs.index==2 && status=='INACTIVE') actions=['ACTIVE'];
-    if(tabs.index==5 && ['SCHEDULED','IN_PROGRESS'].contains(status)) actions=['IN_PROGRESS','PASSED','FAILED','FOLLOW_UP'];
-    if(tabs.index==4) actions=['MAINTENANCE'];
-    if(tabs.index==6 && !['PAID','CANCELLED'].contains(status)) actions=['PAY'];
+    if(tabs.index==1 && status=='SUBMITTED' && canApprovePurchase) actions=['APPROVED','REJECTED'];
+    if(tabs.index==1 && status=='APPROVED' && canManagePurchase) actions=['ORDERED'];
+    if(tabs.index==1 && status=='ORDERED' && canManagePurchase) actions=['RECEIVED'];
+    if(tabs.index==2 && status=='ACTIVE' && canManagePurchase) actions=['INACTIVE','BLOCKED'];
+    if(tabs.index==2 && status=='INACTIVE' && canManagePurchase) actions=['ACTIVE'];
+    if(tabs.index==5 && ['SCHEDULED','IN_PROGRESS'].contains(status) && canManageSite) actions=['IN_PROGRESS','PASSED','FAILED','FOLLOW_UP'];
+    if(tabs.index==4 && canManageSite) actions=['MAINTENANCE'];
+    if(tabs.index==6 && !['PAID','CANCELLED'].contains(status) && canManageFinance) actions=['PAY'];
     if(actions.isEmpty) return null;
     return PopupMenuButton<String>(onSelected:(v)=>_action(item,v),itemBuilder:(_)=>actions.map((a)=>PopupMenuItem(value:a,child:Text(a))).toList());
   }
