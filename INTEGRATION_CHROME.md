@@ -501,3 +501,39 @@ psql -U postgres -d knr_erp_db -f database/migrations/V20261228_13__timesheet_ap
 ```
 
 For a fresh database, both `database/schema.sql` and `backend-java/src/main/resources/schema.sql` include the `employee_timesheets` table. The migration is manual; Spring Boot does not apply it automatically. Do not rerun it if it has already been applied.
+
+
+## 12. HR shift scheduling, payroll and employee documents
+
+The HR Operations screen is available from the HR Admin dashboard and the employee dashboard.
+
+For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261229_14__hr_shift_payroll_employee_documents.sql
+```
+
+Do not rerun a migration that has already been applied. Fresh database schema files also include the three HR tables.
+
+### Shift scheduling
+- `GET /api/hr/shifts?from=YYYY-MM-DD&to=YYYY-MM-DD` — HR Admin sees all shifts; employees see only their own.
+- `POST /api/hr/shifts` — HR Admin assigns a dated shift to an active employee.
+- `DELETE /api/hr/shifts/{id}` — HR Admin removes an assignment.
+- Each employee can have one shift record per date. Date ranges are limited to 93 days.
+- Start/end times and break minutes are stored per dated assignment. This version is date-based scheduling; it does not yet create recurring shift templates or automatically calculate attendance.
+
+### Payroll records
+- `GET /api/hr/payroll` — HR Admin sees all payroll records; employees see only their own.
+- `POST /api/hr/payroll` — HR Admin creates a draft payroll record with basic pay, allowances and deductions.
+- `PATCH /api/hr/payroll/{id}/status` — HR Admin moves a draft to approved and an approved record to paid (or cancels a record).
+- Net pay is calculated by the backend as basic pay + allowances - deductions. Negative values and duplicate employee/pay-period records are rejected.
+- This is payroll record management, not a statutory payroll engine. Tax, PF/ESI, overtime, payslip generation, bank transfer and statutory compliance calculations are not automated.
+
+### Employee documents
+- `GET /api/hr/documents` — HR Admin sees the document queue; employees see only their own documents.
+- `POST /api/hr/documents` (multipart fields: `file`, `documentType`, optional HR-only `userId`) — uploads a document to private server storage.
+- `GET /api/hr/documents/{id}/download` — downloads a document after ownership/HR authorization.
+- `PATCH /api/hr/documents/{id}/review` — HR Admin marks a document VERIFIED, REJECTED or PENDING.
+- Uploads use the existing secure storage service, which allows PDF, PNG, JPG, DOCX and XLSX files up to 20 MB and validates file signatures. Storage keys are not exposed in API responses.
+
+HR Admin manages shifts and payroll and reviews documents. Employees can view their own schedule, payroll records and documents, and upload their own documents. Run `flutter pub get` after pulling this branch because the document upload screen uses the `file_picker` package.
