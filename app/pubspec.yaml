@@ -16,6 +16,7 @@ dependencies:
 
   # Backend / REST API integration
   http: ^1.2.2
+  file_picker: ^8.1.7
 
   # Secure storage for JWT / access tokens / refresh tokens
   flutter_secure_storage: ^9.2.2
