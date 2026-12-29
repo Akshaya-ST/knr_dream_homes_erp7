@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
+import '../erp_operations_hub.dart';
 import 'site_engineer_active_employees_screen.dart';
 import 'site_engineer_quality_screen.dart';
 import 'site_engineer_labour_screen.dart';
@@ -84,6 +85,20 @@ class SiteEngineerDashboard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
+                    width: btnWidth,
+                    height: 140,
+                    child: DashboardSquareButton(
+                      icon: Icons.hub_outlined,
+                      label: 'Site Operations & Inspections',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ErpOperationsHub(),
+                        ),
+                      ),
+                    ),
+                ),
+                SizedBox(
                       width: btnWidth,
                       height: 140,
                       child: DashboardSquareButton(
