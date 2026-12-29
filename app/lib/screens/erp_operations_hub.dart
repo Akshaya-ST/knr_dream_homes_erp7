@@ -195,7 +195,13 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
           break;
         case 1:
           if (action == 'APPROVED' || action == 'REJECTED') {
-            await appState.api.reviewPurchaseRequest(id,action);
+            String? remarks;
+            if (action == 'REJECTED') {
+              final f = await _form('Rejection reason',['remarks']);
+              if (f == null) return;
+              remarks = f['remarks'];
+            }
+            await appState.api.reviewPurchaseRequest(id,action,remarks:remarks);
           } else {
             await appState.api.updatePurchaseRequestStatus(id,action);
           }
@@ -270,6 +276,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
     if(tabs.index==1 && status=='APPROVED') actions=['ORDERED'];
     if(tabs.index==1 && status=='ORDERED') actions=['RECEIVED'];
     if(tabs.index==2 && status=='ACTIVE') actions=['INACTIVE','BLOCKED'];
+    if(tabs.index==2 && status=='INACTIVE') actions=['ACTIVE'];
     if(tabs.index==5 && ['SCHEDULED','IN_PROGRESS'].contains(status)) actions=['IN_PROGRESS','PASSED','FAILED','FOLLOW_UP'];
     if(tabs.index==4) actions=['MAINTENANCE'];
     if(tabs.index==6 && !['PAID','CANCELLED'].contains(status)) actions=['PAY'];
