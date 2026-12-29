@@ -20,6 +20,8 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 
 - Capped employee, project-manager and MD dashboard tile widths so large desktop viewports do not create excessively wide cards; widths now remain constraint-safe on narrow viewports. This is a source-level layout hardening change and still requires the deferred browser verification.
 
+- Hardened Project Manager Reports loading: blocks overlapping refreshes, catches unexpected exceptions, clears the loading indicator in a mounted-safe finally block, and adds an explicit retry control when report data is incomplete or fails.
+
 ## Phase 10 — HR and employee management
 - [ ] Employee onboarding workflow.
 - [ ] Attendance regularization requests and approval.
