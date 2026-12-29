@@ -62,7 +62,7 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
 
   Future<void> _addShift() async {
     if (appState.users.isEmpty) await appState.refreshUsersRemote();
-    final employees = appState.users.where((u) => u.active && u.role != UserRole.client).toList();
+    final employees = appState.users.where((u) => u.active && u.role != UserRole.client && (canManage || u.id == appState.currentUser?.id)).toList();
     if (!mounted || employees.isEmpty) { _message('No active employees are available.'); return; }
     String userId = employees.first.id;
     String name = 'General';
@@ -235,12 +235,12 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
       Tab(text: 'Payroll', icon: Icon(Icons.payments_outlined)),
       Tab(text: 'Documents', icon: Icon(Icons.folder_outlined)),
     ])),
-    floatingActionButton: canManage ? AnimatedBuilder(animation: tabs, builder: (_,__) =>
-      FloatingActionButton.extended(
+    floatingActionButton: AnimatedBuilder(animation: tabs, builder: (_,__) =>
+      (canManage || tabs.index == 2) ? FloatingActionButton.extended(
         onPressed: tabs.index == 0 ? _addShift : tabs.index == 1 ? _addPayroll : _uploadDocument,
         icon: const Icon(Icons.add),
         label: Text(tabs.index == 0 ? 'Assign shift' : tabs.index == 1 ? 'Create payroll' : 'Upload document'),
-      )) : null,
+      ) : const SizedBox.shrink()),
     body: loading && shifts.isEmpty && payroll.isEmpty && documents.isEmpty
       ? const Center(child: CircularProgressIndicator())
       : error != null ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(error!)))
