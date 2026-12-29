@@ -25,8 +25,6 @@ class HrAdminDashboard extends StatelessWidget {
       listenable: appState,
       builder: (context, _) {
         final unread = appState.unreadTasksFor(UserRole.hrAdmin);
-        final btnWidth = (MediaQuery.of(context).size.width - 44) / 2;
-
         return Scaffold(
           backgroundColor: Colors.white,
           appBar: const KnrHeader(
@@ -52,7 +50,15 @@ class HrAdminDashboard extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Wrap(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final availableWidth = constraints.maxWidth.isFinite
+                        ? constraints.maxWidth
+                        : MediaQuery.sizeOf(context).width - 32;
+                    final btnWidth = ((availableWidth - 12) / 2)
+                        .clamp(0.0, availableWidth)
+                        .toDouble();
+                    return Wrap(
                   spacing: 12,
                   runSpacing: 12,
                   children: [
@@ -171,6 +177,8 @@ class HrAdminDashboard extends StatelessWidget {
                       ),
                     ),
                   ],
+                    );
+                  },
                 ),
               ),
               Padding(
