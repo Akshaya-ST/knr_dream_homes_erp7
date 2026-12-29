@@ -12,6 +12,11 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 - [ ] Verify employee, project manager, HR/admin and MD login flows.
 - [ ] Audit endpoint authorization and role-based UI access.
 
+### Phase 9 implementation log
+- Updated the HR Admin dashboard tile layout to calculate widths from its actual available constraints and clamp the result, avoiding invalid negative/overflow widths on narrow screens.
+- Added `update-30-12-arul` to the CI push and pull-request branch filters so this branch is eligible for automated checks.
+- The HR Attendance & Leave screen still requires browser reproduction and a full Flutter stack trace before its reported rendering exceptions can be considered resolved. Full dashboard, login and permission audits remain open.
+
 ## Phase 10 — HR and employee management
 - [ ] Employee onboarding workflow.
 - [ ] Attendance regularization requests and approval.
