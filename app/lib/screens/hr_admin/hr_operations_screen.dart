@@ -1,0 +1,312 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import '../../data/app_state.dart';
+import '../../models/models.dart';
+
+class HrOperationsScreen extends StatefulWidget {
+  const HrOperationsScreen({super.key});
+  @override
+  State<HrOperationsScreen> createState() => _HrOperationsScreenState();
+}
+
+class _HrOperationsScreenState extends State<HrOperationsScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController tabs;
+  bool loading = false;
+  String? error;
+  List<Map<String, dynamic>> shifts = [];
+  List<Map<String, dynamic>> payroll = [];
+  List<Map<String, dynamic>> documents = [];
+  DateTime from = DateTime.now();
+  DateTime to = DateTime.now().add(const Duration(days: 30));
+
+  bool get canManage => appState.currentUser?.role == UserRole.hrAdmin;
+
+  @override
+  void initState() {
+    super.initState();
+    tabs = TabController(length: 3, vsync: this);
+    _load();
+  }
+
+  @override
+  void dispose() { tabs.dispose(); super.dispose(); }
+
+  Future<void> _load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final values = await Future.wait([
+        appState.api.listHrShifts(from, to),
+        appState.api.listEmployeePayroll(),
+        appState.api.listEmployeeDocuments(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        shifts = values[0];
+        payroll = values[1];
+        documents = values[2];
+        loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { loading = false; error = e.toString(); });
+    }
+  }
+
+  void _message(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _addShift() async {
+    if (appState.users.isEmpty) await appState.refreshUsersRemote();
+    final employees = appState.users.where((u) => u.active && u.role != UserRole.client && (canManage || u.id == appState.currentUser?.id)).toList();
+    if (!mounted || employees.isEmpty) { _message('No active employees are available.'); return; }
+    String userId = employees.first.id;
+    String name = 'General';
+    DateTime day = DateTime.now();
+    TimeOfDay start = const TimeOfDay(hour: 9, minute: 0);
+    TimeOfDay end = const TimeOfDay(hour: 18, minute: 0);
+    final breakCtrl = TextEditingController(text: '60');
+    final notesCtrl = TextEditingController();
+    String? dialogError;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialog) => AlertDialog(
+        title: const Text('Assign employee shift'),
+        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(
+          mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(value: userId, isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Employee'),
+              items: employees.map((u) => DropdownMenuItem(value: u.id, child: Text(u.fullName))).toList(),
+              onChanged: (v) => setDialog(() => userId = v ?? userId)),
+            TextFormField(initialValue: name, decoration: const InputDecoration(labelText: 'Shift name'),
+              onChanged: (v) => name = v),
+            ListTile(contentPadding: EdgeInsets.zero, title: Text('Date: ${day.toLocal().toString().substring(0,10)}'),
+              trailing: const Icon(Icons.calendar_month), onTap: () async {
+                final picked = await showDatePicker(context: ctx, initialDate: day,
+                  firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                  lastDate: DateTime.now().add(const Duration(days: 365)));
+                if (picked != null) setDialog(() => day = picked);
+              }),
+            Row(children: [
+              Expanded(child: TextButton(onPressed: () async {
+                final v = await showTimePicker(context: ctx, initialTime: start);
+                if (v != null) setDialog(() => start = v);
+              }, child: Text('Start: ${start.format(ctx)}'))),
+              Expanded(child: TextButton(onPressed: () async {
+                final v = await showTimePicker(context: ctx, initialTime: end);
+                if (v != null) setDialog(() => end = v);
+              }, child: Text('End: ${end.format(ctx)}'))),
+            ]),
+            TextField(controller: breakCtrl, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Break minutes')),
+            TextField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Notes')),
+            if (dialogError != null) Text(dialogError!, style: const TextStyle(color: Colors.red)),
+          ],
+        ))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () async {
+            try {
+              await appState.api.createHrShift({
+                'userId': userId, 'shiftName': name.trim(),
+                'shiftDate': day.toIso8601String().substring(0,10),
+                'startTime': '${start.hour.toString().padLeft(2,'0')}:${start.minute.toString().padLeft(2,'0')}:00',
+                'endTime': '${end.hour.toString().padLeft(2,'0')}:${end.minute.toString().padLeft(2,'0')}:00',
+                'breakMinutes': int.parse(breakCtrl.text), 'notes': notesCtrl.text.trim(),
+              });
+              if (ctx.mounted) Navigator.pop(ctx);
+              await _load();
+            } catch (e) { setDialog(() => dialogError = e.toString()); }
+          }, child: const Text('Assign')),
+        ],
+      ),
+    ));
+    breakCtrl.dispose(); notesCtrl.dispose();
+  }
+
+  Future<void> _addPayroll() async {
+    if (appState.users.isEmpty) await appState.refreshUsersRemote();
+    final employees = appState.users.where((u) => u.active && u.role != UserRole.client).toList();
+    if (!mounted || employees.isEmpty) { _message('No active employees are available.'); return; }
+    String userId = employees.first.id;
+    final periodCtrl = TextEditingController(text: DateTime.now().toString().substring(0,7));
+    final basicCtrl = TextEditingController();
+    final allowanceCtrl = TextEditingController(text: '0');
+    final deductionCtrl = TextEditingController(text: '0');
+    final remarksCtrl = TextEditingController();
+    String? dialogError;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialog) => AlertDialog(
+        title: const Text('Create payroll record'),
+        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(
+          mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(value: userId, isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Employee'),
+              items: employees.map((u) => DropdownMenuItem(value: u.id, child: Text(u.fullName))).toList(),
+              onChanged: (v) => setDialog(() => userId = v ?? userId)),
+            TextField(controller: periodCtrl, decoration: const InputDecoration(labelText: 'Pay period (YYYY-MM)')),
+            TextField(controller: basicCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Basic pay')),
+            TextField(controller: allowanceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Allowances')),
+            TextField(controller: deductionCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Deductions')),
+            TextField(controller: remarksCtrl, decoration: const InputDecoration(labelText: 'Remarks')),
+            if (dialogError != null) Text(dialogError!, style: const TextStyle(color: Colors.red)),
+          ],
+        ))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () async {
+            try {
+              await appState.api.createEmployeePayroll({
+                'userId': userId, 'payPeriod': periodCtrl.text.trim(),
+                'basicPay': basicCtrl.text.trim(), 'allowances': allowanceCtrl.text.trim(),
+                'deductions': deductionCtrl.text.trim(), 'remarks': remarksCtrl.text.trim(),
+              });
+              if (ctx.mounted) Navigator.pop(ctx);
+              await _load();
+            } catch (e) { setDialog(() => dialogError = e.toString()); }
+          }, child: const Text('Save draft')),
+        ],
+      ),
+    ));
+    periodCtrl.dispose(); basicCtrl.dispose(); allowanceCtrl.dispose(); deductionCtrl.dispose(); remarksCtrl.dispose();
+  }
+
+  Future<void> _uploadDocument() async {
+    if (appState.users.isEmpty) await appState.refreshUsersRemote();
+    final employees = appState.users.where((u) => u.active && u.role != UserRole.client).toList();
+    if (!mounted || employees.isEmpty) { _message('No active employees are available.'); return; }
+    String userId = employees.first.id;
+    String type = 'Identity Proof';
+    final result = await showDialog<Map<String, String>>(context: context, builder: (ctx) {
+      return StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
+        title: const Text('Upload employee document'),
+        content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<String>(value: userId, isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Employee'),
+            items: employees.map((u) => DropdownMenuItem(value: u.id, child: Text(u.fullName))).toList(),
+            onChanged: (v) => setDialog(() => userId = v ?? userId)),
+          DropdownButtonFormField<String>(value: type,
+            decoration: const InputDecoration(labelText: 'Document type'),
+            items: const ['Identity Proof','Address Proof','Education Certificate','Employment Contract','Other']
+              .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+            onChanged: (v) => setDialog(() => type = v ?? type)),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, {'userId':userId,'type':type}), child: const Text('Choose file')),
+        ],
+      ));
+    });
+    if (result == null) return;
+    final picked = await FilePicker.platform.pickFiles(type: FileType.custom,
+      allowedExtensions: const ['pdf','png','jpg','jpeg','docx','xlsx'], withData: true);
+    if (picked == null || picked.files.single.bytes == null) return;
+    try {
+      await appState.api.uploadEmployeeDocument(bytes: picked.files.single.bytes!,
+        fileName: picked.files.single.name, documentType: result['type']!, userId: result['userId']);
+      _message('Document uploaded for review.');
+      await _load();
+    } catch (e) { _message(e.toString()); }
+  }
+
+  Future<void> _downloadDocument(Map<String,dynamic> d) async {
+    try {
+      final bytes = await appState.api.downloadEmployeeDocument(d['id'] as int);
+      await FilePicker.platform.saveFile(fileName: d['fileName']?.toString() ?? 'employee-document',
+          bytes: bytes);
+    } catch (e) { _message(e.toString()); }
+  }
+
+  Future<void> _reviewDocument(Map<String,dynamic> d, String status) async {
+    try {
+      await appState.api.reviewEmployeeDocument(d['id'] as int, status, '');
+      await _load();
+    } catch (e) { _message(e.toString()); }
+  }
+
+  Future<void> _payrollAction(Map<String,dynamic> p, String status) async {
+    try {
+      await appState.api.updateEmployeePayrollStatus(p['id'] as int, status);
+      await _load();
+    } catch (e) { _message(e.toString()); }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('HR Operations'), actions: [
+      IconButton(onPressed: loading ? null : _load, icon: const Icon(Icons.refresh)),
+    ], bottom: TabBar(controller: tabs, tabs: const [
+      Tab(text: 'Shifts', icon: Icon(Icons.schedule)),
+      Tab(text: 'Payroll', icon: Icon(Icons.payments_outlined)),
+      Tab(text: 'Documents', icon: Icon(Icons.folder_outlined)),
+    ])),
+    floatingActionButton: AnimatedBuilder(animation: tabs, builder: (_,__) =>
+      (canManage || tabs.index == 2) ? FloatingActionButton.extended(
+        onPressed: tabs.index == 0 ? _addShift : tabs.index == 1 ? _addPayroll : _uploadDocument,
+        icon: const Icon(Icons.add),
+        label: Text(tabs.index == 0 ? 'Assign shift' : tabs.index == 1 ? 'Create payroll' : 'Upload document'),
+      ) : const SizedBox.shrink()),
+    body: loading && shifts.isEmpty && payroll.isEmpty && documents.isEmpty
+      ? const Center(child: CircularProgressIndicator())
+      : error != null ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(error!)))
+      : TabBarView(controller: tabs, children: [
+        _shiftList(), _payrollList(), _documentList(),
+      ]),
+  );
+
+  Widget _shiftList() => RefreshIndicator(onRefresh: _load, child: ListView(
+    padding: const EdgeInsets.all(12), children: [
+      Text('Schedule window: ${from.toString().substring(0,10)} to ${to.toString().substring(0,10)}',
+        style: Theme.of(context).textTheme.bodySmall),
+      if (shifts.isEmpty) const ListTile(title: Text('No shifts scheduled in this period.')),
+      ...shifts.map((s) => Card(child: ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.access_time)),
+        title: Text('${s['employeeName']} • ${s['shiftName']}'),
+        subtitle: Text('${s['shiftDate']}  |  ${s['startTime']} – ${s['endTime']}\nBreak: ${s['breakMinutes']} minutes'),
+        isThreeLine: true,
+        trailing: canManage ? IconButton(icon: const Icon(Icons.delete_outline),
+          onPressed: () async { try { await appState.api.deleteHrShift(s['id'] as int); await _load(); } catch(e){_message(e.toString());} }) : null,
+      ))),
+    ],
+  ));
+
+  Widget _payrollList() => RefreshIndicator(onRefresh: _load, child: ListView(
+    padding: const EdgeInsets.all(12), children: [
+      if (payroll.isEmpty) const ListTile(title: Text('No payroll records available.')),
+      ...payroll.map((p) => Card(child: ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.receipt_long)),
+        title: Text('${p['employeeName']} • ${p['payPeriod']}'),
+        subtitle: Text('Net pay: ₹${p['netPay']}  |  Status: ${p['status']}\nBasic: ₹${p['basicPay']}  •  Allowances: ₹${p['allowances']}  •  Deductions: ₹${p['deductions']}'),
+        isThreeLine: true,
+        trailing: canManage && p['status'] == 'DRAFT'
+          ? IconButton(tooltip: 'Approve', icon: const Icon(Icons.check_circle_outline),
+              onPressed: () => _payrollAction(p,'APPROVED'))
+          : canManage && p['status'] == 'APPROVED'
+            ? IconButton(tooltip: 'Mark paid', icon: const Icon(Icons.paid_outlined),
+                onPressed: () => _payrollAction(p,'PAID')) : null,
+      ))),
+    ],
+  ));
+
+  Widget _documentList() => RefreshIndicator(onRefresh: _load, child: ListView(
+    padding: const EdgeInsets.all(12), children: [
+      if (documents.isEmpty) const ListTile(title: Text('No employee documents uploaded.')),
+      ...documents.map((d) => Card(child: ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.description_outlined)),
+        title: Text('${d['employeeName']} • ${d['documentType']}'),
+        subtitle: Text('${d['fileName']}  |  ${d['status']}'),
+        trailing: Wrap(children: [
+          IconButton(tooltip: 'Download', icon: const Icon(Icons.download_outlined),
+            onPressed: () => _downloadDocument(d)),
+          if (canManage && d['status'] == 'PENDING')
+            PopupMenuButton<String>(onSelected: (v) => _reviewDocument(d,v),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'VERIFIED', child: Text('Verify')),
+                PopupMenuItem(value: 'REJECTED', child: Text('Reject')),
+              ]),
+        ]),
+      ))),
+    ],
+  ));
+}

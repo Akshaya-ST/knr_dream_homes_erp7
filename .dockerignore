@@ -1,0 +1,12 @@
+.git
+**/.dart_tool
+**/build
+**/target
+**/.idea
+**/.vscode
+**/node_modules
+.env
+.env.*
+!.env.example
+uploads
+backend-java/uploads

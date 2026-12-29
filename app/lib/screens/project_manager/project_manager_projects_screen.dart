@@ -4,6 +4,10 @@ import '../../core/theme.dart';
 import '../../data/app_state.dart';
 import '../widgets/common.dart';
 import '../client/client_project_detail_screen.dart';
+import 'project_timeline_screen.dart';
+import '../finance_officer/finance_officer_project_finance_screen.dart';
+import 'project_governance_screen.dart';
+import 'project_reports_screen.dart';
 
 enum _ProjectTab { ongoing, completed, startNew }
 
@@ -180,10 +184,48 @@ class _ProjectManagerProjectsScreenState
                       builder: (_) => ClientProjectDetailScreen(project: p),
                     ),
                   ),
-                  trailing: IconButton(
-                    tooltip: 'Refresh projects',
-                    icon: const Icon(Icons.refresh),
-                    onPressed: appState.refreshProjectsRemote,
+                  trailing: Wrap(
+                    spacing: 0,
+                    children: [
+                      IconButton(
+                        tooltip: 'Project milestones and Gantt timeline',
+                        icon: const Icon(Icons.view_timeline_outlined),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ProjectTimelineScreen(project: p),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Project budget and cost forecast',
+                        icon: const Icon(Icons.account_balance_wallet_outlined),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => FinanceOfficerProjectFinanceScreen(
+                            initialProjectId: p['id']?.toString(), readOnly: true,
+                          ),
+                        )),
+                      ),
+                      IconButton(
+                        tooltip: 'Resource allocation and project risks',
+                        icon: const Icon(Icons.groups_2_outlined),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => ProjectGovernanceScreen(project: p),
+                        )),
+                      ),
+                      IconButton(
+                        tooltip: 'Project reports and timesheet approvals',
+                        icon: const Icon(Icons.assessment_outlined),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => ProjectReportsScreen(project: p),
+                        )),
+                      ),
+                      IconButton(
+                        tooltip: 'Refresh projects',
+                        icon: const Icon(Icons.refresh),
+                        onPressed: appState.refreshProjectsRemote,
+                      ),
+                    ],
                   ),
                 ),
               );

@@ -5,6 +5,10 @@ import '../../data/api_client.dart';
 import 'common.dart';
 import 'task_comments_dialog.dart';
 import 'task_progress_dialog.dart';
+import 'task_worklog_dialog.dart';
+import 'employee_timesheet_dialog.dart';
+import 'employee_performance_dialog.dart';
+import 'task_dependencies_dialog.dart';
 import '../client/client_project_detail_screen.dart';
 
 class EmployeeWorkScreen extends StatefulWidget {
@@ -41,6 +45,28 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
       ]);
       final projects = results[0];
       final tasks = results[1];
+      final enrichedTasks = await Future.wait(tasks.map((task) async {
+        final id = int.tryParse(task['id']?.toString() ?? '');
+        if (id == null || (task['projectId']?.toString() ?? '').isEmpty) {
+          return {...task, '_dependencyBlocked': false, '_blockedBy': <String>[]};
+        }
+        try {
+          final dependencyResult = await appState.api.listTaskDependencies(id);
+          final dependencies = (dependencyResult['items'] as List? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .where((dependency) => dependency['blocked'] == true)
+              .toList();
+          return {
+            ...task,
+            '_dependencyBlocked': dependencies.isNotEmpty,
+            '_blockedBy': dependencies
+                .map((dependency) => dependency['dependsOnTitle']?.toString() ?? 'Prerequisite task')
+                .toList(),
+          };
+        } catch (_) {
+          return {...task, '_dependencyBlocked': false, '_blockedBy': <String>[]};
+        }
+      }));
 
       final enrichedProjects = await Future.wait(projects.map((project) async {
         final id = project['id']?.toString();
@@ -73,7 +99,7 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
       if (!mounted) return;
       setState(() {
         _projects = enrichedProjects;
-        _tasks = tasks;
+        _tasks = enrichedTasks;
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -157,6 +183,29 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (_) => const EmployeeTimesheetDialog(),
+                            ),
+                            icon: const Icon(Icons.receipt_long_outlined),
+                            label: const Text('MY TIMESHEET'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (_) => const EmployeePerformanceDialog(managerView: false),
+                            ),
+                            icon: const Icon(Icons.insights_outlined),
+                            label: const Text('MY PERFORMANCE'),
+                          ),
+                        ],
+                      ),
                       Text('MY PROJECTS',
                           style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 8),
@@ -276,6 +325,8 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                   if ((task['reviewRemarks']?.toString() ?? '')
                                       .isNotEmpty)
                                     'Manager remarks: ${task['reviewRemarks']}',
+                                  if (task['_dependencyBlocked'] == true)
+                                    'BLOCKED • Waiting for: ${(task['_blockedBy'] as List? ?? []).join(', ')}',
                                 ].join(' • ')),
                                 const SizedBox(height: 8),
                                 Row(
@@ -300,6 +351,25 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                               spacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                if (!done && reviewStatus != 'PENDING_REVIEW')
+                                  IconButton(
+                                    tooltip: 'Record work time',
+                                    icon: const Icon(Icons.schedule_outlined),
+                                    onPressed: id == null ||
+                                            updating ||
+                                            (task['projectId']?.toString() ?? '').isEmpty
+                                        ? null
+                                        : () async {
+                                            final changed = await showDialog<bool>(
+                                              context: context,
+                                              builder: (_) => TaskWorklogDialog(
+                                                task: task,
+                                                allowCreate: true,
+                                              ),
+                                            );
+                                            if (changed == true && mounted) await _load();
+                                          },
+                                  ),
                                 if (!done && reviewStatus != 'PENDING_REVIEW')
                                   IconButton(
                                     tooltip: 'Update task progress',
@@ -338,6 +408,20 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                           ),
                                 ),
                                 IconButton(
+                                  tooltip: 'View prerequisite tasks',
+                                  icon: const Icon(Icons.account_tree_outlined),
+                                  onPressed: id == null ||
+                                          (task['projectId']?.toString() ?? '').isEmpty
+                                      ? null
+                                      : () => showDialog<void>(
+                                            context: context,
+                                            builder: (_) => TaskDependenciesDialog(
+                                              task: task,
+                                              managerView: false,
+                                            ),
+                                          ),
+                                ),
+                                IconButton(
                                   tooltip: 'Task discussion',
                                   icon: const Icon(Icons.forum_outlined),
                                   onPressed: id == null ||
@@ -358,10 +442,10 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
                                           child: CircularProgressIndicator(
                                               strokeWidth: 2))
                                       : TextButton(
-                                          onPressed: id == null
+                                          onPressed: id == null ||
+                                                  task['_dependencyBlocked'] == true
                                               ? null
-                                              : () =>
-                                                  _submitTaskForReview(task),
+                                              : () => _submitTaskForReview(task),
                                           child: Text(reviewStatus == 'REJECTED'
                                               ? 'RESUBMIT'
                                               : 'SUBMIT FOR REVIEW'),

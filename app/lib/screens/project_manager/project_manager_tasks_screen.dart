@@ -6,6 +6,10 @@ import '../../data/api_client.dart';
 import '../widgets/common.dart';
 import '../widgets/task_comments_dialog.dart';
 import '../widgets/task_progress_dialog.dart';
+import '../widgets/task_worklog_dialog.dart';
+import '../widgets/employee_performance_dialog.dart';
+import '../widgets/task_dependencies_dialog.dart';
+import 'project_worklog_report_dialog.dart';
 
 class ProjectManagerTasksScreen extends StatefulWidget {
   const ProjectManagerTasksScreen({super.key});
@@ -259,11 +263,38 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
               onRefresh: appState.refreshTasksRemote,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 180),
-                  Icon(Icons.task_alt, size: 44, color: KnrColors.muted),
-                  SizedBox(height: 12),
-                  Center(child: Text('No tasks found in the database.')),
+                children: [
+                  const SizedBox(height: 180),
+                  const Icon(Icons.task_alt, size: 44, color: KnrColors.muted),
+                  const SizedBox(height: 12),
+                  const Center(child: Text('No tasks found in the database.')),
+                  const SizedBox(height: 18),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => const ProjectWorklogReportDialog(),
+                          ),
+                          icon: const Icon(Icons.analytics_outlined),
+                          label: const Text('PROJECT LABOUR-HOUR REPORT'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => const EmployeePerformanceDialog(managerView: true),
+                          ),
+                          icon: const Icon(Icons.insights_outlined),
+                          label: const Text('EMPLOYEE PERFORMANCE'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             );
@@ -273,10 +304,40 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
             child: ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
-              itemCount: appState.remoteTasks.length,
+              itemCount: appState.remoteTasks.length + 2,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
-                final task = appState.remoteTasks[index];
+                if (index == 0) {
+                  return Card(
+                    elevation: 0,
+                    child: ListTile(
+                      leading: const Icon(Icons.assessment_outlined),
+                      title: const Text('Project labour-hour report'),
+                      subtitle: const Text('Review recorded hours by employee and task'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const ProjectWorklogReportDialog(),
+                      ),
+                    ),
+                  );
+                }
+                if (index == 1) {
+                  return Card(
+                    elevation: 0,
+                    child: ListTile(
+                      leading: const Icon(Icons.insights_outlined),
+                      title: const Text('Employee performance dashboard'),
+                      subtitle: const Text('Review task completion, workload, progress and hours'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const EmployeePerformanceDialog(managerView: true),
+                      ),
+                    ),
+                  );
+                }
+                final task = appState.remoteTasks[index - 2];
                 final done = task['done'] == true;
                 final title = task['title']?.toString() ?? 'Untitled task';
                 final description = task['project']?.toString() ?? '';
@@ -334,6 +395,19 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                       runSpacing: 0,
                       children: [
                         IconButton(
+                          tooltip: 'View task worklogs',
+                          icon: const Icon(Icons.schedule_outlined),
+                          onPressed: (task['projectId']?.toString() ?? '').isEmpty
+                              ? null
+                              : () => showDialog<void>(
+                                    context: context,
+                                    builder: (_) => TaskWorklogDialog(
+                                      task: task,
+                                      allowCreate: false,
+                                    ),
+                                  ),
+                        ),
+                        IconButton(
                           tooltip: 'View progress history',
                           icon: const Icon(Icons.timeline_outlined),
                           onPressed:
@@ -379,6 +453,19 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
                                         builder: (_) =>
                                             TaskCommentsDialog(task: task),
                                       ),
+                        ),
+                        IconButton(
+                          tooltip: 'Manage task dependencies',
+                          icon: const Icon(Icons.account_tree_outlined),
+                          onPressed: (task['projectId']?.toString() ?? '').isEmpty
+                              ? null
+                              : () => showDialog<void>(
+                                    context: context,
+                                    builder: (_) => TaskDependenciesDialog(
+                                      task: task,
+                                      managerView: true,
+                                    ),
+                                  ),
                         ),
                         IconButton(
                           tooltip: 'Reassign task / change deadline',

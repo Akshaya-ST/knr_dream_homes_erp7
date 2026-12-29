@@ -388,6 +388,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   title VARCHAR(200),
   project VARCHAR(200),
   project_id VARCHAR(20),
+  start_date DATE,
   due_date DATE,
   assigned_to VARCHAR(20),
   created_by VARCHAR(20),
@@ -445,6 +446,26 @@ CREATE TABLE IF NOT EXISTS task_attachments (
 CREATE INDEX IF NOT EXISTS idx_task_attachments_task_uploaded
   ON task_attachments(task_id, uploaded_at DESC);
 
+CREATE TABLE IF NOT EXISTS task_worklogs (
+  id SERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  project_id VARCHAR(20) NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  user_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  employee_name VARCHAR(120) NOT NULL,
+  task_title VARCHAR(200) NOT NULL,
+  work_date DATE NOT NULL,
+  hours NUMERIC(6,2) NOT NULL CHECK (hours > 0 AND hours <= 24),
+  description VARCHAR(1000),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_task_worklogs_task_date
+  ON task_worklogs(task_id, work_date DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_task_worklogs_user_date
+  ON task_worklogs(user_id, work_date DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_task_worklogs_project_date
+  ON task_worklogs(project_id, work_date DESC, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS audit_logs (
   id VARCHAR(20) PRIMARY KEY,
   user_id VARCHAR(20),
@@ -461,3 +482,226 @@ CREATE INDEX IF NOT EXISTS idx_documents_project ON project_documents(project_id
 CREATE INDEX IF NOT EXISTS idx_notifications_role ON notifications(user_role, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_approvals_status ON approval_requests(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_tasks_project_due ON tasks(project_id, due_date ASC);
+
+-- Task prerequisites / dependency graph
+CREATE TABLE IF NOT EXISTS task_dependencies (
+  id BIGSERIAL PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  depends_on_task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  created_by VARCHAR(20) NOT NULL REFERENCES users(id),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT uq_task_dependency_pair UNIQUE(task_id, depends_on_task_id),
+  CONSTRAINT chk_task_dependency_not_self CHECK (task_id <> depends_on_task_id)
+);
+CREATE INDEX IF NOT EXISTS idx_task_dependencies_prerequisite ON task_dependencies(depends_on_task_id);
+CREATE INDEX IF NOT EXISTS idx_task_dependencies_task ON task_dependencies(task_id);
+
+
+-- Project milestones and planned task schedule
+CREATE TABLE IF NOT EXISTS project_milestones (
+  id BIGSERIAL PRIMARY KEY,
+  project_id VARCHAR(20) NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  title VARCHAR(160) NOT NULL,
+  description VARCHAR(1000),
+  target_date DATE,
+  completed_date DATE,
+  progress INTEGER NOT NULL DEFAULT 0 CHECK (progress >= 0 AND progress <= 100),
+  status VARCHAR(20) NOT NULL DEFAULT 'OPEN'
+    CHECK (status IN ('OPEN', 'IN_PROGRESS', 'COMPLETED')),
+  created_by VARCHAR(20) NOT NULL REFERENCES users(id),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_project_milestones_project_target
+  ON project_milestones(project_id, target_date, id);
+CREATE INDEX IF NOT EXISTS idx_tasks_project_schedule
+  ON tasks(project_id, start_date, due_date);
+
+
+-- Project resource allocation and risk register
+CREATE TABLE IF NOT EXISTS project_resource_allocations (
+  id BIGSERIAL PRIMARY KEY,
+  project_id VARCHAR(20) NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  user_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  allocation_percent INTEGER NOT NULL CHECK (allocation_percent BETWEEN 1 AND 100),
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  notes VARCHAR(500),
+  created_by VARCHAR(20) NOT NULL REFERENCES users(id),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_resource_allocation_dates CHECK (end_date >= start_date)
+);
+CREATE INDEX IF NOT EXISTS idx_resource_allocations_project_dates ON project_resource_allocations(project_id, start_date, end_date);
+CREATE INDEX IF NOT EXISTS idx_resource_allocations_user_dates ON project_resource_allocations(user_id, start_date, end_date);
+
+CREATE TABLE IF NOT EXISTS project_risks (
+  id BIGSERIAL PRIMARY KEY,
+  project_id VARCHAR(20) NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  title VARCHAR(160) NOT NULL,
+  description VARCHAR(2000),
+  category VARCHAR(80) NOT NULL,
+  likelihood INTEGER NOT NULL CHECK (likelihood BETWEEN 1 AND 5),
+  impact INTEGER NOT NULL CHECK (impact BETWEEN 1 AND 5),
+  mitigation_plan VARCHAR(2000),
+  owner_id VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
+  target_date DATE,
+  status VARCHAR(20) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'MITIGATING', 'RESOLVED', 'CLOSED')),
+  created_by VARCHAR(20) NOT NULL REFERENCES users(id),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_project_risks_project_status ON project_risks(project_id, status, updated_at DESC);
+
+
+-- Employee timesheet submission and approval
+CREATE TABLE IF NOT EXISTS employee_timesheets (
+  id BIGSERIAL PRIMARY KEY,
+  project_id VARCHAR(20) NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  user_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  employee_name VARCHAR(120) NOT NULL,
+  period_start DATE NOT NULL,
+  period_end DATE NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED'
+    CHECK (status IN ('SUBMITTED','APPROVED','REJECTED')),
+  submitted_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  reviewed_by VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at TIMESTAMP,
+  remarks VARCHAR(2000),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_timesheet_period CHECK (period_end >= period_start),
+  CONSTRAINT uq_timesheet_period UNIQUE(project_id,user_id,period_start,period_end)
+);
+CREATE INDEX IF NOT EXISTS idx_employee_timesheets_project_status
+  ON employee_timesheets(project_id,status,submitted_at);
+CREATE INDEX IF NOT EXISTS idx_employee_timesheets_user
+  ON employee_timesheets(user_id,submitted_at DESC);
+
+
+-- HR shift scheduling, payroll records and employee document metadata
+CREATE TABLE IF NOT EXISTS employee_shifts (
+  id BIGSERIAL PRIMARY KEY,
+  user_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  employee_name VARCHAR(120) NOT NULL,
+  shift_name VARCHAR(80) NOT NULL,
+  shift_date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  break_minutes INTEGER NOT NULL DEFAULT 0 CHECK (break_minutes BETWEEN 0 AND 240),
+  notes VARCHAR(500),
+  created_by VARCHAR(20) NOT NULL REFERENCES users(id),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT uq_employee_shift_day UNIQUE (user_id, shift_date)
+);
+CREATE INDEX IF NOT EXISTS idx_employee_shift_date ON employee_shifts(user_id, shift_date);
+
+CREATE TABLE IF NOT EXISTS employee_payroll (
+  id BIGSERIAL PRIMARY KEY,
+  user_id VARCHAR(20) NOT NULL REFERENCES users(id),
+  employee_name VARCHAR(120) NOT NULL,
+  pay_period VARCHAR(7) NOT NULL CHECK (pay_period ~ '^\\d{4}-(0[1-9]|1[0-2])$'),
+  basic_pay NUMERIC(14,2) NOT NULL CHECK (basic_pay >= 0),
+  allowances NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (allowances >= 0),
+  deductions NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (deductions >= 0),
+  net_pay NUMERIC(14,2) NOT NULL CHECK (net_pay >= 0),
+  status VARCHAR(20) NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT','APPROVED','PAID','CANCELLED')),
+  payment_date DATE,
+  remarks VARCHAR(500),
+  created_by VARCHAR(20) NOT NULL REFERENCES users(id),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CONSTRAINT uq_employee_payroll_period UNIQUE (user_id, pay_period)
+);
+CREATE INDEX IF NOT EXISTS idx_employee_payroll_period ON employee_payroll(pay_period DESC);
+
+CREATE TABLE IF NOT EXISTS employee_documents (
+  id BIGSERIAL PRIMARY KEY,
+  user_id VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  employee_name VARCHAR(120) NOT NULL,
+  document_type VARCHAR(80) NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  storage_key VARCHAR(80) NOT NULL,
+  uploaded_by VARCHAR(20) NOT NULL REFERENCES users(id),
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','VERIFIED','REJECTED')),
+  remarks VARCHAR(500),
+  uploaded_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_employee_documents_user ON employee_documents(user_id, uploaded_at DESC);
+
+
+-- Ten-integration ERP operations extension (see V20261229_15 migration)
+CREATE TABLE IF NOT EXISTS training_courses (
+ id BIGSERIAL PRIMARY KEY, title VARCHAR(160) NOT NULL, description VARCHAR(2000),
+ provider VARCHAR(160), duration_hours NUMERIC(7,2) NOT NULL DEFAULT 0 CHECK(duration_hours>=0),
+ mandatory BOOLEAN NOT NULL DEFAULT FALSE, active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_by VARCHAR(20) NOT NULL REFERENCES users(id), created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS employee_training_records (
+ id BIGSERIAL PRIMARY KEY, course_id BIGINT NOT NULL REFERENCES training_courses(id),
+ user_id VARCHAR(20) NOT NULL REFERENCES users(id), assigned_by VARCHAR(20) NOT NULL REFERENCES users(id),
+ due_date DATE, status VARCHAR(20) NOT NULL DEFAULT 'ASSIGNED' CHECK(status IN('ASSIGNED','IN_PROGRESS','COMPLETED','WAIVED')),
+ completed_at TIMESTAMP, remarks VARCHAR(500), created_at TIMESTAMP NOT NULL DEFAULT NOW(), UNIQUE(course_id,user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_training_user_status ON employee_training_records(user_id,status);
+CREATE TABLE IF NOT EXISTS vendors (
+ id BIGSERIAL PRIMARY KEY, name VARCHAR(160) NOT NULL, contact_person VARCHAR(120), phone VARCHAR(30),
+ email VARCHAR(160), address VARCHAR(500), tax_reference VARCHAR(40), category VARCHAR(80),
+ status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK(status IN('ACTIVE','INACTIVE','BLOCKED')),
+ notes VARCHAR(1000), created_by VARCHAR(20) NOT NULL REFERENCES users(id), created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_vendors_email ON vendors(LOWER(email)) WHERE email IS NOT NULL AND email<>'';
+CREATE TABLE IF NOT EXISTS purchase_requests (
+ id BIGSERIAL PRIMARY KEY, project_id VARCHAR(20) NOT NULL REFERENCES projects(id),
+ vendor_id BIGINT REFERENCES vendors(id), requested_by VARCHAR(20) NOT NULL REFERENCES users(id),
+ item_name VARCHAR(160) NOT NULL, quantity NUMERIC(14,3) NOT NULL CHECK(quantity>0), unit VARCHAR(30) NOT NULL,
+ estimated_unit_cost NUMERIC(14,2) NOT NULL CHECK(estimated_unit_cost>=0),
+ estimated_total NUMERIC(16,2) NOT NULL CHECK(estimated_total>=0), needed_by DATE, justification VARCHAR(1000),
+ status VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED' CHECK(status IN('SUBMITTED','APPROVED','REJECTED','ORDERED','RECEIVED','CANCELLED')),
+ reviewed_by VARCHAR(20) REFERENCES users(id), reviewed_at TIMESTAMP, review_remarks VARCHAR(500), created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_purchase_requests_project_status ON purchase_requests(project_id,status,created_at DESC);
+CREATE TABLE IF NOT EXISTS material_consumptions (
+ id BIGSERIAL PRIMARY KEY, project_id VARCHAR(20) NOT NULL REFERENCES projects(id),
+ material_name VARCHAR(120) NOT NULL, quantity NUMERIC(14,3) NOT NULL CHECK(quantity>0), unit VARCHAR(30) NOT NULL,
+ unit_cost NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK(unit_cost>=0), stage_number INTEGER, consumed_on DATE NOT NULL DEFAULT CURRENT_DATE,
+ recorded_by VARCHAR(20) NOT NULL REFERENCES users(id), remarks VARCHAR(500), created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_material_consumption_project_date ON material_consumptions(project_id,consumed_on DESC);
+CREATE TABLE IF NOT EXISTS equipment_assets (
+ id BIGSERIAL PRIMARY KEY, project_id VARCHAR(20) REFERENCES projects(id), asset_name VARCHAR(160) NOT NULL,
+ asset_code VARCHAR(60) UNIQUE, category VARCHAR(80), serial_number VARCHAR(100), location VARCHAR(160),
+ condition_status VARCHAR(20) NOT NULL DEFAULT 'GOOD' CHECK(condition_status IN('NEW','GOOD','FAIR','POOR','OUT_OF_SERVICE')),
+ acquired_on DATE, next_maintenance_on DATE, notes VARCHAR(500), created_by VARCHAR(20) NOT NULL REFERENCES users(id),
+ created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS equipment_maintenance (
+ id BIGSERIAL PRIMARY KEY, equipment_id BIGINT NOT NULL REFERENCES equipment_assets(id) ON DELETE CASCADE,
+ maintenance_date DATE NOT NULL DEFAULT CURRENT_DATE, maintenance_type VARCHAR(80) NOT NULL,
+ cost NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK(cost>=0), performed_by VARCHAR(120), next_due_date DATE,
+ remarks VARCHAR(500), recorded_by VARCHAR(20) NOT NULL REFERENCES users(id), created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS site_inspections (
+ id BIGSERIAL PRIMARY KEY, project_id VARCHAR(20) NOT NULL REFERENCES projects(id), title VARCHAR(160) NOT NULL,
+ inspection_type VARCHAR(80) NOT NULL, scheduled_on DATE NOT NULL, inspector_id VARCHAR(20) REFERENCES users(id),
+ status VARCHAR(20) NOT NULL DEFAULT 'SCHEDULED' CHECK(status IN('SCHEDULED','IN_PROGRESS','PASSED','FAILED','FOLLOW_UP')),
+ findings VARCHAR(2000), corrective_action VARCHAR(1000), completed_at TIMESTAMP,
+ created_by VARCHAR(20) NOT NULL REFERENCES users(id), created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_site_inspections_project_date ON site_inspections(project_id,scheduled_on DESC);
+CREATE TABLE IF NOT EXISTS supplier_invoices (
+ id BIGSERIAL PRIMARY KEY, project_id VARCHAR(20) REFERENCES projects(id), vendor_id BIGINT REFERENCES vendors(id),
+ invoice_number VARCHAR(80) NOT NULL, invoice_date DATE NOT NULL, due_date DATE,
+ amount NUMERIC(16,2) NOT NULL CHECK(amount>0), paid_amount NUMERIC(16,2) NOT NULL DEFAULT 0 CHECK(paid_amount>=0 AND paid_amount<=amount),
+ status VARCHAR(20) NOT NULL DEFAULT 'UNPAID' CHECK(status IN('UNPAID','PART_PAID','PAID','OVERDUE','CANCELLED')),
+ notes VARCHAR(500), created_by VARCHAR(20) NOT NULL REFERENCES users(id), created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+ UNIQUE(vendor_id,invoice_number)
+);
+CREATE INDEX IF NOT EXISTS idx_supplier_invoices_due ON supplier_invoices(due_date,status);
+
+
+CREATE TABLE IF NOT EXISTS supplier_invoice_payments (
+ id BIGSERIAL PRIMARY KEY, invoice_id BIGINT NOT NULL REFERENCES supplier_invoices(id) ON DELETE CASCADE,
+ amount NUMERIC(16,2) NOT NULL CHECK(amount>0), payment_date DATE NOT NULL DEFAULT CURRENT_DATE,
+ reference VARCHAR(120), remarks VARCHAR(500), recorded_by VARCHAR(20) NOT NULL REFERENCES users(id),
+ created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_invoice_payments_invoice_date ON supplier_invoice_payments(invoice_id,payment_date DESC);

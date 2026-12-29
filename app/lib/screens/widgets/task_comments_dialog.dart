@@ -1,5 +1,4 @@
-import 'dart:html' as html;
-import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/api_client.dart';
@@ -87,16 +86,23 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
 
   Future<void> _uploadAttachment() async {
     if (_uploading) return;
-    final picker = html.FileUploadInputElement()
-      ..accept = '.pdf,.png,.jpg,.jpeg,.docx,.xlsx';
-    html.document.body?.append(picker);
-    final selected = picker.onChange.first;
-    picker.click();
-    await selected;
-    final file = picker.files?.isNotEmpty == true ? picker.files!.first : null;
-    picker.remove();
-    if (file == null) return;
-    if (file.size > 20 * 1024 * 1024) {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg', 'docx', 'xlsx'],
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final file = result.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to read the selected file.')),
+        );
+      }
+      return;
+    }
+    if (bytes.length > 20 * 1024 * 1024) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -107,13 +113,9 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
     }
     setState(() => _uploading = true);
     try {
-      final reader = html.FileReader();
-      reader.readAsArrayBuffer(file);
-      await reader.onLoad.first;
-      final buffer = reader.result as ByteBuffer;
       await appState.api.uploadTaskAttachment(
         taskId: _taskId,
-        bytes: Uint8List.view(buffer),
+        bytes: bytes,
         fileName: file.name,
       );
       await _loadComments();
@@ -142,14 +144,10 @@ class _TaskCommentsDialogState extends State<TaskCommentsDialog> {
     if (id == null) return;
     try {
       final bytes = await appState.api.downloadTaskAttachment(_taskId, id);
-      final blob = html.Blob([bytes]);
-      final url = html.Url.createObjectUrlFromBlob(blob);
-      final anchor = html.AnchorElement(href: url)
-        ..download = attachment['fileName']?.toString() ?? 'task-attachment';
-      html.document.body?.append(anchor);
-      anchor.click();
-      anchor.remove();
-      html.Url.revokeObjectUrl(url);
+      await FilePicker.platform.saveFile(
+        fileName: attachment['fileName']?.toString() ?? 'task-attachment',
+        bytes: bytes,
+      );
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)

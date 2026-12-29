@@ -343,3 +343,269 @@ Employees assigned to a linked task can post progress updates from My Assigned T
   psql -U postgres -d knr_erp_db -f database/migrations/V20261227_08__task_progress_tracking.sql
 
 The updated database/schema.sql and backend schema include the progress fields and history table for fresh database setup.
+
+## 23. Task time tracking and employee worklogs
+
+Employees can record daily hours against tasks assigned to them. Each worklog stores the task, project, employee identity, work date, hours, optional work summary, and creation timestamp. The employee task list includes a **Record work time** action and a task worklog history view. Project Manager task cards include a read-only worklog history action and a project labour-hour report grouped by employee and task.
+
+Authenticated endpoints:
+
+- `POST /api/tasks/{taskId}/worklogs` — the assigned employee records `workDate` (YYYY-MM-DD), `hours` (positive decimal up to 24), and optional `description` (up to 1,000 characters).
+- `GET /api/tasks/{taskId}/worklogs` — returns task worklog entries and total hours; access is limited to the assigned employee, task creator, or Project Manager-level users with project access.
+- `GET /api/worklogs/me?from=YYYY-MM-DD&to=YYYY-MM-DD` — returns the authenticated employee's own worklogs for the requested date range (defaults to the current month).
+- `GET /api/projects/{projectId}/worklogs/report?from=YYYY-MM-DD&to=YYYY-MM-DD` — Project Manager-level users can view project entries, total hours, hours by employee, and hours by task. The date range is limited to one year.
+
+The backend rejects future work dates, entries over 24 hours, daily totals over 24 hours per employee, worklogs against unlinked tasks, and entries after a task is submitted for review or approved. Worklogs are append-only; correction or deletion is not exposed in this integration. Recording a worklog creates a project activity event, an audit entry, and notifications to the task creator and Project Manager role.
+
+For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_09__task_time_tracking_worklogs.sql
+```
+
+The updated `database/schema.sql` and backend schema include the table for fresh database setup. This integration records manually entered daily hours; it is not a live start/stop punch clock or payroll calculation. Employee timesheet approval is now implemented as a separate project-scoped workflow.
+
+## 24. Employee performance dashboard
+
+The Employee Work screen now provides **My Performance**, and the Project Manager task screen provides an **Employee Performance Dashboard**.
+
+- `GET /api/performance/me?from=YYYY-MM-DD&to=YYYY-MM-DD` returns the signed-in user's task summary, current task progress, completed/pending/overdue/review counts, worklog hours for the selected date range, and the latest progress updates authored by that user.
+- `GET /api/performance/employees?from=YYYY-MM-DD&to=YYYY-MM-DD` is restricted to Project Manager-level roles and returns a dashboard for active Employees, Trainees, and Site Engineers. Each employee summary includes task counts, overdue work, tasks awaiting review, average current task progress, worklog hours in the selected date range, assigned task details, and recent progress updates.
+- The Project Manager overview shows employee count, completed and pending staff tasks, total recorded staff hours, and expandable employee cards with task-level details.
+- The employee view shows the signed-in employee's own summary only. The endpoint derives the employee identity from the authenticated session; a caller cannot request another employee's private summary by changing an ID.
+- The date range is limited to one year. It filters worklog hours; task status and average progress reflect current task state, not a historical snapshot as of the selected dates.
+- Progress history displays up to the latest 10 updates from the employee's latest 50 authored updates. Worklog totals use existing task worklog records.
+- No database migration is required. This integration reuses the tasks, task_progress_updates, task_worklogs, and users tables.
+
+This dashboard is an operational workload and task-progress view. It is not a formal HR appraisal, payroll calculation, or automated employee ranking system. Task counts and logged hours should be interpreted in project context rather than as a standalone measure of employee quality.
+
+
+
+## 25. Task dependencies and blocked-work control
+
+Project Managers can define prerequisite relationships between tasks in the same project from the task card's **Manage task dependencies** action. Employees can open **View prerequisite tasks** to see which prerequisites are still waiting for approval.
+
+- `GET /api/tasks/{taskId}/dependencies` returns the prerequisite list and whether the task is blocked.
+- `POST /api/tasks/{taskId}/dependencies` accepts `{"dependsOnTaskId": 123}`. Only Project Manager-level roles can add dependencies.
+- `DELETE /api/tasks/{taskId}/dependencies/{dependencyId}` removes a dependency and is restricted to Project Manager-level roles.
+- `GET /api/projects/{projectId}/dependencies` returns the project's dependency edges and blocked-task count for Project Manager-level users.
+- Both tasks must belong to the same linked project. Self-dependencies, duplicate links, and circular dependency chains are rejected.
+- A prerequisite is complete only when it is approved through the task review workflow (`done=true` and `approvalStatus=APPROVED`). Progress percentage alone does not unblock dependent tasks.
+- The backend blocks employee submission for review and manager approval while any prerequisite remains incomplete. The rule is enforced server-side.
+- When a prerequisite is approved, assignees of dependent tasks are notified once all of that task's prerequisites are approved. If several prerequisites are approved at different times, the notification is sent when the final prerequisite becomes approved.
+- Apply this migration once to an existing database from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_10__task_dependencies.sql
+```
+
+Fresh database setup includes the `task_dependencies` table in both schema files. This integration provides task-level prerequisite relationships; it does not yet calculate a critical path or display a Gantt chart.
+
+
+## 26. Project milestone management
+
+The Project Manager Projects screen now has a **Project milestones and Gantt timeline** action for each project. The milestone panel supports creation, editing, progress updates, target dates, and deletion.
+
+Authenticated endpoints:
+
+- `GET /api/projects/{projectId}/milestones` — list project milestones for users who can access the project.
+- `POST /api/projects/{projectId}/milestones` — create a milestone; Project Manager-level role required. Body: `{"title":"Foundation complete","description":"...","targetDate":"2027-01-30","progress":0}`.
+- `PUT /api/projects/{projectId}/milestones/{milestoneId}` — update title, description, target date, progress, or status; Project Manager-level role required.
+- `DELETE /api/projects/{projectId}/milestones/{milestoneId}` — delete a milestone; Project Manager-level role required.
+
+Milestone progress is constrained to 0–100. Status is OPEN, IN_PROGRESS, or COMPLETED; setting progress to 100 completes the milestone and records its completion date. Project access is checked on every endpoint, and milestone changes are added to the project activity history.
+
+## 27. Task calendar and Gantt timeline
+
+The same Project Timeline screen includes a monthly date picker with a daily agenda and a horizontal Gantt-style schedule. It combines task planned start/due dates, milestone target dates, task assignment, completion state, and task dependency edges.
+
+- Task planned start dates are stored in `tasks.start_date`; existing due dates remain in `tasks.due_date`.
+- `POST /api/tasks` accepts the task `startDate` field when creating a task.
+- `PATCH /api/tasks/{id}` accepts `startDate` and `dueDate`; the backend rejects a start date later than the due date and notifies the assigned employee when the schedule changes.
+- The Gantt rows provide a task schedule editor. Milestone target dates appear as milestone rows.
+- The calendar agenda lists tasks scheduled across the selected date and milestones targeted for that date.
+- Dependency links are displayed in the Gantt task details; blocked tasks are highlighted.
+
+## 28. Database migration — milestones and task timeline
+
+Apply this migration once to an existing PostgreSQL database from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261227_11__milestones_and_task_timeline.sql
+```
+
+Fresh database setup includes the milestone table and task start-date column in both schema files. Existing task records remain valid; their start date is initially NULL, and the Gantt view uses their due date as a one-day schedule marker until a planned start date is entered.
+
+The Gantt view displays up to 365 days in one horizontal range and is a visual schedule, not a resource-loaded critical-path calculation. The calendar agenda and Gantt view use the project's current task and milestone dates; they do not create recurring events or external calendar invitations.
+
+
+## Project Budget vs Actual and Cost Forecasting
+- Project Managers can open the wallet icon on a project card to view approved budget, recorded actual cost, remaining budget, utilization, and cost-at-completion forecast. This is read-only for Project Managers.
+- Finance Officers manage project cost categories and financial records from Project Finance.
+- Forecast API: GET /api/finance/projects/{projectId}/budget-forecast
+- Approved budget is the sum of project cost-item estimates plus approved BOQ variations. Pending variations are excluded. Actual cost is the sum of recorded actuals on those cost items.
+- Forecasting uses actual cost divided by the elapsed fraction of the project schedule when valid start and target dates are available. If dates are unavailable or the project has not started, the forecast falls back to the greater of actual cost and approved budget.
+- The forecast is an operational planning estimate. It does not replace approved accounting entries or reconcile transaction-ledger expenses automatically.
+- Project Managers receive finance view permission only; existing finance create/edit permissions remain restricted to authorized finance roles.
+- No database migration is required because this integration reuses project_cost_items, variation_costs, and projects schedule dates.
+
+
+## Project Resource Allocation and Risk Management
+
+The Project Manager Projects screen includes a **Resource allocation and project risks** action for each project.
+
+### Resource allocation
+- Add, edit, and remove project resource allocations for existing project team members.
+- Each allocation records employee, allocation percentage (1–100), start date, end date, and notes.
+- The backend checks date ranges and prevents an employee's overlapping allocations across projects from exceeding 100% in total.
+- Resource changes are added to project activity and audit history; the employee receives a notification when a new allocation is created.
+- APIs: GET/POST `/api/projects/{projectId}/resource-allocations`; PUT/DELETE `/api/projects/{projectId}/resource-allocations/{allocationId}`.
+
+### Project risk register
+- Record risk title, category, description, likelihood (1–5), impact (1–5), mitigation plan, owner, target date, and status.
+- Risk score is calculated as likelihood × impact (1–25). Status values: OPEN, MITIGATING, RESOLVED, CLOSED.
+- Create, edit, and delete operations are recorded in project activity and audit history. Assigned owners receive notifications.
+- APIs: GET/POST `/api/projects/{projectId}/risks`; PUT/DELETE `/api/projects/{projectId}/risks/{riskId}`.
+
+Both modules require project view access to read and project edit permission to modify. For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261228_12__resource_allocation_and_project_risks.sql
+```
+
+Fresh database setup includes both tables in `database/schema.sql` and `backend-java/src/main/resources/schema.sql`. Resource allocations are planning percentages, not attendance or payroll records. Risk scores are a prioritization aid and do not represent an automated safety assessment.
+
+
+## 29. Employee timesheet approval and automated project reports
+
+### Employee timesheet approval
+- The Employee Work screen's **My Timesheet** dialog now lets an employee select a project and submit the displayed date period for manager review.
+- `POST /api/timesheets/submit` accepts `projectId`, `from`, and `to` (ISO `YYYY-MM-DD`). A submission requires existing worklog entries for that employee, project, and period. Periods are limited to 32 days.
+- `GET /api/timesheets/me` returns the employee's submission history.
+- Project Managers can review submissions in the **Project report and timesheet approvals** screen opened from each Project Manager project card.
+- `GET /api/projects/{projectId}/timesheets` lists submission history; `GET /api/projects/{projectId}/timesheets/pending` lists items awaiting review.
+- `PATCH /api/timesheets/{timesheetId}/review` accepts `status` (`APPROVED` or `REJECTED`) and `remarks`. Rejection remarks are mandatory. The employee receives a notification for the decision.
+- Worklog creation is blocked for dates covered by a submitted or approved timesheet. A rejected period is unlocked and can be corrected by adding further worklogs and resubmitting the same period.
+- Timesheet decisions are recorded in the project activity timeline and audit log.
+
+### Automated project report
+- Project Managers can open **Project report and timesheet approvals** from a project card and use the Project report tab.
+- `GET /api/projects/{projectId}/reports/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` returns project task totals, completed/open/overdue task counts, average task progress, date-filtered worklog hours and employee breakdown, milestones, resource allocations, project risks, and finance transactions.
+- Finance totals include approved transactions only and are limited to the selected date range. The report is an operational summary, not an audited financial statement. Worklog hours are manually entered by employees.
+- The date range is limited to one year. Task and milestone status are current-state values; the selected date range filters worklogs and finance transactions, not historical task snapshots.
+
+For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261228_13__timesheet_approval.sql
+```
+
+For a fresh database, both `database/schema.sql` and `backend-java/src/main/resources/schema.sql` include the `employee_timesheets` table. The migration is manual; Spring Boot does not apply it automatically. Do not rerun it if it has already been applied.
+
+
+## 12. HR shift scheduling, payroll and employee documents
+
+The HR Operations screen is available from the HR Admin dashboard and the employee dashboard.
+
+For an existing database, apply this migration once from the repository root:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261229_14__hr_shift_payroll_employee_documents.sql
+```
+
+Do not rerun a migration that has already been applied. Fresh database schema files also include the three HR tables.
+
+### Shift scheduling
+- `GET /api/hr/shifts?from=YYYY-MM-DD&to=YYYY-MM-DD` — HR Admin sees all shifts; employees see only their own.
+- `POST /api/hr/shifts` — HR Admin assigns a dated shift to an active employee.
+- `DELETE /api/hr/shifts/{id}` — HR Admin removes an assignment.
+- Each employee can have one shift record per date. Date ranges are limited to 93 days.
+- Start/end times and break minutes are stored per dated assignment. This version is date-based scheduling; it does not yet create recurring shift templates or automatically calculate attendance.
+
+### Payroll records
+- `GET /api/hr/payroll` — HR Admin sees all payroll records; employees see only their own.
+- `POST /api/hr/payroll` — HR Admin creates a draft payroll record with basic pay, allowances and deductions.
+- `PATCH /api/hr/payroll/{id}/status` — HR Admin moves a draft to approved and an approved record to paid (or cancels a record).
+- Net pay is calculated by the backend as basic pay + allowances - deductions. Negative values and duplicate employee/pay-period records are rejected.
+- This is payroll record management, not a statutory payroll engine. Tax, PF/ESI, overtime, payslip generation, bank transfer and statutory compliance calculations are not automated.
+
+### Employee documents
+- `GET /api/hr/documents` — HR Admin sees the document queue; employees see only their own documents.
+- `POST /api/hr/documents` (multipart fields: `file`, `documentType`, optional HR-only `userId`) — uploads a document to private server storage.
+- `GET /api/hr/documents/{id}/download` — downloads a document after ownership/HR authorization.
+- `PATCH /api/hr/documents/{id}/review` — HR Admin marks a document VERIFIED, REJECTED or PENDING.
+- Uploads use the existing secure storage service, which allows PDF, PNG, JPG, DOCX and XLSX files up to 20 MB and validates file signatures. Storage keys are not exposed in API responses.
+
+HR Admin manages shifts and payroll and reviews documents. Employees can view their own schedule, payroll records and documents, and upload their own documents. Run `flutter pub get` after pulling this branch because the document upload screen uses the `file_picker` package.
+
+
+## 13. ERP Operations and Analytics (10 integrations)
+
+Apply the migration once from the repository root for an existing database:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261229_15__erp_operations_finance_analytics.sql
+```
+
+The migrations add employee training, purchase requests, vendors, material consumption, equipment and maintenance, site inspections, supplier invoices, and an invoice payment ledger. Apply both in order for an existing database:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261229_15__erp_operations_finance_analytics.sql
+psql -U postgres -d knr_erp_db -f database/migrations/V20261229_16__supplier_invoice_payment_history.sql
+```
+
+The cash-flow, profitability and analytics views use the existing transaction, project and newly recorded operational data; they do not add forecast assumptions.
+
+### API endpoints
+
+| Integration | Endpoints |
+|---|---|
+| Employee training | `GET/POST /api/erp/training/courses`; `GET/POST /api/erp/training/assignments`; `PATCH /api/erp/training/assignments/{id}` |
+| Purchase workflow | `GET/POST /api/erp/purchase-requests`; `PATCH /api/erp/purchase-requests/{id}/review`; `PATCH /api/erp/purchase-requests/{id}/status` |
+| Vendors | `GET/POST /api/erp/vendors`; `PATCH /api/erp/vendors/{id}/status` |
+| Material consumption | `GET/POST /api/erp/projects/{projectId}/consumption` |
+| Equipment | `GET/POST /api/erp/equipment`; `GET/POST /api/erp/equipment/{id}/maintenance` |
+| Site inspections | `GET/POST /api/erp/projects/{projectId}/inspections`; `PATCH /api/erp/inspections/{id}` |
+| Supplier invoices | `GET/POST /api/erp/invoices`; `GET /api/erp/invoices/{id}/payments`; `PATCH /api/erp/invoices/{id}/payment` |
+| Cash flow | `GET /api/erp/cash-flow?from=YYYY-MM-DD&to=YYYY-MM-DD` |
+| Project profitability | `GET /api/erp/projects/{projectId}/profitability` |
+| ERP analytics | `GET /api/erp/analytics` |
+
+### Flutter
+
+The `ErpOperationsHub` is linked from Employee, Trainee, HR Admin, Stock/Purchase, Site Engineer, Project Manager, Finance Officer and Managing Director dashboards. It uses the authenticated API client and project filter. Pull the branch, run `flutter pub get`, then run `flutter analyze` and test each role with a project assigned to that account.
+
+### Workflow and calculation notes
+
+- Purchase requests begin as SUBMITTED. Approvers can approve/reject; the purchasing role advances approved requests to ORDERED and RECEIVED.
+- Material consumption is recorded independently from material issues and finance transactions. Do not count the same material cost twice in accounting.
+- Equipment maintenance is a log against an equipment asset; it is not yet a booking/reservation calendar.
+- Inspection records provide scheduling, findings, corrective actions and status; they do not replace signed statutory inspection certificates.
+- Invoice payments are cumulative, cannot exceed the invoice amount, and are stored as individual payment-history entries. Cash-flow includes these payment entries. Do not also record the same invoice payment as a finance transaction.
+- Cash flow totals approved finance transactions. Unpaid supplier invoices are displayed separately and are not counted as cash outflow.
+- Profitability is an estimate: contract/revised contract value less approved finance outflows and separately recorded material consumption cost. If the same material cost is already included in finance outflows, avoid double counting.
+- Analytics summarizes recorded module data; it is not an AI prediction engine.
+
+
+## 14. Automated Alerts and Reminders
+
+The backend now runs a scheduled in-app reminder job every day at 8:00 AM India Standard Time. It reuses the existing notifications table and notification screens; no external email/SMS provider or additional database migration is required.
+
+Reminder coverage:
+- Tasks assigned to employees that are overdue or due within two days.
+- Supplier invoices that are overdue or due within three days, sent to Finance Officers.
+- Site inspections due within two days, sent to the assigned inspector or Site Engineer role.
+- Equipment maintenance due within seven days, sent to Site Engineers.
+- Employee training assignments overdue or due within three days.
+- Timesheets awaiting Project Manager review for more than 48 hours.
+- Purchase requests awaiting Project Manager approval for more than 24 hours.
+
+Identical reminders for the same recipient are deduplicated for 22 hours. High priority is used for overdue tasks, invoices and training; other reminders use normal priority. Reminders are in-app notifications, not push notifications, email or SMS.
+
+Implementation:
+- `backend-java/src/main/java/com/knrdreamhomes/erp/service/AutomatedReminderService.java`
+- `NotificationRepository.java` contains deduplication queries.
+- `KnrErpApplication.java` enables Spring scheduling.
+- Scheduler cron: `0 0 8 * * *`, timezone `Asia/Kolkata`.
+
+The scheduler runs only while the Spring Boot application is running. Ensure the production service remains available at the scheduled time. The first run is scheduled for the next 8:00 AM after application startup; no manual scheduler endpoint is exposed.

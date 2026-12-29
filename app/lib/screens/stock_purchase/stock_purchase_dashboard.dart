@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
+import '../erp_operations_hub.dart';
 import 'stock_purchase_active_employees_screen.dart';
 import 'stock_purchase_materials_screen.dart';
 import 'stock_purchase_reports_screen.dart';
@@ -115,6 +116,20 @@ class StockPurchaseDashboard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
+                    width: btnWidth,
+                    height: 140,
+                    child: DashboardSquareButton(
+                      icon: Icons.hub_outlined,
+                      label: 'Procurement & ERP Operations',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ErpOperationsHub(),
+                        ),
+                      ),
+                    ),
+                ),
+                SizedBox(
                       width: btnWidth,
                       height: 140,
                       child: DashboardSquareButton(

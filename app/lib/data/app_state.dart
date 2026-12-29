@@ -324,6 +324,7 @@ class AppState extends ChangeNotifier {
 
   // ---- Project finance: cost items, variations and closure ---------------
   final Map<String, List<Map<String, dynamic>>> remoteProjectCostItems = {};
+  final Map<String, Map<String, dynamic>> remoteProjectBudgetForecast = {};
   final Map<String, List<Map<String, dynamic>>> remoteProjectVariations = {};
   final Map<String, Map<String, dynamic>> remoteProjectClosures = {};
   final Set<String> projectFinanceLoading = {};
@@ -334,12 +335,15 @@ class AppState extends ChangeNotifier {
     projectFinanceErrors.remove(projectId);
     notifyListeners();
     try {
-      final results = await Future.wait([
-        api.listProjectCostItems(projectId),
-        api.listProjectVariations(projectId),
-      ]);
-      remoteProjectCostItems[projectId] = results[0];
-      remoteProjectVariations[projectId] = results[1];
+      // These endpoints return different collection types. Fetch them into
+      // explicitly typed variables instead of relying on Future.wait's
+      // common Object result type.
+      final costItems = await api.listProjectCostItems(projectId);
+      final variations = await api.listProjectVariations(projectId);
+      final budgetForecast = await api.getProjectBudgetForecast(projectId);
+      remoteProjectCostItems[projectId] = costItems;
+      remoteProjectVariations[projectId] = variations;
+      remoteProjectBudgetForecast[projectId] = budgetForecast;
       try {
         remoteProjectClosures[projectId] =
             await api.getProjectFinancialClosure(projectId);
@@ -395,6 +399,31 @@ class AppState extends ChangeNotifier {
       return e.message;
     } catch (_) {
       return 'Unable to save the project cost item.';
+    }
+  }
+
+  Future<String?> updateProjectCostItemRemote({
+    required String projectId,
+    required int itemId,
+    required String category,
+    required int estimatedCost,
+    required int actualCost,
+    required String remarks,
+  }) async {
+    if (category.trim().isEmpty) return 'Cost category is required.';
+    if (estimatedCost < 0 || actualCost < 0) return 'Costs cannot be negative.';
+    try {
+      await api.updateProjectCostItem(projectId, itemId, {
+        'category': category.trim(), 'estimatedCost': estimatedCost,
+        'actualCost': actualCost, 'remarks': remarks.trim(),
+      });
+      await refreshProjectFinanceRemote(projectId);
+      logAudit(AuditAction.approval, 'Updated project cost item $itemId for $projectId');
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to update the project cost item.';
     }
   }
 

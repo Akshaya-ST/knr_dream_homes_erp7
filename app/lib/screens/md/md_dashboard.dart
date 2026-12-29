@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
 import '../widgets/common.dart';
+import '../erp_operations_hub.dart';
 import 'md_active_employees_screen.dart';
 import 'md_all_audit_screen.dart';
 import 'md_approvals_screen.dart';
@@ -103,6 +104,20 @@ class _MdDashboardState extends State<MdDashboard> {
                       ),
                     ),
                     SizedBox(
+                    width: btnWidth,
+                    height: 140,
+                    child: DashboardSquareButton(
+                      icon: Icons.hub_outlined,
+                      label: 'ERP Analytics & Operations',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ErpOperationsHub(),
+                        ),
+                      ),
+                    ),
+                ),
+                SizedBox(
                       width: btnWidth,
                       height: 140,
                       child: DashboardSquareButton(

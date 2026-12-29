@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../../data/app_state.dart';
 
 class FinanceOfficerProjectFinanceScreen extends StatefulWidget {
-  const FinanceOfficerProjectFinanceScreen({super.key});
+  const FinanceOfficerProjectFinanceScreen({super.key, this.initialProjectId, this.readOnly = false});
+
+  final String? initialProjectId;
+  final bool readOnly;
 
   @override
   State<FinanceOfficerProjectFinanceScreen> createState() =>
@@ -17,16 +20,15 @@ class _FinanceOfficerProjectFinanceScreenState
   @override
   void initState() {
     super.initState();
+    _projectId = widget.initialProjectId;
     appState.refreshProjectsRemote().then((_) {
       if (!mounted) return;
       if (appState.remoteProjects.isNotEmpty && _projectId == null) {
         final first = appState.remoteProjects.first;
         final id = first['id']?.toString();
-        if (id != null && id.isNotEmpty) {
-          setState(() => _projectId = id);
-          appState.refreshProjectFinanceRemote(id);
-        }
+        if (id != null && id.isNotEmpty) setState(() => _projectId = id);
       }
+      if (_projectId != null) appState.refreshProjectFinanceRemote(_projectId!);
     });
   }
 
@@ -38,84 +40,60 @@ class _FinanceOfficerProjectFinanceScreenState
   int _readAmount(TextEditingController controller) =>
       int.tryParse(controller.text.trim()) ?? -1;
 
-  Future<void> _addCostItem() async {
-    final category = TextEditingController();
-    final estimate = TextEditingController();
-    final actual = TextEditingController();
-    final remarks = TextEditingController();
+  Future<void> _addCostItem() => _showCostItemDialog();
+
+  Future<void> _editCostItem(Map<String, dynamic> row) =>
+      _showCostItemDialog(existing: row);
+
+  Future<void> _showCostItemDialog({Map<String, dynamic>? existing}) async {
+    final category = TextEditingController(text: existing?['category']?.toString() ?? '');
+    final estimate = TextEditingController(text: existing?['estimatedCost']?.toString() ?? '');
+    final actual = TextEditingController(text: existing?['actualCost']?.toString() ?? '0');
+    final remarks = TextEditingController(text: existing?['remarks']?.toString() ?? '');
+    final itemId = int.tryParse(existing?['id']?.toString() ?? '');
     var saving = false;
     String? error;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Add project cost item'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _field(category, 'Cost category *'),
-                _field(estimate, 'Estimated cost (₹) *', numeric: true),
-                _field(actual, 'Actual cost (₹)', numeric: true),
-                _field(remarks, 'Remarks', maxLines: 2),
-                if (error != null)
-                  Text(error!, style: const TextStyle(color: Colors.red)),
-              ],
-            ),
-          ),
+          title: Text(existing == null ? 'Add project cost item' : 'Update project cost item'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _field(category, 'Cost category *'),
+            _field(estimate, 'Estimated cost (₹) *', numeric: true),
+            _field(actual, 'Actual cost (₹)', numeric: true),
+            _field(remarks, 'Remarks', maxLines: 2),
+            if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+          ])),
           actions: [
-            TextButton(
-                onPressed: saving ? null : () => Navigator.pop(dialogContext),
-                child: const Text('Cancel')),
+            TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext), child: const Text('Cancel')),
             FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      final e = _readAmount(estimate);
-                      final a =
-                          actual.text.trim().isEmpty ? 0 : _readAmount(actual);
-                      if (category.text.trim().isEmpty || e < 0 || a < 0) {
-                        setDialogState(() => error =
-                            'Enter a category and valid non-negative amounts.');
-                        return;
-                      }
-                      setDialogState(() {
-                        saving = true;
-                        error = null;
-                      });
-                      final message = await appState.saveProjectCostItemRemote(
-                        projectId: _projectId!,
-                        category: category.text,
-                        estimatedCost: e,
-                        actualCost: a,
-                        remarks: remarks.text,
-                      );
-                      if (!mounted) return;
-                      if (message != null) {
-                        setDialogState(() {
-                          saving = false;
-                          error = message;
-                        });
-                      } else {
-                        Navigator.pop(dialogContext);
-                        _toast('Cost item saved.');
-                      }
-                    },
-              child: saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Save'),
+              onPressed: saving ? null : () async {
+                final e = _readAmount(estimate);
+                final a = actual.text.trim().isEmpty ? 0 : _readAmount(actual);
+                if (category.text.trim().isEmpty || e < 0 || a < 0 || (existing != null && itemId == null)) {
+                  setDialogState(() => error = 'Enter a category and valid non-negative amounts.');
+                  return;
+                }
+                setDialogState(() { saving = true; error = null; });
+                final message = existing == null
+                    ? await appState.saveProjectCostItemRemote(projectId: _projectId!, category: category.text, estimatedCost: e, actualCost: a, remarks: remarks.text)
+                    : await appState.updateProjectCostItemRemote(projectId: _projectId!, itemId: itemId!, category: category.text, estimatedCost: e, actualCost: a, remarks: remarks.text);
+                if (!mounted) return;
+                if (message != null) {
+                  setDialogState(() { saving = false; error = message; });
+                } else {
+                  Navigator.pop(dialogContext);
+                  _toast(existing == null ? 'Cost item saved.' : 'Cost item updated.');
+                }
+              },
+              child: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(existing == null ? 'Save' : 'Update'),
             ),
           ],
         ),
       ),
     );
-    category.dispose();
-    estimate.dispose();
-    actual.dispose();
-    remarks.dispose();
+    category.dispose(); estimate.dispose(); actual.dispose(); remarks.dispose();
   }
 
   Future<void> _addVariation() async {
@@ -331,17 +309,18 @@ class _FinanceOfficerProjectFinanceScreenState
   }
 
   Widget _sectionTitle(
-      String title, String buttonLabel, VoidCallback onPressed) {
+      String title, String buttonLabel, VoidCallback onPressed, {bool showAction = true}) {
     return Row(
       children: [
         Expanded(
             child: Text(title,
                 style: const TextStyle(
                     fontSize: 17, fontWeight: FontWeight.bold))),
-        TextButton.icon(
-            onPressed: onPressed,
-            icon: const Icon(Icons.add),
-            label: Text(buttonLabel)),
+        if (showAction)
+          TextButton.icon(
+              onPressed: onPressed,
+              icon: const Icon(Icons.add),
+              label: Text(buttonLabel)),
       ],
     );
   }
@@ -349,7 +328,7 @@ class _FinanceOfficerProjectFinanceScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Project Finance')),
+      appBar: AppBar(title: Text(widget.readOnly ? 'Project Budget & Forecast' : 'Project Finance')),
       body: ListenableBuilder(
         listenable: appState,
         builder: (context, _) {
@@ -361,6 +340,9 @@ class _FinanceOfficerProjectFinanceScreenState
           final costs = id == null
               ? const <Map<String, dynamic>>[]
               : appState.remoteProjectCostItems[id] ?? const [];
+          final forecast = id == null
+              ? const <String, dynamic>{}
+              : appState.remoteProjectBudgetForecast[id] ?? const <String, dynamic>{};
           final variations = id == null
               ? const <Map<String, dynamic>>[]
               : appState.remoteProjectVariations[id] ?? const [];
@@ -456,8 +438,33 @@ class _FinanceOfficerProjectFinanceScreenState
                               icon: Icons.receipt_long_outlined)),
                     ],
                   ),
+                  const SizedBox(height: 14),
+                  Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('BUDGET VS ACTUAL & COST FORECAST', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                    const SizedBox(height: 12),
+                    Wrap(spacing: 10, runSpacing: 10, children: [
+                      _ForecastMetric('Approved budget', _money(forecast['approvedBudget'] ?? estimated)),
+                      _ForecastMetric('Remaining budget', _money(forecast['remainingBudget'] ?? (estimated - actual))),
+                      _ForecastMetric('Forecast at completion', _money(forecast['forecastAtCompletion'] ?? actual)),
+                      _ForecastMetric('Projected variance', _money(forecast['projectedVariance'] ?? (estimated - actual))),
+                    ]),
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(value: ((((forecast['budgetUtilizationPercent'] as num?)?.toDouble() ?? (estimated == 0 ? 0 : actual * 100 / estimated)) / 100).clamp(0.0, 1.0).toDouble()), minHeight: 8),
+                    const SizedBox(height: 6),
+                    Text('Budget utilization: ${((forecast['budgetUtilizationPercent'] as num?)?.toDouble() ?? (estimated == 0 ? 0 : actual * 100 / estimated)).toStringAsFixed(1)}%'),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Icon((forecast['overBudgetRisk'] == true) ? Icons.warning_amber_rounded : Icons.info_outline, color: (forecast['overBudgetRisk'] == true) ? Colors.deepOrange : Colors.blueGrey, size: 18),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text((forecast['overBudgetRisk'] == true) ? 'Current spend trend projects a cost above the approved budget.' : 'The current projection is within the approved budget.', style: const TextStyle(fontSize: 12))),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text('Method: ${forecast['forecastMethod'] ?? 'Waiting for forecast'} • As of ${forecast['asOfDate'] ?? '—'}', style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                    const SizedBox(height: 4),
+                    const Text('Forecast uses recorded cost-item actuals and project schedule dates; it is a planning estimate, not an accounting close.', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                  ]))),
                   const SizedBox(height: 20),
-                  _sectionTitle('Project cost items', 'Add item', _addCostItem),
+                  _sectionTitle('Project cost items', 'Add item', _addCostItem, showAction: !widget.readOnly),
                   if (costs.isEmpty)
                     const _EmptyCard(
                         text: 'No cost items recorded for this project.')
@@ -470,11 +477,16 @@ class _FinanceOfficerProjectFinanceScreenState
                                 'Estimated: ${_money(row['estimatedCost'])} • Actual: ${_money(row['actualCost'])}\n${row['remarks'] ?? ''}'),
                             isThreeLine: true,
                             leading: const Icon(Icons.receipt_long_outlined),
+                            trailing: widget.readOnly ? null : IconButton(
+                              tooltip: 'Edit cost item',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: () => _editCostItem(row),
+                            ),
                           ),
                         )),
                   const SizedBox(height: 16),
                   _sectionTitle(
-                      'BOQ variations', 'Add variation', _addVariation),
+                      'BOQ variations', 'Add variation', _addVariation, showAction: !widget.readOnly),
                   if (variations.isEmpty)
                     const _EmptyCard(
                         text: 'No BOQ variations recorded for this project.')
@@ -500,7 +512,7 @@ class _FinanceOfficerProjectFinanceScreenState
                     }),
                   const SizedBox(height: 16),
                   _sectionTitle(
-                      'Financial closure', 'Edit', () => _editClosure(closure)),
+                      'Financial closure', 'Edit', () => _editClosure(closure), showAction: !widget.readOnly),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -533,6 +545,18 @@ class _FinanceOfficerProjectFinanceScreenState
       ),
     );
   }
+}
+
+class _ForecastMetric extends StatelessWidget {
+  const _ForecastMetric(this.label, this.value);
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) => SizedBox(width: 145, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(label, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+    const SizedBox(height: 3),
+    Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+  ]));
 }
 
 class _MetricCard extends StatelessWidget {
