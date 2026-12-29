@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/common.dart';
+import '../erp_operations_hub.dart';
 import 'project_manager_active_employees_screen.dart';
 import 'project_manager_allocate_project_screen.dart';
 import 'project_manager_assign_work_screen.dart';
@@ -142,6 +143,20 @@ class ProjectManagerDashboard extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
+                SizedBox(
+                    width: btnWidth,
+                    height: 140,
+                    child: DashboardSquareButton(
+                      icon: Icons.hub_outlined,
+                      label: 'ERP Operations & Analytics',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ErpOperationsHub(),
+                        ),
+                      ),
+                    ),
                 ),
                 SizedBox(
                   width: btnWidth,
