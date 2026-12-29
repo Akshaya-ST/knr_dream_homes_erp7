@@ -12,6 +12,7 @@ import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -263,12 +264,31 @@ public class ErpOperationsController {
       projectId,b.get("vendorId")==null || b.get("vendorId").toString().isBlank()?null:Long.valueOf(b.get("vendorId").toString()),text(b,"invoiceNumber",80),date(b,"invoiceDate",true),date(b,"dueDate",false),decimal(b,"amount",true),optional(b,"notes",500),actor(a));
     return ResponseEntity.status(HttpStatus.CREATED).body(saved);
   }
+  @GetMapping("/invoices/{id}/payments")
+  public List<Map<String,Object>> invoicePayments(@PathVariable long id,Authentication a) {
+    require(a,"finance","view");
+    Map<String,Object> invoice=row("SELECT project_id FROM supplier_invoices WHERE id=?",id);
+    if(invoice.get("project_id")!=null) projectAccess(invoice.get("project_id").toString(),a);
+    return rows("SELECT * FROM supplier_invoice_payments WHERE invoice_id=? ORDER BY payment_date DESC,id DESC",id);
+  }
+
+  @Transactional
   @PatchMapping("/invoices/{id}/payment")
   public Map<String,Object> recordInvoicePayment(@PathVariable long id,@RequestBody Map<String,Object> b,Authentication a) {
     require(a,"finance","edit");
     BigDecimal payment=decimal(b,"paymentAmount",true);
-    return row("UPDATE supplier_invoices SET paid_amount=paid_amount+?,status=CASE WHEN paid_amount+? >= amount THEN 'PAID' ELSE 'PART_PAID' END WHERE id=? AND status NOT IN ('CANCELLED','PAID') AND paid_amount+? <= amount RETURNING *",
-      payment,payment,id,payment);
+    Map<String,Object> invoice=row("SELECT * FROM supplier_invoices WHERE id=?",id);
+    if(invoice.get("project_id")!=null) projectAccess(invoice.get("project_id").toString(),a);
+    if(Set.of("CANCELLED","PAID").contains(invoice.get("status").toString()))
+      throw new IllegalArgumentException("This invoice cannot accept another payment.");
+    BigDecimal outstanding=new BigDecimal(invoice.get("amount").toString())
+        .subtract(new BigDecimal(invoice.get("paid_amount").toString()));
+    if(payment.compareTo(outstanding)>0) throw new IllegalArgumentException("Payment exceeds the outstanding invoice balance.");
+    Map<String,Object> saved=row("UPDATE supplier_invoices SET paid_amount=paid_amount+?,status=CASE WHEN paid_amount+? >= amount THEN 'PAID' ELSE 'PART_PAID' END WHERE id=? RETURNING *",payment,payment,id);
+    jdbc.update("INSERT INTO supplier_invoice_payments(invoice_id,amount,payment_date,reference,remarks,recorded_by) VALUES (?,?,?,?,?,?)",
+        id,payment,date(b,"paymentDate",false)==null?LocalDate.now():date(b,"paymentDate",false),
+        optional(b,"reference",120),optional(b,"remarks",500),actor(a));
+    return saved;
   }
 
   // 8. Cash flow summary from recorded finance transactions and supplier invoices
@@ -279,7 +299,11 @@ public class ErpOperationsController {
     if(start.isAfter(end)||start.plusYears(2).isBefore(end)) throw new IllegalArgumentException("Choose a date range up to two years.");
     Map<String,Object> tx=row("SELECT COALESCE(SUM(CASE WHEN is_income THEN amount ELSE 0 END),0) AS recorded_inflow,COALESCE(SUM(CASE WHEN NOT is_income THEN amount ELSE 0 END),0) AS recorded_outflow FROM finance_transactions WHERE txn_date BETWEEN ? AND ? AND LOWER(status)='approved'",start,end);
     Map<String,Object> inv=row("SELECT COALESCE(SUM(amount-paid_amount),0) AS outstanding_payables,COALESCE(SUM(CASE WHEN due_date<CURRENT_DATE AND status NOT IN ('PAID','CANCELLED') THEN amount-paid_amount ELSE 0 END),0) AS overdue_payables FROM supplier_invoices WHERE invoice_date<=? AND status NOT IN ('PAID','CANCELLED')",end);
-    return Map.of("from",start.toString(),"to",end.toString(),"recordedInflow",tx.get("recorded_inflow"),"recordedOutflow",tx.get("recorded_outflow"),"netRecordedCashFlow",new BigDecimal(tx.get("recorded_inflow").toString()).subtract(new BigDecimal(tx.get("recorded_outflow").toString())),"outstandingPayables",inv.get("outstanding_payables"),"overduePayables",inv.get("overdue_payables"),"note","Recorded transactions only; unpaid invoices are shown separately and are not treated as cash payments.");
+    Map<String,Object> payments=row("SELECT COALESCE(SUM(amount),0) AS invoice_payment_outflow FROM supplier_invoice_payments WHERE payment_date BETWEEN ? AND ?",start,end);
+    BigDecimal inflow=new BigDecimal(tx.get("recorded_inflow").toString());
+    BigDecimal transactionOutflow=new BigDecimal(tx.get("recorded_outflow").toString());
+    BigDecimal invoiceOutflow=new BigDecimal(payments.get("invoice_payment_outflow").toString());
+    return Map.of("from",start.toString(),"to",end.toString(),"recordedInflow",inflow,"transactionOutflow",transactionOutflow,"invoicePaymentOutflow",invoiceOutflow,"netRecordedCashFlow",inflow.subtract(transactionOutflow).subtract(invoiceOutflow),"outstandingPayables",inv.get("outstanding_payables"),"overduePayables",inv.get("overdue_payables"),"note","Net cash flow includes approved finance transactions and separately logged supplier invoice payments. Do not also record the same invoice payment as a finance transaction.");
   }
 
   // 9. Project profitability view; contract value less recorded approved outflows and material consumption
