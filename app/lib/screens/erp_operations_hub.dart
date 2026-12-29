@@ -116,7 +116,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
         FilledButton(onPressed: () {
           final values = {for (final f in fields) f: controllers[f]!.text.trim()};
-          final empty = values.entries.where((e) => e.value.isEmpty && !e.key.endsWith('(optional)')).map((e) => e.key).toList();
+          final empty = values.entries.where((e) => e.value.isEmpty && !e.key.toLowerCase().contains('optional')).map((e) => e.key).toList();
           if (empty.isNotEmpty) {
             ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Enter: ${empty.join(', ')}')));
             return;
@@ -201,6 +201,11 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
           }
           break;
         case 2: await appState.api.updateVendorStatus(id,action); break;
+        case 4:
+          final f = await _form('Record equipment maintenance',['maintenanceType','maintenanceDate (YYYY-MM-DD optional)','cost','performedBy (optional)','nextDueDate (YYYY-MM-DD optional)','remarks (optional)']);
+          if (f == null) return;
+          await appState.api.addEquipmentMaintenance(id,{'maintenanceType':f['maintenanceType'],'maintenanceDate':f['maintenanceDate (YYYY-MM-DD optional)'],'cost':f['cost'],'performedBy':f['performedBy (optional)'],'nextDueDate':f['nextDueDate (YYYY-MM-DD optional)'],'remarks':f['remarks (optional)']});
+          break;
         case 5:
           await appState.api.updateSiteInspection(id,{'status':action});
           break;
@@ -216,7 +221,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
   }
 
   bool get _canAdd => switch (tabs.index) {
-    0 => appState.currentUser?.role == UserRole.hrAdmin,
+    0 => [UserRole.hrAdmin,UserRole.superAdmin].contains(appState.currentUser?.role),
     1 => [UserRole.storePurchaseOfficer,UserRole.siteEngineer,UserRole.projectManager,UserRole.managingDirector,UserRole.superAdmin].contains(appState.currentUser?.role),
     2 => [UserRole.storePurchaseOfficer,UserRole.managingDirector,UserRole.superAdmin].contains(appState.currentUser?.role),
     3 => [UserRole.siteEngineer,UserRole.storePurchaseOfficer,UserRole.superAdmin,UserRole.managingDirector].contains(appState.currentUser?.role),
@@ -266,6 +271,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
     if(tabs.index==1 && status=='ORDERED') actions=['RECEIVED'];
     if(tabs.index==2 && status=='ACTIVE') actions=['INACTIVE','BLOCKED'];
     if(tabs.index==5 && ['SCHEDULED','IN_PROGRESS'].contains(status)) actions=['IN_PROGRESS','PASSED','FAILED','FOLLOW_UP'];
+    if(tabs.index==4) actions=['MAINTENANCE'];
     if(tabs.index==6 && !['PAID','CANCELLED'].contains(status)) actions=['PAY'];
     if(actions.isEmpty) return null;
     return PopupMenuButton<String>(onSelected:(v)=>_action(item,v),itemBuilder:(_)=>actions.map((a)=>PopupMenuItem(value:a,child:Text(a))).toList());
@@ -275,7 +281,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('ERP Operations'),actions:[
       IconButton(onPressed:_loadTab,icon:const Icon(Icons.refresh)),
-    ],bottom: PreferredSize(preferredSize: const Size.fromHeight(100),child: Column(children:[
+    ],bottom: PreferredSize(preferredSize: const Size.fromHeight(120),child: Column(children:[
       if(projects.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(horizontal:12),child: DropdownButtonFormField<String>(
         value: projectId, isExpanded:true, decoration: const InputDecoration(labelText:'Project filter',isDense:true),
         items: projects.map((p)=>DropdownMenuItem(value:p['id'].toString(),child:Text('${p['name']} (${p['id']})',overflow:TextOverflow.ellipsis))).toList(),
