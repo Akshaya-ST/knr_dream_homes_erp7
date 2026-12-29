@@ -25,6 +25,12 @@ public class RbacService {
   private static final Map<String, Map<String, Set<String>>> MATRIX = Map.ofEntries(
       Map.entry("superAdmin", Map.of(
           "users", Set.of("view", "create", "edit", "deleteCancel", "export"),
+          "projects", Set.of("view", "create", "edit", "approve", "export"),
+          "finance", Set.of("view", "create", "edit", "approve", "export"),
+          "materials", Set.of("view", "create", "edit", "approve", "export"),
+          "site", Set.of("view", "create", "edit", "approve", "export"),
+          "purchase", Set.of("view", "create", "edit", "approve", "export"),
+          "hr", Set.of("view", "create", "edit", "approve", "export"),
           "audit", Set.of("view", "export"),
           "reports", Set.of("view", "export")
       )),
@@ -33,8 +39,9 @@ public class RbacService {
           "users", Set.of("view", "create", "edit", "approve"),
           "projects", Set.of("view", "create", "edit", "approve", "export"),
           "finance", Set.of("view", "create", "edit", "approve", "export"),
-          "materials", Set.of("view", "approve", "export"),
-          "site", Set.of("view", "create", "approve", "export"),
+          "materials", Set.of("view", "create", "edit", "approve", "export"),
+          "site", Set.of("view", "create", "edit", "approve", "export"),
+          "purchase", Set.of("view", "create", "edit", "approve", "export"),
           "hr", Set.of("view", "approve", "export"),
           "approvals", Set.of("view", "create", "approve"),
           "audit", Set.of("view", "export"),
