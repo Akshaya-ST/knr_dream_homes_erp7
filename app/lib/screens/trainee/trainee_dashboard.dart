@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
+import '../erp_operations_hub.dart';
 import 'trainee_active_employees_screen.dart';
 import 'trainee_notifications_screen.dart';
 import 'trainee_profile_screen.dart';
@@ -81,6 +82,20 @@ class TraineeDashboard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
+                  width: width,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.school_outlined,
+                    label: 'My Training & ERP Overview',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ErpOperationsHub(),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
                       width: btnWidth,
                       height: 140,
                       child: DashboardSquareButton(
