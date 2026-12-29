@@ -547,7 +547,14 @@ Apply the migration once from the repository root for an existing database:
 psql -U postgres -d knr_erp_db -f database/migrations/V20261229_15__erp_operations_finance_analytics.sql
 ```
 
-The migration adds employee training, purchase requests, vendors, material consumption, equipment and maintenance, site inspections, and supplier invoices. The cash-flow, profitability and analytics views use the existing transaction, project and newly recorded operational data; they do not add forecast assumptions.
+The migrations add employee training, purchase requests, vendors, material consumption, equipment and maintenance, site inspections, supplier invoices, and an invoice payment ledger. Apply both in order for an existing database:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261229_15__erp_operations_finance_analytics.sql
+psql -U postgres -d knr_erp_db -f database/migrations/V20261229_16__supplier_invoice_payment_history.sql
+```
+
+The cash-flow, profitability and analytics views use the existing transaction, project and newly recorded operational data; they do not add forecast assumptions.
 
 ### API endpoints
 
@@ -559,7 +566,7 @@ The migration adds employee training, purchase requests, vendors, material consu
 | Material consumption | `GET/POST /api/erp/projects/{projectId}/consumption` |
 | Equipment | `GET/POST /api/erp/equipment`; `GET/POST /api/erp/equipment/{id}/maintenance` |
 | Site inspections | `GET/POST /api/erp/projects/{projectId}/inspections`; `PATCH /api/erp/inspections/{id}` |
-| Supplier invoices | `GET/POST /api/erp/invoices`; `PATCH /api/erp/invoices/{id}/payment` |
+| Supplier invoices | `GET/POST /api/erp/invoices`; `GET /api/erp/invoices/{id}/payments`; `PATCH /api/erp/invoices/{id}/payment` |
 | Cash flow | `GET /api/erp/cash-flow?from=YYYY-MM-DD&to=YYYY-MM-DD` |
 | Project profitability | `GET /api/erp/projects/{projectId}/profitability` |
 | ERP analytics | `GET /api/erp/analytics` |
@@ -574,7 +581,7 @@ The `ErpOperationsHub` is linked from HR Admin, Stock/Purchase, Site Engineer, P
 - Material consumption is recorded independently from material issues and finance transactions. Do not count the same material cost twice in accounting.
 - Equipment maintenance is a log against an equipment asset; it is not yet a booking/reservation calendar.
 - Inspection records provide scheduling, findings, corrective actions and status; they do not replace signed statutory inspection certificates.
-- Invoice payments are cumulative and cannot exceed the invoice amount.
+- Invoice payments are cumulative, cannot exceed the invoice amount, and are stored as individual payment-history entries. Cash-flow includes these payment entries. Do not also record the same invoice payment as a finance transaction.
 - Cash flow totals approved finance transactions. Unpaid supplier invoices are displayed separately and are not counted as cash outflow.
 - Profitability is an estimate: contract/revised contract value less approved finance outflows and separately recorded material consumption cost. If the same material cost is already included in finance outflows, avoid double counting.
 - Analytics summarizes recorded module data; it is not an AI prediction engine.
