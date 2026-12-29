@@ -296,7 +296,7 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
         leading: const CircleAvatar(child: Icon(Icons.description_outlined)),
         title: Text('${d['employeeName']} • ${d['documentType']}'),
         subtitle: Text('${d['fileName']}  |  ${d['status']}'),
-        trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+        trailing: Wrap(children: [
           IconButton(tooltip: 'Download', icon: const Icon(Icons.download_outlined),
             onPressed: () => _downloadDocument(d)),
           if (canManage && d['status'] == 'PENDING')
