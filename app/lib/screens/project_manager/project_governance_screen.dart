@@ -44,13 +44,13 @@ class _ProjectGovernanceScreenState extends State<ProjectGovernanceScreen> {
       ]);
       if (!mounted) return;
       setState(() {
-        _allocations = values[0] as List<Map<String, dynamic>>;
-        _risks = values[1] as List<Map<String, dynamic>>;
-        _users = (values[2] as List<Map<String, dynamic>>)
+        _allocations = values[0];
+        _risks = values[1];
+        _users = values[2]
             .where((u) => u['active'] != false &&
                 !['client', 'superAdmin'].contains(u['role']?.toString()))
             .toList();
-        _teamUserIds = (values[3] as List<Map<String, dynamic>>)
+        _teamUserIds = values[3]
             .map((a) => a['userId']?.toString() ?? '')
             .where((id) => id.isNotEmpty)
             .toList();
