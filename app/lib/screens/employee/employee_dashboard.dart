@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../hr/employee_leave_screen.dart';
+import '../hr_admin/hr_operations_screen.dart';
 import '../widgets/common.dart';
 import '../widgets/employee_work_screen.dart';
 
@@ -40,6 +41,20 @@ class EmployeeDashboard extends StatelessWidget {
                       builder: (_) => const EmployeeWorkScreen(
                         title: 'My Projects & Assigned Work',
                       ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: width,
+                height: 140,
+                child: DashboardSquareButton(
+                  icon: Icons.calendar_month_outlined,
+                  label: 'My Schedule, Payroll & Documents',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const HrOperationsScreen(),
                     ),
                   ),
                 ),
