@@ -834,10 +834,16 @@ class ApiClient {
           query: projectId == null ? null : {'projectId': projectId});
   Future<Map<String, dynamic>> createSupplierInvoice(Map<String, dynamic> data) =>
       _request('POST', '/erp/invoices', authenticated: true, body: data);
+  Future<List<Map<String, dynamic>>> listSupplierInvoicePayments(int id) =>
+      _erpList('/erp/invoices/$id/payments');
   Future<Map<String, dynamic>> recordSupplierInvoicePayment(
-          int id, num amount) =>
+          int id, num amount, {String? paymentDate, String? reference}) =>
       _request('PATCH', '/erp/invoices/$id/payment',
-          authenticated: true, body: {'paymentAmount': amount});
+          authenticated: true, body: {
+            'paymentAmount': amount,
+            if (paymentDate != null) 'paymentDate': paymentDate,
+            if (reference != null) 'reference': reference,
+          });
 
   Future<Map<String, dynamic>> getCashFlowSummary(DateTime from, DateTime to) =>
       _request('GET', '/erp/cash-flow', authenticated: true, query: {
