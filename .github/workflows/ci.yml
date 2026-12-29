@@ -2,9 +2,9 @@ name: ERP CI
 
 on:
   push:
-    branches: [main, knr-erp-development]
+    branches: [main, knr-erp-development, update-30-12-arul]
   pull_request:
-    branches: [main, knr-erp-development]
+    branches: [main, knr-erp-development, update-30-12-arul]
 
 jobs:
   backend:
