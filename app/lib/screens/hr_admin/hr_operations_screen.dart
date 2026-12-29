@@ -42,9 +42,9 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
       ]);
       if (!mounted) return;
       setState(() {
-        shifts = values[0] as List<Map<String, dynamic>>;
-        payroll = values[1] as List<Map<String, dynamic>>;
-        documents = values[2] as List<Map<String, dynamic>>;
+        shifts = values[0];
+        payroll = values[1];
+        documents = values[2];
         loading = false;
       });
     } catch (e) {
