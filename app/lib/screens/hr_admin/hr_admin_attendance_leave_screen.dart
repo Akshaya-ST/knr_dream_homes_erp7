@@ -36,10 +36,17 @@ class _HrAdminAttendanceLeaveScreenState
   void initState() {
     super.initState();
     tabs = TabController(length: 3, vsync: this);
-    _loadAttendance();
-    _loadLeaves();
-    _loadReport();
-    _loadEmployees();
+
+    // Defer initial state changes and appState notifications until after the
+    // first frame. This avoids notifying listeners while the route is still
+    // being built by Navigator.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _loadAttendance();
+      _loadLeaves();
+      _loadReport();
+      _loadEmployees();
+    });
   }
 
   Future<void> _loadEmployees() async {
@@ -281,13 +288,23 @@ class _HrAdminAttendanceLeaveScreenState
           ),
         ],
       ),
-      body: TabBarView(
-        controller: tabs,
-        children: [
-          _attendanceTab(),
-          _leaveTab(),
-          _reportTab(),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final availableWidth = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : MediaQuery.sizeOf(context).width;
+          return SizedBox(
+            width: availableWidth,
+            child: TabBarView(
+              controller: tabs,
+              children: [
+                SizedBox(width: availableWidth, child: _attendanceTab()),
+                SizedBox(width: availableWidth, child: _leaveTab()),
+                SizedBox(width: availableWidth, child: _reportTab()),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
