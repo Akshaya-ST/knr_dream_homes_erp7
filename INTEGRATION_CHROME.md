@@ -586,3 +586,26 @@ The `ErpOperationsHub` is linked from Employee, Trainee, HR Admin, Stock/Purchas
 - Profitability is an estimate: contract/revised contract value less approved finance outflows and separately recorded material consumption cost. If the same material cost is already included in finance outflows, avoid double counting.
 - Analytics summarizes recorded module data; it is not an AI prediction engine.
 
+
+## 14. Automated Alerts and Reminders
+
+The backend now runs a scheduled in-app reminder job every day at 8:00 AM India Standard Time. It reuses the existing notifications table and notification screens; no external email/SMS provider or additional database migration is required.
+
+Reminder coverage:
+- Tasks assigned to employees that are overdue or due within two days.
+- Supplier invoices that are overdue or due within three days, sent to Finance Officers.
+- Site inspections due within two days, sent to the assigned inspector or Site Engineer role.
+- Equipment maintenance due within seven days, sent to Site Engineers.
+- Employee training assignments overdue or due within three days.
+- Timesheets awaiting Project Manager review for more than 48 hours.
+- Purchase requests awaiting Project Manager approval for more than 24 hours.
+
+Identical reminders for the same recipient are deduplicated for 22 hours. High priority is used for overdue tasks, invoices and training; other reminders use normal priority. Reminders are in-app notifications, not push notifications, email or SMS.
+
+Implementation:
+- `backend-java/src/main/java/com/knrdreamhomes/erp/service/AutomatedReminderService.java`
+- `NotificationRepository.java` contains deduplication queries.
+- `KnrErpApplication.java` enables Spring scheduling.
+- Scheduler cron: `0 0 8 * * *`, timezone `Asia/Kolkata`.
+
+The scheduler runs only while the Spring Boot application is running. Ensure the production service remains available at the scheduled time. The first run is scheduled for the next 8:00 AM after application startup; no manual scheduler endpoint is exposed.
