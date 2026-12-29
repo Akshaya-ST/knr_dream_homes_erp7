@@ -1,0 +1,62 @@
+# Update 30-12 Arul — ERP Stabilization and Enhancements
+
+Target branch: `update-30-12-arul`
+Base: `main`
+
+This work is delivered in tested, reviewable batches. Existing workflows and role permissions must be preserved.
+
+## Phase 9 — Bug fixing and stabilization
+- [ ] Reproduce and verify HR Attendance & Leave rendering fix in Chrome.
+- [ ] Audit dashboards for layout exceptions at desktop and narrow widths.
+- [ ] Standardize loading, empty, retry, and API error states.
+- [ ] Verify employee, project manager, HR/admin and MD login flows.
+- [ ] Audit endpoint authorization and role-based UI access.
+
+## Phase 10 — HR and employee management
+- [ ] Employee onboarding workflow.
+- [ ] Attendance regularization requests and approval.
+- [ ] Leave balance calculation and transaction history.
+- [ ] Configurable leave approval hierarchy.
+- [ ] Employee document expiry reminders.
+- [ ] Payroll calculations, review/approval and payslip generation.
+
+## Phase 11 — Advanced project management
+- [ ] Budget versus actual cost.
+- [ ] Completion forecasting based on milestones and progress.
+- [ ] Explainable delay risk indicators (not unsupported predictive claims).
+- [ ] Contractor and subcontractor management.
+- [ ] Project document version history.
+- [ ] Project handover checklist and sign-off.
+
+## Phase 12 — Construction operations
+- [ ] Material request and approval workflow.
+- [ ] Site-wise material consumption.
+- [ ] Equipment maintenance tracking.
+- [ ] Construction progress monitoring.
+- [ ] Quality inspection reports.
+- [ ] Site engineer daily reporting.
+
+## Phase 13 — Advanced finance
+- [ ] Customer payment tracking.
+- [ ] Supplier payment reconciliation.
+- [ ] Project-wise profit and loss.
+- [ ] Outstanding payment dashboard.
+- [ ] Expense approval workflow.
+- [ ] Financial forecasting.
+
+## Phase 14 — Management intelligence
+- [ ] Company-wide KPIs.
+- [ ] Project profitability comparison.
+- [ ] Employee productivity analytics.
+- [ ] Project delay analytics.
+- [ ] Financial health indicators.
+- [ ] Management reports and PDF exports.
+
+## Delivery rules
+- Implement backend, database migration, API validation and Flutter UI together for each feature.
+- Enforce authorization on the backend; hiding UI controls is not authorization.
+- Use auditable approval transitions and immutable financial transaction history.
+- Never store real credentials in source control.
+- Run Maven tests, Flutter analyze/tests and web build in CI.
+- Mark an item complete only after implementation and verification. Local browser/database checks may require the project owner to run them.
+- Do not merge this branch into `main` without explicit approval.
