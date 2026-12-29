@@ -537,3 +537,45 @@ Do not rerun a migration that has already been applied. Fresh database schema fi
 - Uploads use the existing secure storage service, which allows PDF, PNG, JPG, DOCX and XLSX files up to 20 MB and validates file signatures. Storage keys are not exposed in API responses.
 
 HR Admin manages shifts and payroll and reviews documents. Employees can view their own schedule, payroll records and documents, and upload their own documents. Run `flutter pub get` after pulling this branch because the document upload screen uses the `file_picker` package.
+
+
+## 13. ERP Operations and Analytics (10 integrations)
+
+Apply the migration once from the repository root for an existing database:
+
+```powershell
+psql -U postgres -d knr_erp_db -f database/migrations/V20261229_15__erp_operations_finance_analytics.sql
+```
+
+The migration adds employee training, purchase requests, vendors, material consumption, equipment and maintenance, site inspections, and supplier invoices. The cash-flow, profitability and analytics views use the existing transaction, project and newly recorded operational data; they do not add forecast assumptions.
+
+### API endpoints
+
+| Integration | Endpoints |
+|---|---|
+| Employee training | `GET/POST /api/erp/training/courses`; `GET/POST /api/erp/training/assignments`; `PATCH /api/erp/training/assignments/{id}` |
+| Purchase workflow | `GET/POST /api/erp/purchase-requests`; `PATCH /api/erp/purchase-requests/{id}/review`; `PATCH /api/erp/purchase-requests/{id}/status` |
+| Vendors | `GET/POST /api/erp/vendors`; `PATCH /api/erp/vendors/{id}/status` |
+| Material consumption | `GET/POST /api/erp/projects/{projectId}/consumption` |
+| Equipment | `GET/POST /api/erp/equipment`; `GET/POST /api/erp/equipment/{id}/maintenance` |
+| Site inspections | `GET/POST /api/erp/projects/{projectId}/inspections`; `PATCH /api/erp/inspections/{id}` |
+| Supplier invoices | `GET/POST /api/erp/invoices`; `PATCH /api/erp/invoices/{id}/payment` |
+| Cash flow | `GET /api/erp/cash-flow?from=YYYY-MM-DD&to=YYYY-MM-DD` |
+| Project profitability | `GET /api/erp/projects/{projectId}/profitability` |
+| ERP analytics | `GET /api/erp/analytics` |
+
+### Flutter
+
+The `ErpOperationsHub` is linked from HR Admin, Stock/Purchase, Site Engineer, Project Manager, Finance Officer and Managing Director dashboards. It uses the authenticated API client and project filter. Pull the branch, run `flutter pub get`, then run `flutter analyze` and test each role with a project assigned to that account.
+
+### Workflow and calculation notes
+
+- Purchase requests begin as SUBMITTED. Approvers can approve/reject; the purchasing role advances approved requests to ORDERED and RECEIVED.
+- Material consumption is recorded independently from material issues and finance transactions. Do not count the same material cost twice in accounting.
+- Equipment maintenance is a log against an equipment asset; it is not yet a booking/reservation calendar.
+- Inspection records provide scheduling, findings, corrective actions and status; they do not replace signed statutory inspection certificates.
+- Invoice payments are cumulative and cannot exceed the invoice amount.
+- Cash flow totals approved finance transactions. Unpaid supplier invoices are displayed separately and are not counted as cash outflow.
+- Profitability is an estimate: contract/revised contract value less approved finance outflows and separately recorded material consumption cost. If the same material cost is already included in finance outflows, avoid double counting.
+- Analytics summarizes recorded module data; it is not an AI prediction engine.
+
