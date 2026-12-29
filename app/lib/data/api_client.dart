@@ -698,8 +698,9 @@ class ApiClient {
       }))['items']?.cast<Map<String, dynamic>>() ?? [];
   Future<Map<String, dynamic>> createHrShift(Map<String, dynamic> data) =>
       _request('POST', '/hr/shifts', body: data, authenticated: true);
-  Future<void> deleteHrShift(int id) async =>
-      _request('DELETE', '/hr/shifts/$id', authenticated: true);
+  Future<void> deleteHrShift(int id) async {
+    await _request('DELETE', '/hr/shifts/$id', authenticated: true);
+  }
 
   Future<List<Map<String, dynamic>>> listEmployeePayroll() async =>
       (await _request('GET', '/hr/payroll', authenticated: true))['items']
