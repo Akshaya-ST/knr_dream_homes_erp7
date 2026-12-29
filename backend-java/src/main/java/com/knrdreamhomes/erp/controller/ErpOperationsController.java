@@ -260,7 +260,7 @@ public class ErpOperationsController {
     require(a,"finance","create");
     String projectId=optional(b,"projectId",20); if(projectId!=null) projectAccess(projectId,a);
     Map<String,Object> saved=row("INSERT INTO supplier_invoices(project_id,vendor_id,invoice_number,invoice_date,due_date,amount,notes,created_by) VALUES (?,?,?,?,?,?,?,?) RETURNING *",
-      projectId,b.get("vendorId")==null?null:Long.valueOf(b.get("vendorId").toString()),text(b,"invoiceNumber",80),date(b,"invoiceDate",true),date(b,"dueDate",false),decimal(b,"amount",true),optional(b,"notes",500),actor(a));
+      projectId,b.get("vendorId")==null || b.get("vendorId").toString().isBlank()?null:Long.valueOf(b.get("vendorId").toString()),text(b,"invoiceNumber",80),date(b,"invoiceDate",true),date(b,"dueDate",false),decimal(b,"amount",true),optional(b,"notes",500),actor(a));
     return ResponseEntity.status(HttpStatus.CREATED).body(saved);
   }
   @PatchMapping("/invoices/{id}/payment")
