@@ -82,7 +82,7 @@ class TraineeDashboard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
-                  width: width,
+                  width: btnWidth,
                   height: 140,
                   child: DashboardSquareButton(
                     icon: Icons.school_outlined,
