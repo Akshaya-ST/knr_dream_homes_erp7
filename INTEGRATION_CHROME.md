@@ -573,7 +573,7 @@ The cash-flow, profitability and analytics views use the existing transaction, p
 
 ### Flutter
 
-The `ErpOperationsHub` is linked from HR Admin, Stock/Purchase, Site Engineer, Project Manager, Finance Officer and Managing Director dashboards. It uses the authenticated API client and project filter. Pull the branch, run `flutter pub get`, then run `flutter analyze` and test each role with a project assigned to that account.
+The `ErpOperationsHub` is linked from Employee, Trainee, HR Admin, Stock/Purchase, Site Engineer, Project Manager, Finance Officer and Managing Director dashboards. It uses the authenticated API client and project filter. Pull the branch, run `flutter pub get`, then run `flutter analyze` and test each role with a project assigned to that account.
 
 ### Workflow and calculation notes
 
