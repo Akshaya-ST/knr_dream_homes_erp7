@@ -20,9 +20,7 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
   DateTime from = DateTime.now();
   DateTime to = DateTime.now().add(const Duration(days: 30));
 
-  bool get canManage => appState.currentUser?.role == UserRole.hrAdmin ||
-      appState.currentUser?.role == UserRole.managingDirector ||
-      appState.currentUser?.role == UserRole.superAdmin;
+  bool get canManage => appState.currentUser?.role == UserRole.hrAdmin;
 
   @override
   void initState() {
@@ -212,6 +210,14 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
     } catch (e) { _message(e.toString()); }
   }
 
+  Future<void> _downloadDocument(Map<String,dynamic> d) async {
+    try {
+      final bytes = await appState.api.downloadEmployeeDocument(d['id'] as int);
+      await FilePicker.platform.saveFile(fileName: d['fileName']?.toString() ?? 'employee-document',
+          bytes: bytes);
+    } catch (e) { _message(e.toString()); }
+  }
+
   Future<void> _reviewDocument(Map<String,dynamic> d, String status) async {
     try {
       await appState.api.reviewEmployeeDocument(d['id'] as int, status, '');
@@ -290,13 +296,16 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
         leading: const CircleAvatar(child: Icon(Icons.description_outlined)),
         title: Text('${d['employeeName']} • ${d['documentType']}'),
         subtitle: Text('${d['fileName']}  |  ${d['status']}'),
-        trailing: canManage && d['status'] == 'PENDING'
-          ? PopupMenuButton<String>(onSelected: (v) => _reviewDocument(d,v),
+        trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(tooltip: 'Download', icon: const Icon(Icons.download_outlined),
+            onPressed: () => _downloadDocument(d)),
+          if (canManage && d['status'] == 'PENDING')
+            PopupMenuButton<String>(onSelected: (v) => _reviewDocument(d,v),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'VERIFIED', child: Text('Verify')),
                 PopupMenuItem(value: 'REJECTED', child: Text('Reject')),
-              ])
-          : null,
+              ]),
+        ]),
       ))),
     ],
   ));
