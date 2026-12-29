@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
+import '../erp_operations_hub.dart';
 import 'finance_officer_active_employees_screen.dart';
 import 'finance_officer_notifications_screen.dart';
 import 'finance_officer_profile_screen.dart';
@@ -146,6 +147,20 @@ class FinanceOfficerDashboard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
+                    width: btnWidth,
+                    height: 140,
+                    child: DashboardSquareButton(
+                      icon: Icons.hub_outlined,
+                      label: 'Finance & ERP Analytics',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ErpOperationsHub(),
+                        ),
+                      ),
+                    ),
+                ),
+                SizedBox(
                       width: btnWidth,
                       height: 140,
                       child: DashboardSquareButton(
