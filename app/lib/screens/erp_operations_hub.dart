@@ -225,8 +225,21 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
     _ => false,
   };
 
-  List<Widget> _summaryCards() => summary.entries.where((e) => e.value is! Map).map((e) =>
-    Card(child: ListTile(title: Text(e.key),subtitle: Text(e.value.toString())))).toList();
+  List<Widget> _summaryCards() {
+    final cards = <Widget>[];
+    void add(Map<String,dynamic> values, [String prefix = '']) {
+      for (final entry in values.entries) {
+        final key = prefix.isEmpty ? entry.key : '$prefix / ${entry.key}';
+        if (entry.value is Map) {
+          add((entry.value as Map).map((k,v)=>MapEntry(k.toString(),v)),key);
+        } else {
+          cards.add(Card(child: ListTile(title: Text(key),subtitle: Text(entry.value.toString()))));
+        }
+      }
+    }
+    add(summary);
+    return cards;
+  }
 
   Widget _list() {
     if (tabs.index >= 7) return ListView(padding: const EdgeInsets.all(12),children: _summaryCards());
@@ -273,6 +286,6 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
     floatingActionButton: _canAdd ? FloatingActionButton.extended(onPressed:_add,icon:const Icon(Icons.add),label:Text(tabs.index==0?'Add / Assign': 'Add record')) : null,
     body: loading ? const Center(child:CircularProgressIndicator()) :
       error != null ? Center(child:Padding(padding:const EdgeInsets.all(20),child:Text(error!,textAlign:TextAlign.center))) :
-      TabBarView(controller:tabs,children:List.generate(labels.length,(_)=>_list())),
+      TabBarView(controller:tabs,children:List.generate(labels.length,(i)=>i==tabs.index?_list():const SizedBox.shrink())),
   );
 }
