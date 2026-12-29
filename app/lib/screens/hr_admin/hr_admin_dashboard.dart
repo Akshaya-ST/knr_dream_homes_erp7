@@ -12,6 +12,7 @@ import 'hr_admin_project_updates_screen.dart';
 import 'hr_admin_projects_assigned_screen.dart';
 import 'hr_admin_tasks_assigned_screen.dart';
 import 'hr_admin_attendance_leave_screen.dart';
+import 'hr_operations_screen.dart';
 import '../hr/employee_leave_screen.dart';
 
 class HrAdminDashboard extends StatelessWidget {
@@ -122,6 +123,20 @@ class HrAdminDashboard extends StatelessWidget {
                           MaterialPageRoute(
                             builder: (_) =>
                                 const HrAdminAttendanceLeaveScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.calendar_month_outlined,
+                        label: 'Shifts, Payroll & Documents',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const HrOperationsScreen(),
                           ),
                         ),
                       ),
