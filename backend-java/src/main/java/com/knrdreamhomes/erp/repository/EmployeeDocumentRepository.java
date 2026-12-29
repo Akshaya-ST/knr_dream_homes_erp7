@@ -5,5 +5,6 @@ import java.util.List;
 import java.util.Optional;
 public interface EmployeeDocumentRepository extends JpaRepository<EmployeeDocument,Long> {
  List<EmployeeDocument> findByUserIdOrderByUploadedAtDesc(String userId);
+ List<EmployeeDocument> findAllByOrderByUploadedAtDesc();
  Optional<EmployeeDocument> findByIdAndUserId(Long id,String userId);
 }
