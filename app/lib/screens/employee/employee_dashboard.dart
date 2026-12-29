@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../hr/employee_leave_screen.dart';
 import '../hr_admin/hr_operations_screen.dart';
 import '../widgets/common.dart';
+import '../erp_operations_hub.dart';
 import '../widgets/employee_work_screen.dart';
 
 class EmployeeDashboard extends StatelessWidget {
@@ -60,6 +61,20 @@ class EmployeeDashboard extends StatelessWidget {
                 ),
               ),
               SizedBox(
+                  width: width,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.school_outlined,
+                    label: 'My Training & ERP Overview',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ErpOperationsHub(),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
                 width: width,
                 height: 140,
                 child: DashboardSquareButton(
