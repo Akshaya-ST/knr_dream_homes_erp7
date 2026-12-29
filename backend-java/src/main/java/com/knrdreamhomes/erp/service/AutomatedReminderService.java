@@ -34,16 +34,20 @@ public class AutomatedReminderService {
 
   @Scheduled(cron = "0 0 8 * * *", zone = "Asia/Kolkata")
   public void sendDailyReminders() {
+    runSafely("task deadlines", this::remindTasks);
+    runSafely("supplier invoices", this::remindInvoices);
+    runSafely("site inspections", this::remindInspections);
+    runSafely("equipment maintenance", this::remindEquipmentMaintenance);
+    runSafely("employee training", this::remindTraining);
+    runSafely("timesheet approvals", this::remindTimesheets);
+    runSafely("purchase approvals", this::remindPurchaseRequests);
+  }
+
+  private void runSafely(String category, Runnable reminder) {
     try {
-      remindTasks();
-      remindInvoices();
-      remindInspections();
-      remindEquipmentMaintenance();
-      remindTraining();
-      remindTimesheets();
-      remindPurchaseRequests();
+      reminder.run();
     } catch (Exception ex) {
-      log.error("Daily ERP reminder run encountered an error", ex);
+      log.error("Unable to generate {} reminders", category, ex);
     }
   }
 
