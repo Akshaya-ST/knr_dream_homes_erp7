@@ -136,6 +136,8 @@ public class ErpOperationsController {
   @PatchMapping("/purchase-requests/{id}/review")
   public Map<String,Object> reviewPurchaseRequest(@PathVariable long id,@RequestBody Map<String,Object> b,Authentication a) {
     require(a,"purchase","approve");
+    String requestProject = Objects.toString(row("SELECT project_id FROM purchase_requests WHERE id=?",id).get("project_id"));
+    projectAccess(requestProject,a);
     String status=text(b,"status",20).toUpperCase();
     if (!Set.of("APPROVED","REJECTED").contains(status)) throw new IllegalArgumentException("Review status must be APPROVED or REJECTED.");
     if ("REJECTED".equals(status) && optional(b,"remarks",500)==null) throw new IllegalArgumentException("Rejection remarks are required.");
@@ -145,6 +147,8 @@ public class ErpOperationsController {
   @PatchMapping("/purchase-requests/{id}/status")
   public Map<String,Object> updatePurchaseStatus(@PathVariable long id,@RequestBody Map<String,Object> b,Authentication a) {
     require(a,"purchase","edit");
+    String requestProject = Objects.toString(row("SELECT project_id FROM purchase_requests WHERE id=?",id).get("project_id"));
+    projectAccess(requestProject,a);
     String status=text(b,"status",20).toUpperCase();
     if (!Set.of("ORDERED","RECEIVED","CANCELLED").contains(status)) throw new IllegalArgumentException("Invalid purchase request status.");
     return row("UPDATE purchase_requests SET status=? WHERE id=? AND status IN ('APPROVED','ORDERED') RETURNING *",status,id);
@@ -188,6 +192,7 @@ public class ErpOperationsController {
   public List<Map<String,Object>> equipment(@RequestParam(required=false) String projectId,Authentication a) {
     require(a,"site","view");
     if (projectId != null && !projectId.isBlank()) { projectAccess(projectId,a); return rows("SELECT * FROM equipment_assets WHERE project_id=? OR project_id IS NULL ORDER BY asset_name",projectId); }
+    if (!rbac.isAtLeast(role(a),"projectManager")) throw new SecurityException("A project filter is required.");
     return rows("SELECT * FROM equipment_assets ORDER BY asset_name");
   }
   @PostMapping("/equipment")
@@ -208,6 +213,8 @@ public class ErpOperationsController {
   @PostMapping("/equipment/{id}/maintenance")
   public ResponseEntity<Map<String,Object>> addMaintenance(@PathVariable long id,@RequestBody Map<String,Object> b,Authentication a) {
     require(a,"site","create");
+    Map<String,Object> asset = row("SELECT project_id FROM equipment_assets WHERE id=?",id);
+    if (asset.get("project_id") != null) projectAccess(asset.get("project_id").toString(),a);
     Map<String,Object> saved=row("INSERT INTO equipment_maintenance(equipment_id,maintenance_date,maintenance_type,cost,performed_by,next_due_date,remarks,recorded_by) VALUES (?,?,?,?,?,?,?,?) RETURNING *",
       id,date(b,"maintenanceDate",false)==null?LocalDate.now():date(b,"maintenanceDate",false),text(b,"maintenanceType",80),decimal(b,"cost",false),optional(b,"performedBy",120),date(b,"nextDueDate",false),optional(b,"remarks",500),actor(a));
     return ResponseEntity.status(HttpStatus.CREATED).body(saved);
@@ -229,6 +236,8 @@ public class ErpOperationsController {
   @PatchMapping("/inspections/{id}")
   public Map<String,Object> updateInspection(@PathVariable long id,@RequestBody Map<String,Object> b,Authentication a) {
     require(a,"site","edit");
+    String inspectionProject = Objects.toString(row("SELECT project_id FROM site_inspections WHERE id=?",id).get("project_id"));
+    projectAccess(inspectionProject,a);
     String status=text(b,"status",20).toUpperCase();
     if(!Set.of("SCHEDULED","IN_PROGRESS","PASSED","FAILED","FOLLOW_UP").contains(status)) throw new IllegalArgumentException("Invalid inspection status.");
     return row("UPDATE site_inspections SET status=?,findings=?,corrective_action=?,completed_at=CASE WHEN ? IN ('PASSED','FAILED','FOLLOW_UP') THEN NOW() ELSE NULL END WHERE id=? RETURNING *",
