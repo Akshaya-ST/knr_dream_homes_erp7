@@ -18,6 +18,8 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 - The HR Attendance & Leave screen still requires browser reproduction and a full Flutter stack trace before its reported rendering exceptions can be considered resolved. Full dashboard, login and permission audits remain open.
 - Hardened HR Workforce Reports loading: prevents overlapping refreshes, catches unexpected load failures, preserves per-project assignment failures, and always clears the loading state when the screen remains mounted.
 
+- Capped employee, project-manager and MD dashboard tile widths so large desktop viewports do not create excessively wide cards; widths now remain constraint-safe on narrow viewports. This is a source-level layout hardening change and still requires the deferred browser verification.
+
 ## Phase 10 — HR and employee management
 - [ ] Employee onboarding workflow.
 - [ ] Attendance regularization requests and approval.
