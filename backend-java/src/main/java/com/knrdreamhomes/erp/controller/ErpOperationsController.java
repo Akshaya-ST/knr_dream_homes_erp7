@@ -130,7 +130,7 @@ public class ErpOperationsController {
     BigDecimal qty=decimal(b,"quantity",true), rate=decimal(b,"estimatedUnitCost",false);
     BigDecimal total=qty.multiply(rate).setScale(2,java.math.RoundingMode.HALF_UP);
     Map<String,Object> saved=row("INSERT INTO purchase_requests(project_id,vendor_id,requested_by,item_name,quantity,unit,estimated_unit_cost,estimated_total,needed_by,justification) VALUES (?,?,?,?,?,?,?,?,?,?) RETURNING *",
-      projectId,b.get("vendorId")==null?null:Long.valueOf(b.get("vendorId").toString()),actor(a),text(b,"itemName",160),qty,text(b,"unit",30),rate,total,date(b,"neededBy",false),optional(b,"justification",1000));
+      projectId,b.get("vendorId")==null || b.get("vendorId").toString().isBlank()?null:Long.valueOf(b.get("vendorId").toString()),actor(a),text(b,"itemName",160),qty,text(b,"unit",30),rate,total,date(b,"neededBy",false),optional(b,"justification",1000));
     return ResponseEntity.status(HttpStatus.CREATED).body(saved);
   }
   @PatchMapping("/purchase-requests/{id}/review")
@@ -183,7 +183,7 @@ public class ErpOperationsController {
     require(a,"materials","create"); projectAccess(projectId,a);
     Map<String,Object> saved=row("INSERT INTO material_consumptions(project_id,material_name,quantity,unit,unit_cost,stage_number,consumed_on,recorded_by,remarks) VALUES (?,?,?,?,?,?,?,?,?) RETURNING *",
       projectId,text(b,"materialName",120),decimal(b,"quantity",true),text(b,"unit",30),decimal(b,"unitCost",false),
-      b.get("stageNumber")==null?null:Integer.valueOf(b.get("stageNumber").toString()),date(b,"consumedOn",false)==null?LocalDate.now():date(b,"consumedOn",false),actor(a),optional(b,"remarks",500));
+      b.get("stageNumber")==null || b.get("stageNumber").toString().isBlank()?null:Integer.valueOf(b.get("stageNumber").toString()),date(b,"consumedOn",false)==null?LocalDate.now():date(b,"consumedOn",false),actor(a),optional(b,"remarks",500));
     return ResponseEntity.status(HttpStatus.CREATED).body(saved);
   }
 
