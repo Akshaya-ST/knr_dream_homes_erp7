@@ -54,7 +54,6 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(
         title: _otpStep ? 'OTP Verification' : 'Employee Login',
       ),

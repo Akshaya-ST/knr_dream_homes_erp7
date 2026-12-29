@@ -28,7 +28,6 @@ class HrAdminDashboard extends StatelessWidget {
         final btnWidth = (MediaQuery.of(context).size.width - 44) / 2;
 
         return Scaffold(
-          backgroundColor: Colors.white,
           appBar: const KnrHeader(
             title: 'HR Admin Dashboard',
             showBack: false,

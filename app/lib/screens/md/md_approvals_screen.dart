@@ -202,7 +202,6 @@ class _MdApprovalsScreenState extends State<MdApprovalsScreen> {
       builder: (context, _) {
         final requests = appState.approvalRequests;
         return Scaffold(
-          backgroundColor: KnrColors.background,
           appBar: const KnrHeader(
             title: 'MD • Waiting for Approval',
             showBack: true,
@@ -254,7 +253,7 @@ class _MdApprovalsScreenState extends State<MdApprovalsScreen> {
                     final pending =
                         request.status == ApprovalRequestStatus.pending;
                     return Card(
-                      color: Colors.white,
+                      color: Theme.of(context).cardColor,
                       elevation: 0,
                       margin: const EdgeInsets.only(bottom: 12),
                       shape: RoundedRectangleBorder(

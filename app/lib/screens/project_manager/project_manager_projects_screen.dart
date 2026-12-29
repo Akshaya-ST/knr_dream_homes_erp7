@@ -79,7 +79,6 @@ class _ProjectManagerProjectsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar:
           const KnrHeader(title: 'Project Manager • Projects', showBack: true),
       body: Column(children: [
@@ -89,9 +88,11 @@ class _ProjectManagerProjectsScreenState
               : _buildProjectList(),
         ),
         Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: KnrColors.border)),
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            border: Border(
+              top: BorderSide(color: Theme.of(context).dividerColor),
+            ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Row(children: [

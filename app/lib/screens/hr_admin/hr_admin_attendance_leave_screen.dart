@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 
@@ -279,6 +280,7 @@ class _HrAdminAttendanceLeaveScreenState
             },
             icon: const Icon(Icons.refresh),
           ),
+          const KnrThemeToggleButton(),
         ],
       ),
       body: TabBarView(

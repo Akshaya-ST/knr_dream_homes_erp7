@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 
 class StockPurchaseMaterialsScreen extends StatefulWidget {
@@ -310,7 +311,9 @@ class _StockPurchaseMaterialsScreenState
               Tab(text: 'Material Plans'),
               Tab(text: 'Goods Received'),
               Tab(text: 'Material Issues')
-            ])),
+            ]),
+            actions: const [KnrThemeToggleButton()],
+        ),
         body: ListenableBuilder(
           listenable: appState,
           builder: (context, _) {

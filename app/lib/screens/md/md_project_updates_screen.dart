@@ -8,7 +8,6 @@ class MdProjectUpdatesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(title: 'MD • Project Updates', showBack: true),
       body: DashboardBody(title: 'PROJECT UPDATES'),
     );

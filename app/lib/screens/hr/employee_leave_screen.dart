@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 
 class EmployeeLeaveScreen extends StatefulWidget {
@@ -159,7 +160,10 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My Leave Requests')),
+      appBar: AppBar(
+        title: const Text('My Leave Requests'),
+        actions: const [KnrThemeToggleButton()],
+      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(

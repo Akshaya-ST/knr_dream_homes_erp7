@@ -156,7 +156,6 @@ class _EmployeeWorkScreenState extends State<EmployeeWorkScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(title: widget.title, showBack: true),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

@@ -15,7 +15,6 @@ class AuditTrailScreen extends StatelessWidget {
       builder: (context, _) {
         final logs = appState.myAuditLogs;
         return Scaffold(
-          backgroundColor: Colors.white,
           appBar: const KnrHeader(title: 'My Audit Trail', showBack: true),
           body: logs.isEmpty
               ? const Center(

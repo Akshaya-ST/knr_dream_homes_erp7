@@ -8,7 +8,6 @@ class HrAdminActiveEmployeesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(title: 'HR Admin • Active Employees', showBack: true),
       body: DashboardBody(title: 'ACTIVE EMPLOYEES'),
     );

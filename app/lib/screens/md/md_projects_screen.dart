@@ -37,7 +37,6 @@ class _MdProjectsScreenState extends State<MdProjectsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const KnrHeader(title: 'MD / Owner • All Projects', showBack: true),
       body: AnimatedBuilder(
         animation: appState,

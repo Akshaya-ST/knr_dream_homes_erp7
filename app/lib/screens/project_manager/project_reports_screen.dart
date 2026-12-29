@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 import '../../data/api_client.dart';
 
@@ -157,6 +159,7 @@ class _ProjectReportsScreenState extends State<ProjectReportsScreen> {
             Tab(icon: Icon(Icons.assessment_outlined), text: 'Project report'),
             Tab(icon: Icon(Icons.fact_check_outlined), text: 'Timesheet approvals'),
           ]),
+          actions: const [KnrThemeToggleButton()],
         ),
         body: TabBarView(children: [_buildReport(), _buildTimesheets()]),
       ),

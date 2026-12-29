@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 
 class ProjectManagerReportsScreen extends StatefulWidget {
@@ -90,6 +91,7 @@ class _ProjectManagerReportsScreenState
             onPressed: loading ? null : _loadReports,
             icon: const Icon(Icons.refresh),
           ),
+          const KnrThemeToggleButton(),
         ],
       ),
       body: AnimatedBuilder(

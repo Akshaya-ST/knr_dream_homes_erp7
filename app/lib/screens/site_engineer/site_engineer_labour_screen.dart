@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 
 class SiteEngineerLabourScreen extends StatefulWidget {
@@ -205,6 +206,7 @@ class _SiteEngineerLabourScreenState extends State<SiteEngineerLabourScreen> {
                 : () => appState.refreshLabourRemote(projectId!),
             icon: const Icon(Icons.refresh),
           ),
+          const KnrThemeToggleButton(),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

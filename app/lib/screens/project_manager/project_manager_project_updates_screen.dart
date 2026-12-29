@@ -57,7 +57,6 @@ class _ProjectManagerProjectUpdatesScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const KnrHeader(
         title: 'Project Manager • Project Updates',
         showBack: true,

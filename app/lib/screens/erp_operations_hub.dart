@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme_toggle_button.dart';
 import '../data/app_state.dart';
 import '../models/models.dart';
 
@@ -293,6 +294,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('ERP Operations'),actions:[
       IconButton(onPressed:_loadTab,icon:const Icon(Icons.refresh)),
+      const KnrThemeToggleButton(),
     ],bottom: PreferredSize(preferredSize: const Size.fromHeight(120),child: Column(children:[
       if(projects.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(horizontal:12),child: DropdownButtonFormField<String>(
         value: projectId, isExpanded:true, decoration: const InputDecoration(labelText:'Project filter',isDense:true),

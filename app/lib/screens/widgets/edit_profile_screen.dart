@@ -236,7 +236,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = appState.currentUser;
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const KnrHeader(
         title: 'Edit Profile',
         showBack: true,

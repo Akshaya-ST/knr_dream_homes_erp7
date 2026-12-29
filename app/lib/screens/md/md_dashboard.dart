@@ -37,7 +37,6 @@ class _MdDashboardState extends State<MdDashboard> {
         final pendingApprovals = appState.pendingMdApprovalsCount;
 
         return Scaffold(
-          backgroundColor: Colors.white,
           appBar: const KnrHeader(
             title: 'MD / Owner Dashboard',
             showBack: false,
