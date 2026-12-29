@@ -84,6 +84,9 @@ public class ErpOperationsController {
   @GetMapping("/training/assignments")
   public List<Map<String,Object>> trainingAssignments(@RequestParam(required=false) String userId, Authentication a) {
     boolean hr = rbac.hasPermission(role(a),"hr","view");
+    if (hr && (userId == null || userId.isBlank())) {
+      return rows("SELECT r.*,c.title AS course_title,c.provider,c.duration_hours,u.full_name AS employee_name FROM employee_training_records r JOIN training_courses c ON c.id=r.course_id JOIN users u ON u.id=r.user_id ORDER BY r.created_at DESC");
+    }
     String target = userId == null || userId.isBlank() ? actor(a) : userId;
     if (!hr && !target.equals(actor(a))) throw new SecurityException("You may only view your own training.");
     return rows("SELECT r.*,c.title AS course_title,c.provider,c.duration_hours,u.full_name AS employee_name FROM employee_training_records r JOIN training_courses c ON c.id=r.course_id JOIN users u ON u.id=r.user_id WHERE r.user_id=? ORDER BY r.created_at DESC", target);
