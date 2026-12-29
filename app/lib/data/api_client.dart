@@ -690,4 +690,69 @@ class ApiClient {
             if (to != null) 'to': to.toIso8601String().substring(0, 10),
           });
 
+  // ---- HR shifts, payroll and employee documents -------------------------
+  Future<List<Map<String, dynamic>>> listHrShifts(DateTime from, DateTime to) async =>
+      (await _request('GET', '/hr/shifts', authenticated: true, query: {
+        'from': from.toIso8601String().substring(0, 10),
+        'to': to.toIso8601String().substring(0, 10),
+      }))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> createHrShift(Map<String, dynamic> data) =>
+      _request('POST', '/hr/shifts', body: data, authenticated: true);
+  Future<void> deleteHrShift(int id) async =>
+      _request('DELETE', '/hr/shifts/$id', authenticated: true);
+
+  Future<List<Map<String, dynamic>>> listEmployeePayroll() async =>
+      (await _request('GET', '/hr/payroll', authenticated: true))['items']
+          ?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> createEmployeePayroll(Map<String, dynamic> data) =>
+      _request('POST', '/hr/payroll', body: data, authenticated: true);
+  Future<Map<String, dynamic>> updateEmployeePayrollStatus(int id, String status) =>
+      _request('PATCH', '/hr/payroll/$id/status',
+          body: {'status': status}, authenticated: true);
+
+  Future<List<Map<String, dynamic>>> listEmployeeDocuments({String? userId}) async =>
+      (await _request('GET', '/hr/documents', authenticated: true,
+          query: userId == null ? null : {'userId': userId}))['items']
+          ?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> uploadEmployeeDocument({
+    required Uint8List bytes, required String fileName,
+    required String documentType, String? userId,
+  }) async {
+    final token = await readToken();
+    if (token == null || token.isEmpty) {
+      throw ApiException('Your session has expired. Please sign in again.');
+    }
+    final request = http.MultipartRequest('POST', _uri('/hr/documents'));
+    request.headers['Authorization'] = 'Bearer $token';
+    request.fields['documentType'] = documentType;
+    if (userId != null) request.fields['userId'] = userId;
+    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
+    final streamed = await _http.send(request);
+    final response = await http.Response.fromStream(streamed);
+    final decoded = response.body.isEmpty ? <String, dynamic>{} : _decode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(decoded['message']?.toString() ??
+          'Employee document upload failed (${response.statusCode}).',
+          statusCode: response.statusCode);
+    }
+    return decoded;
+  }
+  Future<Uint8List> downloadEmployeeDocument(int id) async {
+    final token = await readToken();
+    if (token == null || token.isEmpty) {
+      throw ApiException('Your session has expired. Please sign in again.');
+    }
+    final response = await _http.get(_uri('/hr/documents/$id/download'),
+        headers: {'Authorization': 'Bearer $token'});
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException('Employee document download failed (${response.statusCode}).',
+          statusCode: response.statusCode);
+    }
+    return response.bodyBytes;
+  }
+  Future<Map<String, dynamic>> reviewEmployeeDocument(
+          int id, String status, String remarks) =>
+      _request('PATCH', '/hr/documents/$id/review', authenticated: true,
+          body: {'status': status, 'remarks': remarks});
+
 }
