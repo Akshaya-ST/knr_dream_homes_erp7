@@ -60,6 +60,28 @@ public class HrController {
         .body(hr.markAttendance(request, SecurityUtils.userId(auth)));
   }
 
+
+  @GetMapping("/attendance/regularization")
+  public List<com.knrdreamhomes.erp.model.AttendanceRegularizationRequest> regularizationRequests(Authentication auth) {
+    String role = SecurityUtils.role(auth);
+    boolean hrView = rbac.hasPermission(role, "hr", "view");
+    return hr.listRegularizations(SecurityUtils.userId(auth), hrView);
+  }
+
+  @PostMapping("/attendance/regularization")
+  public ResponseEntity<com.knrdreamhomes.erp.model.AttendanceRegularizationRequest> requestRegularization(
+      @RequestBody com.knrdreamhomes.erp.model.AttendanceRegularizationRequest request, Authentication auth) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(hr.requestRegularization(request, SecurityUtils.userId(auth)));
+  }
+
+  @PatchMapping("/attendance/regularization/{id}/decision")
+  public com.knrdreamhomes.erp.model.AttendanceRegularizationRequest decideRegularization(
+      @PathVariable String id, @RequestBody Map<String, String> body, Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "hr", "approve");
+    return hr.decideRegularization(id, body.get("status"), body.get("remarks"), SecurityUtils.userId(auth));
+  }
+
   @GetMapping("/leave-requests")
   public List<LeaveRequest> leaveRequests(Authentication auth) {
     String role = SecurityUtils.role(auth);
