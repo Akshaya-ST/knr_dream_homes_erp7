@@ -218,11 +218,9 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
       allowedExtensions: const ['pdf','png','jpg','jpeg','docx','xlsx'], withData: true);
     if (picked == null || picked.files.single.bytes == null) return;
     try {
-      await appState.api.uploadEmployeeDocument(bytes: picked.files.single.bytes!,
+      final uploaded = await appState.api.uploadEmployeeDocument(bytes: picked.files.single.bytes!,
         fileName: picked.files.single.name, documentType: result['type']!, userId: result['userId']);
       if (result['expiryDate']?.isNotEmpty == true) {
-        final rows = await appState.api.listEmployeeDocuments(userId: result['userId']);
-        final uploaded = rows.firstWhere((d) => d['fileName'] == picked.files.single.name);
         await appState.api.updateEmployeeDocumentExpiry(uploaded['id'] as int, DateTime.parse(result['expiryDate']!));
       }
       _message('Document uploaded for review.');
