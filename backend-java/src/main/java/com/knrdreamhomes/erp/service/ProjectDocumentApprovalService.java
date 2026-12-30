@@ -44,11 +44,14 @@ public class ProjectDocumentApprovalService {
   }
 
   @Transactional
-  public ProjectDocumentApproval review(String projectId, Long approvalId, String decision,
-      String remarks, String reviewerId) {
+  public ProjectDocumentApproval review(String projectId, Integer documentId, Long approvalId,
+      String decision, String remarks, String reviewerId) {
     ProjectDocumentApproval record = approvals.findById(approvalId)
         .filter(a -> projectId.equals(a.getProjectId()))
         .orElseThrow(() -> new NoSuchElementException("Document approval request not found."));
+    if (!documentId.equals(record.getDocumentId())) {
+      throw new NoSuchElementException("Approval request does not belong to this document.");
+    }
     if (!"PENDING".equals(record.getStatus())) {
       throw new IllegalArgumentException("This approval request has already been reviewed.");
     }
