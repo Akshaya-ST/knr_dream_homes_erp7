@@ -6,6 +6,8 @@ import com.knrdreamhomes.erp.model.ProjectMilestone;
 import com.knrdreamhomes.erp.model.ProjectStage;
 import com.knrdreamhomes.erp.repository.ProjectMilestoneRepository;
 import com.knrdreamhomes.erp.repository.ProjectStageRepository;
+import com.knrdreamhomes.erp.repository.ProjectRiskRepository;
+import com.knrdreamhomes.erp.model.ProjectRisk;
 import com.knrdreamhomes.erp.service.ProjectService;
 import com.knrdreamhomes.erp.service.RbacService;
 import java.time.LocalDate;
@@ -25,13 +27,16 @@ public class ProjectCompletionForecastController {
   private final ProjectService projects;
   private final ProjectStageRepository stages;
   private final ProjectMilestoneRepository milestones;
+  private final ProjectRiskRepository risks;
   private final RbacService rbac;
 
   public ProjectCompletionForecastController(ProjectService projects,
-      ProjectStageRepository stages, ProjectMilestoneRepository milestones, RbacService rbac) {
+      ProjectStageRepository stages, ProjectMilestoneRepository milestones,
+      ProjectRiskRepository risks, RbacService rbac) {
     this.projects = projects;
     this.stages = stages;
     this.milestones = milestones;
+    this.risks = risks;
     this.rbac = rbac;
   }
 
@@ -121,7 +126,60 @@ public class ProjectCompletionForecastController {
     result.put("forecastMethod", method);
     result.put("confidence", confidence);
     result.put("asOfDate", today.toString());
+    List<ProjectRisk> activeRisks = risks.findByProjectIdOrderByUpdatedAtDesc(projectId).stream()
+        .filter(r -> !"RESOLVED".equalsIgnoreCase(r.getStatus())
+            && !"CLOSED".equalsIgnoreCase(r.getStatus())).toList();
+    long overdueStages = stageRows.stream().filter(s ->
+        s.getPlannedFinish() != null && s.getPlannedFinish().isBefore(today)
+            && s.getProgress() < 100).count();
+    int highestRecordedRisk = activeRisks.stream()
+        .mapToInt(ProjectRisk::getRiskScore).max().orElse(0);
+    int indicatorScore = 0;
+    List<Map<String, Object>> indicators = new java.util.ArrayList<>();
+    if (overdueMilestones > 0) {
+      indicatorScore += Math.min(30, (int) overdueMilestones * 10);
+      indicators.add(indicator("OVERDUE_MILESTONES", "Overdue milestones",
+          overdueMilestones + " milestone(s) have passed their target date without completion.",
+          "HIGH".equalsIgnoreCase(overdueMilestones >= 3 ? "HIGH" : "MEDIUM")));
+    }
+    if (overdueStages > 0) {
+      indicatorScore += Math.min(25, (int) overdueStages * 8);
+      indicators.add(indicator("OVERDUE_STAGES", "Overdue project stages",
+          overdueStages + " stage(s) are past planned finish and below 100% progress.", overdueStages >= 3));
+    }
+    if (delayDays > 0) {
+      indicatorScore += Math.min(30, (int) Math.min(30, delayDays));
+      indicators.add(indicator("FORECAST_VARIANCE", "Forecast later than baseline",
+          "The current completion estimate is " + delayDays + " day(s) later than the baseline date.", delayDays >= 14));
+    }
+    if (highestRecordedRisk >= 8) {
+      indicatorScore += Math.min(25, highestRecordedRisk);
+      indicators.add(indicator("RECORDED_RISK", "Open recorded project risks",
+          activeRisks.size() + " active risk(s); highest likelihood × impact score is "
+              + highestRecordedRisk + "/25.", highestRecordedRisk >= 15));
+    }
+    indicatorScore = Math.min(100, indicatorScore);
+    String delayRiskLevel = indicatorScore >= 50 ? "HIGH"
+        : indicatorScore >= 20 ? "MEDIUM"
+        : (baselineFinish == null && milestoneRows.isEmpty() && stageRows.isEmpty()
+            && activeRisks.isEmpty()) ? "INSUFFICIENT_DATA" : "LOW";
+    result.put("delayRiskLevel", delayRiskLevel);
+    result.put("delayRiskScore", indicatorScore);
+    result.put("overdueStages", overdueStages);
+    result.put("activeRecordedRisks", activeRisks.size());
+    result.put("highestRecordedRiskScore", highestRecordedRisk);
+    result.put("delayRiskIndicators", indicators);
     result.put("caveat", "Indicative planning estimate only. It assumes the observed progress rate continues and does not account for future resource, weather, approval or supply changes.");
     return result;
+  }
+
+  private Map<String, Object> indicator(String code, String title, String explanation,
+      boolean highSeverity) {
+    Map<String, Object> item = new LinkedHashMap<>();
+    item.put("code", code);
+    item.put("title", title);
+    item.put("explanation", explanation);
+    item.put("severity", highSeverity ? "HIGH" : "MEDIUM");
+    return item;
   }
 }
