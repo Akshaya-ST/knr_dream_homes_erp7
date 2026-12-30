@@ -23,6 +23,13 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 - Hardened Project Manager Reports loading: blocks overlapping refreshes, catches unexpected exceptions, clears the loading indicator in a mounted-safe finally block, and adds an explicit retry control when report data is incomplete or fails.
 
 ## Phase 10 — HR and employee management
+### Phase 10 implementation log
+- Added the first employee onboarding workflow slice: an HR-only checklist for identity, address and education verification, bank details, policy acknowledgement, orientation and equipment issue.
+- Added the onboarding persistence model, repository and PostgreSQL migration. Each employee has one onboarding record, with progress derived from the seven checklist items and an auditable created/updated-by trail.
+- Added secured HR API endpoints to list onboarding records and save/update an employee's onboarding details. HR edit permission is enforced on the server; client accounts are excluded.
+- Connected the Flutter API client and added the Employee Onboarding screen to the HR Admin dashboard. The screen supports employee selection, employment type, start date, checklist progress, notes and retryable loading errors.
+- Runtime and automated tests are deferred as requested; keep the Phase 10 checklist open until migration, API authorization and UI flows are verified.
+
 - [ ] Employee onboarding workflow.
 - [ ] Attendance regularization requests and approval.
 - [ ] Leave balance calculation and transaction history.
