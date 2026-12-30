@@ -735,6 +735,18 @@ class ApiClient {
   Future<List<Map<String, dynamic>>> listEmployeePayroll() async =>
       (await _request('GET', '/hr/payroll', authenticated: true))['items']
           ?.cast<Map<String, dynamic>>() ?? [];
+  Future<List<Map<String, dynamic>>> listEmployeeSalaryStructures() async =>
+      (await _request('GET', '/hr/salary-structures', authenticated: true))['items']
+          ?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> saveEmployeeSalaryStructure(
+          String userId, Map<String, dynamic> data) =>
+      _request('PUT', '/hr/salary-structures/$userId',
+          body: data, authenticated: true);
+  Future<Map<String, dynamic>> generateEmployeePayroll(Map<String, dynamic> data) =>
+      _request('POST', '/hr/payroll/generate', body: data, authenticated: true);
+  Future<Map<String, dynamic>> getEmployeePayslip(int id) =>
+      _request('GET', '/hr/payroll/$id/payslip', authenticated: true);
+
   Future<Map<String, dynamic>> createEmployeePayroll(Map<String, dynamic> data) =>
       _request('POST', '/hr/payroll', body: data, authenticated: true);
   Future<Map<String, dynamic>> updateEmployeePayrollStatus(int id, String status) =>
