@@ -84,7 +84,20 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
           summary = await api.getProjectProfitability(projectId!);
           break;
         case 9: summary = await api.getErpAnalytics(); break;
-        case 10: items = await api.listContractors(); break;
+        case 10:
+          items = await api.listContractors();
+          if (projectId != null) {
+            final assignments = await api.listProjectContractors(projectId!);
+            final byContractor = <String, Map<String,dynamic>>{
+              for (final a in assignments) a['contractorId'].toString(): a,
+            };
+            for (final contractor in items) {
+              final assignment = byContractor[contractor['id'].toString()];
+              contractor['projectAssignmentId'] = assignment?['id'];
+              contractor['projectAssignmentStatus'] = assignment?['status'];
+            }
+          }
+          break;
       }
       if (!mounted) return;
       setState(() { loading = false; });
@@ -222,7 +235,14 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
           await appState.api.updateSiteInspection(id,{'status':action});
           break;
         case 10:
-          if (action == 'ASSIGN') {
+          if (action.startsWith('ASSIGNMENT_')) {
+            if (projectId == null || item['projectAssignmentId'] == null) {
+              throw Exception('Select a project with an existing contractor assignment.');
+            }
+            await appState.api.updateProjectContractorStatus(
+              projectId!, int.parse(item['projectAssignmentId'].toString()),
+              action.substring('ASSIGNMENT_'.length));
+          } else if (action == 'ASSIGN') {
             if (projectId == null) throw Exception('Select a project first.');
             final f = await _form('Assign contractor to project',['workScope','contractReference (optional)','agreedAmount','startDate (YYYY-MM-DD optional)','endDate (YYYY-MM-DD optional)','notes (optional)']);
             if (f == null) return;
@@ -292,6 +312,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
     final canManagePurchase=[UserRole.storePurchaseOfficer,UserRole.managingDirector,UserRole.superAdmin].contains(role);
     final canManageSite=[UserRole.siteEngineer,UserRole.projectManager,UserRole.managingDirector,UserRole.superAdmin].contains(role);
     final canManageFinance=[UserRole.financeOfficer,UserRole.managingDirector,UserRole.superAdmin].contains(role);
+    final canManageContractors=[UserRole.projectManager,UserRole.managingDirector,UserRole.superAdmin].contains(role);
     List<String> actions=[];
     if(tabs.index==0 && ['ASSIGNED','IN_PROGRESS'].contains(status)) actions=['IN_PROGRESS','COMPLETED'];
     if(tabs.index==1 && status=='SUBMITTED' && canApprovePurchase) actions=['APPROVED','REJECTED'];
@@ -299,8 +320,15 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
     if(tabs.index==1 && status=='ORDERED' && canManagePurchase) actions=['RECEIVED'];
     if(tabs.index==2 && status=='ACTIVE' && canManagePurchase) actions=['INACTIVE','BLOCKED'];
     if(tabs.index==2 && status=='INACTIVE' && canManagePurchase) actions=['ACTIVE'];
-    if(tabs.index==10 && status=='ACTIVE') actions=['ASSIGN','INACTIVE','BLOCKED'];
-    if(tabs.index==10 && status=='INACTIVE') actions=['ACTIVE'];
+    if(tabs.index==10 && canManageContractors && status=='ACTIVE') {
+      final assignmentStatus=(item['projectAssignmentStatus'] ?? '').toString();
+      if (assignmentStatus.isEmpty || ['COMPLETED','CANCELLED'].contains(assignmentStatus)) actions.add('ASSIGN');
+      if (['PLANNED','ACTIVE','ON_HOLD'].contains(assignmentStatus)) {
+        actions.addAll(['ASSIGNMENT_ACTIVE','ASSIGNMENT_ON_HOLD','ASSIGNMENT_COMPLETED','ASSIGNMENT_CANCELLED']);
+      }
+      actions.addAll(['INACTIVE','BLOCKED']);
+    }
+    if(tabs.index==10 && canManageContractors && status=='INACTIVE') actions=['ACTIVE'];
     if(tabs.index==5 && ['SCHEDULED','IN_PROGRESS'].contains(status) && canManageSite) actions=['IN_PROGRESS','PASSED','FAILED','FOLLOW_UP'];
     if(tabs.index==4 && canManageSite) actions=['MAINTENANCE'];
     if(tabs.index==6 && !['PAID','CANCELLED'].contains(status) && canManageFinance) actions=['PAY'];
