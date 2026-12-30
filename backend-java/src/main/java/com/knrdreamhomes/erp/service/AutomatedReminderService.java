@@ -41,6 +41,7 @@ public class AutomatedReminderService {
     runSafely("employee training", this::remindTraining);
     runSafely("timesheet approvals", this::remindTimesheets);
     runSafely("purchase approvals", this::remindPurchaseRequests);
+    runSafely("employee document expiry", this::remindEmployeeDocuments);
   }
 
   private void runSafely(String category, Runnable reminder) {
@@ -129,6 +130,26 @@ public class AutomatedReminderService {
           ") for project " + value(row,"project_id") + ", period " + value(row,"period_start") +
           " to " + value(row,"period_end") + ". Review is pending for more than 48 hours.",
           "timesheet","normal");
+    }
+  }
+
+
+  private void remindEmployeeDocuments() {
+    List<Map<String,Object>> rows = jdbc.queryForList(
+        "SELECT id,user_id,employee_name,document_type,file_name,expiry_date " +
+        "FROM employee_documents WHERE expiry_date IS NOT NULL " +
+        "AND expiry_date<=CURRENT_DATE+30 ORDER BY expiry_date ASC");
+    for (Map<String,Object> row : rows) {
+      String expiry = value(row,"expiry_date");
+      java.time.LocalDate date = java.sql.Date.valueOf(expiry).toLocalDate();
+      boolean expired = date.isBefore(java.time.LocalDate.now());
+      String title = expired ? "Employee document expired" : "Employee document expiring soon";
+      String body = value(row,"document_type") + " for " + value(row,"employee_name") +
+          " (document ID " + value(row,"id") + ") " +
+          (expired ? "expired on " : "expires on ") + expiry +
+          ". Please arrange renewal and update the document record.";
+      notifyRole("hrAdmin",title,body,"hr",expired ? "high" : "normal");
+      notifyUser(value(row,"user_id"),title,body,"hr",expired ? "high" : "normal");
     }
   }
 
