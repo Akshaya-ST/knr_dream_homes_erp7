@@ -298,8 +298,8 @@ public class ProjectService {
         .orElse(previous);
     current.setCurrentVersion(false);
     documents.save(current);
-    nextVersion.setDocumentGroupId(previous.getDocumentGroupId());
-    nextVersion.setVersionNumber(previous.getVersionNumber() + 1);
+    nextVersion.setDocumentGroupId(current.getDocumentGroupId());
+    nextVersion.setVersionNumber(current.getVersionNumber() + 1);
     nextVersion.setCurrentVersion(true);
     return addDocument(projectId, nextVersion, actorId);
   }
