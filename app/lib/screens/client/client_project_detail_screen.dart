@@ -217,7 +217,10 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
         ),
       ),
     );
-    if (result != true) return;
+    if (result != true) {
+      remarksController.dispose();
+      return;
+    }
     try {
       await appState.api.reviewProjectDocumentApproval(
         widget.project['id'].toString(), doc['id'] as int,
