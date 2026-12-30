@@ -125,6 +125,138 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
     breakCtrl.dispose(); notesCtrl.dispose();
   }
 
+  Future<void> _configureSalaryStructure() async {
+    if (appState.users.isEmpty) await appState.refreshUsersRemote();
+    final employees = appState.users.where((u) => u.active && u.role != UserRole.client).toList();
+    if (!mounted || employees.isEmpty) { _message('No active employees are available.'); return; }
+    String userId = employees.first.id;
+    final basic = TextEditingController();
+    final allowances = TextEditingController(text: '0');
+    final deductions = TextEditingController(text: '0');
+    DateTime effective = DateTime.now();
+    String? dialogError;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialog) => AlertDialog(
+        title: const Text('Employee salary structure'),
+        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(
+          mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(value: userId, isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Employee'),
+              items: employees.map((u) => DropdownMenuItem(value: u.id, child: Text(u.fullName))).toList(),
+              onChanged: (v) => setDialog(() => userId = v ?? userId)),
+            TextField(controller: basic, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Monthly basic pay (₹)')),
+            TextField(controller: allowances, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Default monthly allowances (₹)')),
+            TextField(controller: deductions, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Default monthly deductions (₹)')),
+            ListTile(contentPadding: EdgeInsets.zero,
+              title: Text('Effective from: ${effective.toIso8601String().substring(0,10)}'),
+              trailing: const Icon(Icons.calendar_month),
+              onTap: () async {
+                final picked = await showDatePicker(context: ctx, initialDate: effective,
+                  firstDate: DateTime(2000), lastDate: DateTime(2100));
+                if (picked != null) setDialog(() => effective = picked);
+              }),
+            if (dialogError != null) Text(dialogError!, style: const TextStyle(color: Colors.red)),
+          ],
+        ))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () async {
+            try {
+              await appState.api.saveEmployeeSalaryStructure(userId, {
+                'basicPay': basic.text.trim(), 'allowances': allowances.text.trim(),
+                'deductions': deductions.text.trim(),
+                'effectiveFrom': effective.toIso8601String().substring(0,10),
+              });
+              if (ctx.mounted) Navigator.pop(ctx);
+              _message('Salary structure saved.');
+              await _load();
+            } catch (e) { setDialog(() => dialogError = e.toString()); }
+          }, child: const Text('Save structure')),
+        ],
+      ),
+    ));
+    basic.dispose(); allowances.dispose(); deductions.dispose();
+  }
+
+  Future<void> _generatePayroll() async {
+    if (appState.users.isEmpty) await appState.refreshUsersRemote();
+    final employees = appState.users.where((u) => u.active && u.role != UserRole.client).toList();
+    if (!mounted || employees.isEmpty) { _message('No active employees are available.'); return; }
+    String userId = employees.first.id;
+    final period = TextEditingController(text: DateTime.now().toString().substring(0,7));
+    final remarks = TextEditingController();
+    String? dialogError;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialog) => AlertDialog(
+        title: const Text('Generate monthly payroll'),
+        content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<String>(value: userId, isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Employee'),
+            items: employees.map((u) => DropdownMenuItem(value: u.id, child: Text(u.fullName))).toList(),
+            onChanged: (v) => setDialog(() => userId = v ?? userId)),
+          TextField(controller: period, decoration: const InputDecoration(labelText: 'Pay period (YYYY-MM)')),
+          TextField(controller: remarks, decoration: const InputDecoration(labelText: 'Remarks')),
+          const Align(alignment: Alignment.centerLeft,
+            child: Text('Uses the saved salary structure and creates a draft for HR approval.')),
+          if (dialogError != null) Text(dialogError!, style: const TextStyle(color: Colors.red)),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () async {
+            try {
+              await appState.api.generateEmployeePayroll({
+                'userId': userId, 'payPeriod': period.text.trim(), 'remarks': remarks.text.trim(),
+              });
+              if (ctx.mounted) Navigator.pop(ctx);
+              _message('Payroll draft generated.');
+              await _load();
+            } catch (e) { setDialog(() => dialogError = e.toString()); }
+          }, child: const Text('Generate draft')),
+        ],
+      ),
+    ));
+    period.dispose(); remarks.dispose();
+  }
+
+  Future<void> _showPayslip(Map<String,dynamic> payrollRow) async {
+    try {
+      final slip = await appState.api.getEmployeePayslip(payrollRow['id'] as int);
+      if (!mounted) return;
+      showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+        title: Text('Payslip • ${slip['payPeriod']}'),
+        content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('${slip['company']}', style: Theme.of(ctx).textTheme.titleMedium),
+            Text('Employee: ${slip['employeeName']}'),
+            Text('Employee ID: ${slip['employeeId']}'),
+            const Divider(),
+            _payslipLine('Basic pay', slip['basicPay']),
+            _payslipLine('Allowances', slip['allowances']),
+            _payslipLine('Gross pay', slip['grossPay']),
+            _payslipLine('Deductions', slip['deductions']),
+            const Divider(),
+            _payslipLine('Net pay', slip['netPay'], strong: true),
+            Text('Status: ${slip['status']}'),
+            if (slip['paymentDate'].toString().isNotEmpty) Text('Payment date: ${slip['paymentDate']}'),
+            if (slip['remarks'].toString().isNotEmpty) Text('Remarks: ${slip['remarks']}'),
+          ],
+        ))),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+      ));
+    } catch (e) { _message(e.toString()); }
+  }
+
+  Widget _payslipLine(String label, dynamic amount, {bool strong = false}) =>
+      Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [Text(label, style: TextStyle(fontWeight: strong ? FontWeight.bold : FontWeight.normal)),
+          Text('₹$amount', style: TextStyle(fontWeight: strong ? FontWeight.bold : FontWeight.normal))],
+      ));
+
   Future<void> _addPayroll() async {
     if (appState.users.isEmpty) await appState.refreshUsersRemote();
     final employees = appState.users.where((u) => u.active && u.role != UserRole.client).toList();
@@ -307,18 +439,28 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
 
   Widget _payrollList() => RefreshIndicator(onRefresh: _load, child: ListView(
     padding: const EdgeInsets.all(12), children: [
+      if (canManage) Wrap(spacing: 8, runSpacing: 8, children: [
+        OutlinedButton.icon(onPressed: _configureSalaryStructure,
+          icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('Salary structures')),
+        FilledButton.tonalIcon(onPressed: _generatePayroll,
+          icon: const Icon(Icons.auto_awesome), label: const Text('Generate payroll')),
+      ]),
       if (payroll.isEmpty) const ListTile(title: Text('No payroll records available.')),
       ...payroll.map((p) => Card(child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.receipt_long)),
         title: Text('${p['employeeName']} • ${p['payPeriod']}'),
         subtitle: Text('Net pay: ₹${p['netPay']}  |  Status: ${p['status']}\nBasic: ₹${p['basicPay']}  •  Allowances: ₹${p['allowances']}  •  Deductions: ₹${p['deductions']}'),
         isThreeLine: true,
-        trailing: canManage && p['status'] == 'DRAFT'
-          ? IconButton(tooltip: 'Approve', icon: const Icon(Icons.check_circle_outline),
-              onPressed: () => _payrollAction(p,'APPROVED'))
-          : canManage && p['status'] == 'APPROVED'
-            ? IconButton(tooltip: 'Mark paid', icon: const Icon(Icons.paid_outlined),
-                onPressed: () => _payrollAction(p,'PAID')) : null,
+        trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(tooltip: 'View payslip', icon: const Icon(Icons.receipt_long_outlined),
+            onPressed: () => _showPayslip(p)),
+          if (canManage && p['status'] == 'DRAFT')
+            IconButton(tooltip: 'Approve', icon: const Icon(Icons.check_circle_outline),
+              onPressed: () => _payrollAction(p,'APPROVED')),
+          if (canManage && p['status'] == 'APPROVED')
+            IconButton(tooltip: 'Mark paid', icon: const Icon(Icons.paid_outlined),
+              onPressed: () => _payrollAction(p,'PAID')),
+        ]),
       ))),
     ],
   ));
