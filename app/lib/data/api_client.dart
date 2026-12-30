@@ -691,6 +691,15 @@ class ApiClient {
           });
 
   // ---- HR shifts, payroll and employee documents -------------------------
+  Future<List<Map<String, dynamic>>> listEmployeeOnboarding() async =>
+      (await _request('GET', '/hr/onboarding', authenticated: true))['items']
+          ?.cast<Map<String, dynamic>>() ?? [];
+
+  Future<Map<String, dynamic>> saveEmployeeOnboarding(
+          String userId, Map<String, dynamic> data) =>
+      _request('PATCH', '/hr/onboarding/$userId',
+          body: data, authenticated: true);
+
   Future<List<Map<String, dynamic>>> listHrShifts(DateTime from, DateTime to) async =>
       (await _request('GET', '/hr/shifts', authenticated: true, query: {
         'from': from.toIso8601String().substring(0, 10),
