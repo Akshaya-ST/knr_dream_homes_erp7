@@ -23,43 +23,52 @@ class _ProjectManagerReportsScreenState
   }
 
   Future<void> _loadReports() async {
+    if (loading) return;
     setState(() {
       loading = true;
       loadError = null;
     });
-    await Future.wait([
-      appState.refreshProjectsRemote(),
-      appState.refreshTasksRemote(),
-    ]);
-    if (!mounted) return;
 
-    final projects = List<Map<String, dynamic>>.from(appState.remoteProjects);
-    for (final project in projects) {
-      final id = project['id']?.toString() ?? '';
-      if (id.isEmpty) continue;
+    try {
       await Future.wait([
-        appState.refreshProjectStagesRemote(id),
-        appState.refreshQualityRemote(id),
-        appState.refreshLabourRemote(id),
+        appState.refreshProjectsRemote(),
+        appState.refreshTasksRemote(),
       ]);
       if (!mounted) return;
-    }
 
-    final failed = appState.projectsError != null ||
-        appState.tasksError != null ||
-        projects.any((p) {
-          final id = p['id']?.toString() ?? '';
-          return appState.projectStagesErrors[id] != null ||
-              appState.qualityErrors[id] != null ||
-              appState.labourErrors[id] != null;
-        });
-    setState(() {
-      loading = false;
-      if (failed) {
+      final projects = List<Map<String, dynamic>>.from(appState.remoteProjects);
+      for (final project in projects) {
+        final id = project['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        await Future.wait([
+          appState.refreshProjectStagesRemote(id),
+          appState.refreshQualityRemote(id),
+          appState.refreshLabourRemote(id),
+        ]);
+        if (!mounted) return;
+      }
+
+      final failed = appState.projectsError != null ||
+          appState.tasksError != null ||
+          projects.any((p) {
+            final id = p['id']?.toString() ?? '';
+            return appState.projectStagesErrors[id] != null ||
+                appState.qualityErrors[id] != null ||
+                appState.labourErrors[id] != null;
+          });
+      if (mounted && failed) {
         loadError =
             'Some report data could not be loaded. Available figures are shown; refresh after checking permissions and backend connectivity.';
       }
-    });
+    } catch (e) {
+      if (mounted) {
+        loadError = 'Unable to load project reports: $e';
+      }
+    } finally {
+      if (mounted) {
+        setState(() => loading = false);
+      }
+    }
   }
 
   int _int(dynamic value) => int.tryParse(value?.toString() ?? '') ?? 0;
@@ -128,6 +137,11 @@ class _ProjectManagerReportsScreenState
                     child: ListTile(
                       leading: const Icon(Icons.info_outline),
                       title: Text(loadError!),
+                      trailing: IconButton(
+                        tooltip: 'Retry report loading',
+                        onPressed: loading ? null : _loadReports,
+                        icon: const Icon(Icons.refresh),
+                      ),
                     ),
                   ),
                 Text('Execution overview',

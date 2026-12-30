@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../hr/employee_leave_screen.dart';
+import '../hr/attendance_regularization_screen.dart';
 import '../hr_admin/hr_operations_screen.dart';
 import '../widgets/common.dart';
 import '../erp_operations_hub.dart';
@@ -11,7 +12,7 @@ class EmployeeDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = (MediaQuery.of(context).size.width - 44) / 2;
+    final width = ((MediaQuery.of(context).size.width - 44) / 2).clamp(0.0, 320.0);
     return Scaffold(
       appBar: const KnrHeader(
         title: 'Employee Dashboard',
@@ -55,6 +56,20 @@ class EmployeeDashboard extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) => const HrOperationsScreen(),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: width,
+                height: 140,
+                child: DashboardSquareButton(
+                  icon: Icons.fact_check_outlined,
+                  label: 'Attendance Correction',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AttendanceRegularizationScreen(),
                     ),
                   ),
                 ),

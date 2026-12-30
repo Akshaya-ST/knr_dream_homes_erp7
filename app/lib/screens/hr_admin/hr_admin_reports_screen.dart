@@ -24,33 +24,38 @@ class _HrAdminReportsScreenState extends State<HrAdminReportsScreen> {
   }
 
   Future<void> _load() async {
+    if (loading) return;
     setState(() {
       loading = true;
       error = null;
       assignmentFailures.clear();
     });
-    await Future.wait([
-      appState.refreshUsersRemote(),
-      appState.refreshProjectsRemote(),
-    ]);
-    if (!mounted) return;
-    projectUsers.clear();
-    for (final project in appState.remoteProjects) {
-      final projectId = project['id']?.toString() ?? '';
-      if (projectId.isEmpty) continue;
-      try {
-        final rows = await appState.api.listProjectAssignments(projectId);
-        projectUsers[projectId] = rows
-            .map((row) => row['userId']?.toString() ?? '')
-            .where((id) => id.isNotEmpty)
-            .toSet();
-      } catch (_) {
-        assignmentFailures.add(projectId);
-      }
+    try {
+      await Future.wait([
+        appState.refreshUsersRemote(),
+        appState.refreshProjectsRemote(),
+      ]);
       if (!mounted) return;
-    }
-    setState(() {
-      loading = false;
+
+      final nextProjectUsers = <String, Set<String>>{};
+      for (final project in appState.remoteProjects) {
+        final projectId = project['id']?.toString() ?? '';
+        if (projectId.isEmpty) continue;
+        try {
+          final rows = await appState.api.listProjectAssignments(projectId);
+          nextProjectUsers[projectId] = rows
+              .map((row) => row['userId']?.toString() ?? '')
+              .where((id) => id.isNotEmpty)
+              .toSet();
+        } catch (_) {
+          assignmentFailures.add(projectId);
+        }
+        if (!mounted) return;
+      }
+
+      projectUsers
+        ..clear()
+        ..addAll(nextProjectUsers);
       if (appState.usersError != null || appState.projectsError != null) {
         error =
             'Employee or project data could not be fully loaded. Refresh after checking the backend connection and your access permissions.';
@@ -58,7 +63,13 @@ class _HrAdminReportsScreenState extends State<HrAdminReportsScreen> {
         error =
             'Some project assignment lists could not be loaded. Allocation figures may be incomplete.';
       }
-    });
+    } catch (e) {
+      error = 'Unable to load workforce reports: $e';
+    } finally {
+      if (mounted) {
+        setState(() => loading = false);
+      }
+    }
   }
 
   List<AppUser> get employees =>

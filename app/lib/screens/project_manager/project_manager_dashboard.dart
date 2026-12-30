@@ -12,6 +12,7 @@ import 'project_manager_project_updates_screen.dart';
 import 'project_manager_projects_screen.dart';
 import 'project_manager_tasks_screen.dart';
 import 'project_manager_reports_screen.dart';
+import 'project_completion_forecast_screen.dart';
 import 'project_manager_update_details_screen.dart';
 import '../site_engineer/site_engineer_quality_screen.dart';
 import '../hr/employee_leave_screen.dart';
@@ -21,7 +22,7 @@ class ProjectManagerDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final btnWidth = (MediaQuery.of(context).size.width - 44) / 2;
+    final btnWidth = ((MediaQuery.of(context).size.width - 44) / 2).clamp(0.0, 320.0);
     return Scaffold(
       appBar: const KnrHeader(
         title: 'Project Manager Dashboard',
@@ -167,6 +168,20 @@ class ProjectManagerDashboard extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (_) => const ProjectManagerReportsScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: btnWidth,
+                  height: 140,
+                  child: DashboardSquareButton(
+                    icon: Icons.timeline_outlined,
+                    label: 'Completion Forecast',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ProjectCompletionForecastScreen(),
                       ),
                     ),
                   ),

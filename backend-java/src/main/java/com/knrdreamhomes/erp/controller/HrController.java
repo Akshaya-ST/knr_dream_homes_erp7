@@ -60,6 +60,58 @@ public class HrController {
         .body(hr.markAttendance(request, SecurityUtils.userId(auth)));
   }
 
+
+  @GetMapping("/attendance/regularization")
+  public List<com.knrdreamhomes.erp.model.AttendanceRegularizationRequest> regularizationRequests(Authentication auth) {
+    String role = SecurityUtils.role(auth);
+    boolean hrView = rbac.hasPermission(role, "hr", "view");
+    return hr.listRegularizations(SecurityUtils.userId(auth), hrView);
+  }
+
+  @PostMapping("/attendance/regularization")
+  public ResponseEntity<com.knrdreamhomes.erp.model.AttendanceRegularizationRequest> requestRegularization(
+      @RequestBody com.knrdreamhomes.erp.model.AttendanceRegularizationRequest request, Authentication auth) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(hr.requestRegularization(request, SecurityUtils.userId(auth)));
+  }
+
+  @PatchMapping("/attendance/regularization/{id}/decision")
+  public com.knrdreamhomes.erp.model.AttendanceRegularizationRequest decideRegularization(
+      @PathVariable String id, @RequestBody Map<String, String> body, Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "hr", "approve");
+    return hr.decideRegularization(id, body.get("status"), body.get("remarks"), SecurityUtils.userId(auth));
+  }
+
+
+  @GetMapping("/leave-balances")
+  public List<com.knrdreamhomes.erp.model.LeaveBalance> leaveBalances(
+      @RequestParam(required = false) Integer year, Authentication auth) {
+    String role = SecurityUtils.role(auth);
+    boolean hrView = rbac.hasPermission(role, "hr", "view");
+    return hr.listLeaveBalances(SecurityUtils.userId(auth), hrView,
+        year == null ? LocalDate.now().getYear() : year);
+  }
+
+  @GetMapping("/leave-balances/transactions")
+  public List<com.knrdreamhomes.erp.model.LeaveBalanceTransaction> leaveBalanceTransactions(
+      @RequestParam(required = false) Integer year, Authentication auth) {
+    String role = SecurityUtils.role(auth);
+    boolean hrView = rbac.hasPermission(role, "hr", "view");
+    return hr.listLeaveBalanceTransactions(SecurityUtils.userId(auth), hrView,
+        year == null ? LocalDate.now().getYear() : year);
+  }
+
+  @PatchMapping("/leave-balances")
+  public com.knrdreamhomes.erp.model.LeaveBalance saveLeaveBalance(
+      @RequestBody Map<String, Object> body, Authentication auth) {
+    rbac.requirePermission(SecurityUtils.role(auth), "hr", "edit");
+    String userId = String.valueOf(body.getOrDefault("userId", ""));
+    String leaveType = String.valueOf(body.getOrDefault("leaveType", ""));
+    int year = Integer.parseInt(String.valueOf(body.getOrDefault("year", LocalDate.now().getYear())));
+    int entitledDays = Integer.parseInt(String.valueOf(body.getOrDefault("entitledDays", -1)));
+    return hr.saveLeaveEntitlement(userId, year, leaveType, entitledDays, SecurityUtils.userId(auth));
+  }
+
   @GetMapping("/leave-requests")
   public List<LeaveRequest> leaveRequests(Authentication auth) {
     String role = SecurityUtils.role(auth);

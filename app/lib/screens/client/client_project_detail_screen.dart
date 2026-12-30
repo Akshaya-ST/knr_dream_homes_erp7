@@ -78,7 +78,7 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
     }
   }
 
-  Future<void> _uploadDocument() async {
+  Future<void> _uploadDocument({Map<String, dynamic>? previousVersion}) async {
     if (uploading) return;
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
@@ -101,7 +101,9 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
         projectId: widget.project['id'].toString(),
         bytes: bytes,
         fileName: file.name,
-        category: 'General',
+        category: previousVersion?['category']?.toString() ?? 'General',
+        previousDocumentId: previousVersion?['id'] as int?,
+        stageTag: previousVersion?['stageTag']?.toString(),
       );
       await _load();
       if (!mounted) return;
@@ -115,6 +117,173 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
       );
     } finally {
       if (mounted) setState(() => uploading = false);
+    }
+  }
+
+  Future<void> _showVersionHistory(Map<String, dynamic> doc) async {
+    try {
+      final versions = await appState.api.listProjectDocumentVersions(
+        widget.project['id'].toString(), doc['id'] as int);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('Version history: ${doc['fileName'] ?? 'Document'}'),
+          content: SizedBox(
+            width: 480,
+            child: versions.isEmpty
+                ? const Text('No version history is available.')
+                : ListView(
+                    shrinkWrap: true,
+                    children: versions.map((version) => ListTile(
+                      leading: const Icon(Icons.history),
+                      title: Text('Version ${version['versionNumber'] ?? 1}'),
+                      subtitle: Text([
+                        version['fileName']?.toString() ?? 'Document',
+                        version['uploadedAt']?.toString() ?? '',
+                        if (version['currentVersion'] == true) 'Current version',
+                      ].where((value) => value.isNotEmpty).join(' • ')),
+                      trailing: IconButton(
+                        tooltip: 'Download this version',
+                        icon: const Icon(Icons.download_outlined),
+                        onPressed: () async {
+                          Navigator.pop(dialogContext);
+                          await _downloadDocument(version);
+                        },
+                      ),
+                    )).toList(),
+                  ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'))],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to load version history: $e')));
+    }
+  }
+
+  Future<void> _submitDocumentApproval(Map<String, dynamic> doc) async {
+    try {
+      await appState.api.submitProjectDocumentForApproval(
+        widget.project['id'].toString(), doc['id'] as int);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Document submitted for approval.')));
+      await _showApprovalHistory(doc);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to submit document: $e')));
+    }
+  }
+
+  Future<void> _reviewDocumentApproval(
+      Map<String, dynamic> doc, Map<String, dynamic> request) async {
+    final remarksController = TextEditingController();
+    String decision = 'APPROVED';
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Review document'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(
+              value: decision,
+              decoration: const InputDecoration(labelText: 'Decision'),
+              items: const [
+                DropdownMenuItem(value: 'APPROVED', child: Text('Approve')),
+                DropdownMenuItem(value: 'REJECTED', child: Text('Reject')),
+              ],
+              onChanged: (value) => setDialogState(() => decision = value ?? 'APPROVED'),
+            ),
+            TextField(
+              controller: remarksController,
+              maxLines: 3,
+              maxLength: 2000,
+              decoration: const InputDecoration(labelText: 'Remarks (required for rejection)'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              if (decision == 'REJECTED' && remarksController.text.trim().isEmpty) return;
+              Navigator.pop(dialogContext, true);
+            }, child: const Text('Submit review')),
+          ],
+        ),
+      ),
+    );
+    if (result != true) {
+      remarksController.dispose();
+      return;
+    }
+    try {
+      await appState.api.reviewProjectDocumentApproval(
+        widget.project['id'].toString(), doc['id'] as int,
+        request['id'] as int, decision, remarksController.text.trim());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Document ${decision.toLowerCase()}.')));
+      await _showApprovalHistory(doc);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Review failed: $e')));
+    } finally {
+      remarksController.dispose();
+    }
+  }
+
+  Future<void> _showApprovalHistory(Map<String, dynamic> doc) async {
+    try {
+      final history = await appState.api.listProjectDocumentApprovals(
+        widget.project['id'].toString(), doc['id'] as int);
+      if (!mounted) return;
+      final role = appState.currentUser?.role;
+      final canReview = const {UserRole.projectManager, UserRole.managingDirector}.contains(role);
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Document approval history'),
+          content: SizedBox(
+            width: 480,
+            child: history.isEmpty
+                ? const Text('No approval requests have been submitted.')
+                : ListView(shrinkWrap: true, children: history.map((request) {
+                    final status = request['status']?.toString() ?? 'PENDING';
+                    return ListTile(
+                      leading: Icon(status == 'APPROVED' ? Icons.verified_outlined
+                          : status == 'REJECTED' ? Icons.cancel_outlined : Icons.pending_outlined),
+                      title: Text('Version ${request['versionNumber'] ?? '-'} • $status'),
+                      subtitle: Text([
+                        'Submitted: ${request['submittedAt'] ?? '-'}',
+                        if (request['reviewedAt'] != null) 'Reviewed: ${request['reviewedAt']}',
+                        if ((request['remarks']?.toString() ?? '').isNotEmpty) 'Remarks: ${request['remarks']}',
+                      ].join('\n')),
+                      trailing: canReview && status == 'PENDING'
+                          ? IconButton(
+                              tooltip: 'Review request',
+                              icon: const Icon(Icons.rate_review_outlined),
+                              onPressed: () {
+                                Navigator.pop(dialogContext);
+                                _reviewDocumentApproval(doc, request);
+                              })
+                          : null,
+                    );
+                  }).toList()),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'))],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to load approval history: $e')));
     }
   }
 
@@ -203,13 +372,47 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                     if (!_isSecureDocument(doc))
                       'Re-upload required for secure download',
                   ].join(' • ')),
-                  trailing: _isSecureDocument(doc) && doc['id'] is int
-                      ? IconButton(
+                  trailing: Wrap(
+                    spacing: 0,
+                    children: [
+                      IconButton(
+                        tooltip: 'Version history',
+                        icon: const Icon(Icons.history),
+                        onPressed: doc['id'] is int ? () => _showVersionHistory(doc) : null,
+                      ),
+                      IconButton(
+                        tooltip: 'Approval history',
+                        icon: const Icon(Icons.fact_check_outlined),
+                        onPressed: doc['id'] is int ? () => _showApprovalHistory(doc) : null,
+                      ),
+                      if (const {
+                        UserRole.projectManager,
+                        UserRole.siteEngineer,
+                        UserRole.managingDirector
+                      }.contains(appState.currentUser?.role))
+                        IconButton(
+                          tooltip: 'Submit for approval',
+                          icon: const Icon(Icons.outgoing_mail),
+                          onPressed: () => _submitDocumentApproval(doc),
+                        ),
+                      if (const {
+                        UserRole.projectManager,
+                        UserRole.siteEngineer,
+                        UserRole.managingDirector
+                      }.contains(appState.currentUser?.role))
+                        IconButton(
+                          tooltip: 'Upload new version',
+                          icon: const Icon(Icons.drive_file_rename_outline),
+                          onPressed: uploading ? null : () => _uploadDocument(previousVersion: doc),
+                        ),
+                      if (_isSecureDocument(doc) && doc['id'] is int)
+                        IconButton(
                           tooltip: 'Download document',
                           icon: const Icon(Icons.download_outlined),
                           onPressed: () => _downloadDocument(doc),
-                        )
-                      : const Icon(Icons.info_outline),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             const SizedBox(height: 16),

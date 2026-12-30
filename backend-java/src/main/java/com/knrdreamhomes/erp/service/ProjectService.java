@@ -226,7 +226,7 @@ public class ProjectService {
 
   public List<ProjectDocument> listDocuments(String projectId) {
     getById(projectId);
-    return documents.findByProjectIdOrderByUploadedAtDesc(projectId);
+    return documents.findByProjectIdAndCurrentVersionTrueOrderByUploadedAtDesc(projectId);
   }
 
   public ProjectDocument getDocument(String projectId, Integer documentId) {
@@ -277,10 +277,37 @@ public class ProjectService {
     getById(projectId);
     doc.setProjectId(projectId);
     doc.setUploadedBy(actorId);
+    if (doc.getDocumentGroupId() == null || doc.getDocumentGroupId().isBlank()) {
+      doc.setDocumentGroupId(java.util.UUID.randomUUID().toString());
+      doc.setVersionNumber(1);
+      doc.setCurrentVersion(true);
+    }
     ProjectDocument saved = documents.save(doc);
     projectActivity.record(projectId, actorId, "DOCUMENT_UPLOADED",
         "Project document uploaded", "Uploaded " + saved.getFileName() + " (" + saved.getCategory() + ").");
     return saved;
+  }
+
+  @Transactional
+  public ProjectDocument addDocumentVersion(String projectId, Integer previousDocumentId,
+      ProjectDocument nextVersion, String actorId) {
+    ProjectDocument previous = getDocument(projectId, previousDocumentId);
+    ProjectDocument current = documents
+        .findFirstByProjectIdAndDocumentGroupIdAndCurrentVersionTrue(
+            projectId, previous.getDocumentGroupId())
+        .orElse(previous);
+    current.setCurrentVersion(false);
+    documents.save(current);
+    nextVersion.setDocumentGroupId(current.getDocumentGroupId());
+    nextVersion.setVersionNumber(current.getVersionNumber() + 1);
+    nextVersion.setCurrentVersion(true);
+    return addDocument(projectId, nextVersion, actorId);
+  }
+
+  public List<ProjectDocument> listDocumentVersions(String projectId, Integer documentId) {
+    ProjectDocument document = getDocument(projectId, documentId);
+    return documents.findByProjectIdAndDocumentGroupIdOrderByVersionNumberDesc(
+        projectId, document.getDocumentGroupId());
   }
 
   public List<ProjectAssignment> listAssignments(String projectId) {

@@ -30,7 +30,7 @@ class _MdDashboardState extends State<MdDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final btnWidth = (MediaQuery.of(context).size.width - 44) / 2;
+    final btnWidth = ((MediaQuery.of(context).size.width - 44) / 2).clamp(0.0, 320.0);
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {

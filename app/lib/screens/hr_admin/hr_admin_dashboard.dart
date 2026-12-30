@@ -6,6 +6,7 @@ import '../widgets/common.dart';
 import '../erp_operations_hub.dart';
 import 'hr_admin_active_employees_screen.dart';
 import 'hr_admin_employees_screen.dart';
+import 'hr_employee_onboarding_screen.dart';
 import 'hr_admin_notifications_screen.dart';
 import 'hr_admin_profile_screen.dart';
 import 'hr_admin_reports_screen.dart';
@@ -25,8 +26,6 @@ class HrAdminDashboard extends StatelessWidget {
       listenable: appState,
       builder: (context, _) {
         final unread = appState.unreadTasksFor(UserRole.hrAdmin);
-        final btnWidth = (MediaQuery.of(context).size.width - 44) / 2;
-
         return Scaffold(
           appBar: const KnrHeader(
             title: 'HR Admin Dashboard',
@@ -51,7 +50,15 @@ class HrAdminDashboard extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Wrap(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final availableWidth = constraints.maxWidth.isFinite
+                        ? constraints.maxWidth
+                        : MediaQuery.sizeOf(context).width - 32;
+                    final btnWidth = ((availableWidth - 12) / 2)
+                        .clamp(0.0, availableWidth)
+                        .toDouble();
+                    return Wrap(
                   spacing: 12,
                   runSpacing: 12,
                   children: [
@@ -80,6 +87,20 @@ class HrAdminDashboard extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             builder: (_) => const HrAdminEmployeesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.how_to_reg_outlined,
+                        label: 'Employee Onboarding',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const HrEmployeeOnboardingScreen(),
                           ),
                         ),
                       ),
@@ -170,6 +191,8 @@ class HrAdminDashboard extends StatelessWidget {
                       ),
                     ),
                   ],
+                    );
+                  },
                 ),
               ),
               Padding(

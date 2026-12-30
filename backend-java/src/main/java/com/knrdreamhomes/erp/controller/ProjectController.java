@@ -119,6 +119,7 @@ public class ProjectController {
       @RequestParam("file") MultipartFile file,
       @RequestParam(defaultValue = "General") String category,
       @RequestParam(required = false) String stageTag,
+      @RequestParam(required = false) Integer previousDocumentId,
       Authentication auth) throws IOException {
     rbac.requirePermission(SecurityUtils.role(auth), "site", "create");
     projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
@@ -135,8 +136,19 @@ public class ProjectController {
     document.setFileName(stored.originalName());
     document.setFileUrl(stored.storageKey());
     document.setStageTag(stageTag);
-    return ResponseEntity.status(HttpStatus.CREATED)
-        .body(projectService.addDocument(id, document, SecurityUtils.userId(auth)));
+    ProjectDocument saved = previousDocumentId == null
+        ? projectService.addDocument(id, document, SecurityUtils.userId(auth))
+        : projectService.addDocumentVersion(id, previousDocumentId, document, SecurityUtils.userId(auth));
+    return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+  }
+
+  @GetMapping("/{id}/documents/{documentId}/versions")
+  public List<ProjectDocument> listDocumentVersions(
+      @PathVariable String id, @PathVariable Integer documentId, Authentication auth) {
+    requireProjectPortalRole(auth);
+    rbac.requirePermission(SecurityUtils.role(auth), "projects", "view");
+    projectService.requireProjectAccess(id, SecurityUtils.userId(auth), SecurityUtils.role(auth));
+    return projectService.listDocumentVersions(id, documentId);
   }
 
   @GetMapping("/{id}/documents/{documentId}/download")

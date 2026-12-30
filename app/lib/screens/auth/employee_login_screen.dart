@@ -30,6 +30,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
     setState(() => _error = null);
     final err =
         await appState.loginRemote(_id.text, _pw.text, clientPortal: false);
+    if (!mounted) return;
     if (err != null) {
       setState(() => _error = err);
       return;
@@ -44,6 +45,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
   Future<void> _submitOtp() async {
     setState(() => _error = null);
     final err = await appState.verifyOtpRemote(_otp.text);
+    if (!mounted) return;
     if (err != null) {
       setState(() => _error = err);
       return;
@@ -54,6 +56,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: KnrHeader(
         title: _otpStep ? 'OTP Verification' : 'Employee Login',
       ),
@@ -120,6 +123,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
               child: TextButton(
                 onPressed: () async {
                   final err = await appState.resendOtpRemote();
+                  if (!mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(err ??
