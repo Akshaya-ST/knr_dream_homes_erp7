@@ -226,7 +226,7 @@ public class ProjectService {
 
   public List<ProjectDocument> listDocuments(String projectId) {
     getById(projectId);
-    return documents.findByProjectIdOrderByUploadedAtDesc(projectId);
+    return documents.findByProjectIdAndCurrentVersionTrueOrderByUploadedAtDesc(projectId);
   }
 
   public ProjectDocument getDocument(String projectId, Integer documentId) {
