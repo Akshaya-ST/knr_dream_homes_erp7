@@ -28,7 +28,7 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 - Added payroll generation from the saved salary structure for a selected YYYY-MM pay period. The endpoint validates effective dates, amounts and duplicate employee/pay-period records, and creates a DRAFT payroll for approval. Optional monthly allowances and deductions can be overridden during generation.
 - Added employee-authorized payslip data endpoint; employees can view only their own payslips while HR users with HR-view permission can view all. The Flutter payroll screen now includes salary structure setup, payroll generation and payslip detail views.
 - Existing manual payroll entry remains available. Payroll approval and paid status workflow is retained, with paid payroll protected from cancellation.
-- Migration V20261230_21 creates employee salary structure storage. Tests and live database validation remain deferred as requested; apply the migration before using salary structure and generated payroll features. Payslip is currently an in-app structured view, not a downloadable PDF.
+- Migration V20261230_21 creates employee salary structure storage. Tests and live database validation remain deferred as requested; apply the migration before using salary structure and generated payroll features. Payslips now support an in-app detail view and client-generated, downloadable PDF output.
 
 - Added employee document expiry dates to the existing document records, including a database column and index. HR can record or update expiry dates and see VALID, EXPIRING_SOON, EXPIRED or NOT_SET status.
 - Added an HR document overview showing expired, expiring-within-30-days and missing-expiry counts. The document upload flow can capture an expiry date; HR can also correct it later.
@@ -100,3 +100,5 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 - Run Maven tests, Flutter analyze/tests and web build in CI.
 - Mark an item complete only after implementation and verification. Local browser/database checks may require the project owner to run them.
 - Do not merge this branch into `main` without explicit approval.
+
+- Added a PDF download action to the payslip detail dialog. The Flutter app generates an A4 payslip containing employee identity, pay period, basic pay, allowances, gross pay, deductions, net pay, payment status/date and remarks, then saves it through the platform file picker. The existing authenticated payslip endpoint remains the source of truth and enforces employee-self / HR-view access before PDF creation. Company logo and address are not included because no verified branding assets or company address were supplied. Runtime and automated tests remain deferred as requested.
