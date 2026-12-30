@@ -22,13 +22,14 @@ public class HrOperationsController {
  private final EmployeeShiftRepository shifts;
  private final EmployeePayrollRepository payroll;
  private final EmployeeDocumentRepository documents;
+ private final EmployeeOnboardingRepository onboarding;
  private final UserRepository users;
  private final RbacService rbac;
  private final ProjectDocumentStorageService storage;
  public HrOperationsController(EmployeeShiftRepository shifts,EmployeePayrollRepository payroll,
-   EmployeeDocumentRepository documents,UserRepository users,RbacService rbac,
+   EmployeeDocumentRepository documents,EmployeeOnboardingRepository onboarding,UserRepository users,RbacService rbac,
    ProjectDocumentStorageService storage){
-  this.shifts=shifts;this.payroll=payroll;this.documents=documents;this.users=users;this.rbac=rbac;this.storage=storage;
+  this.shifts=shifts;this.payroll=payroll;this.documents=documents;this.onboarding=onboarding;this.users=users;this.rbac=rbac;this.storage=storage;
  }
  private String actor(Authentication a){return SecurityUtils.userId(a);}
  private String role(Authentication a){return SecurityUtils.role(a);}
@@ -115,4 +116,45 @@ public class HrOperationsController {
   d.setStatus(status);d.setRemarks(remarks);return documents.save(d);
  }
  private String required(Map<String,Object>b,String key,int max){String v=Objects.toString(b.get(key),"").trim();if(v.isEmpty()||v.length()>max)throw new IllegalArgumentException(key+" is required and must be at most "+max+" characters.");return v;}
+
+ @GetMapping("/onboarding")
+ public Map<String,Object> listOnboarding(Authentication auth){
+  hrView(auth);
+  return Map.of("items",onboarding.findAllByOrderByUpdatedAtDesc());
+ }
+
+ @PatchMapping("/onboarding/{userId}")
+ public EmployeeOnboarding saveOnboarding(@PathVariable String userId,
+   @RequestBody Map<String,Object> body,Authentication auth){
+  hrEdit(auth);
+  User employee=user(userId);
+  if("client".equals(employee.getRole())) throw new IllegalArgumentException("Client accounts cannot be onboarded as employees.");
+  LocalDate startDate=date(body.get("startDate"),"employment start");
+  String type=Objects.toString(body.get("employmentType"),"").trim().toUpperCase(Locale.ROOT);
+  if(!Set.of("FULL_TIME","PART_TIME","CONTRACT","INTERN").contains(type))
+   throw new IllegalArgumentException("Choose a valid employment type.");
+  EmployeeOnboarding row=onboarding.findByUserId(userId).orElseGet(EmployeeOnboarding::new);
+  boolean isNew=row.getId()==null;
+  row.setUserId(userId);
+  row.setEmployeeName(employee.getFullName());
+  row.setStartDate(startDate);
+  row.setEmploymentType(type);
+  row.setIdentityVerified(Boolean.TRUE.equals(body.get("identityVerified")));
+  row.setAddressVerified(Boolean.TRUE.equals(body.get("addressVerified")));
+  row.setEducationVerified(Boolean.TRUE.equals(body.get("educationVerified")));
+  row.setBankDetailsCollected(Boolean.TRUE.equals(body.get("bankDetailsCollected")));
+  row.setPolicyAcknowledged(Boolean.TRUE.equals(body.get("policyAcknowledged")));
+  row.setOrientationCompleted(Boolean.TRUE.equals(body.get("orientationCompleted")));
+  row.setEquipmentIssued(Boolean.TRUE.equals(body.get("equipmentIssued")));
+  row.setNotes(Objects.toString(body.get("notes"),"").trim());
+  boolean complete=row.isIdentityVerified()&&row.isAddressVerified()&&row.isEducationVerified()
+    &&row.isBankDetailsCollected()&&row.isPolicyAcknowledged()
+    &&row.isOrientationCompleted()&&row.isEquipmentIssued();
+  row.setStatus(complete?"COMPLETED":"IN_PROGRESS");
+  String actorId=actor(auth);
+  if(isNew) row.setCreatedBy(actorId);
+  row.setUpdatedBy(actorId);
+  row.setUpdatedAt(java.time.LocalDateTime.now());
+  return onboarding.save(row);
+ }
 }
