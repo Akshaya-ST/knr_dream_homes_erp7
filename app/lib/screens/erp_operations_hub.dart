@@ -22,7 +22,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
 
   static const labels = [
     'Training','Purchase','Vendors','Consumption','Equipment',
-    'Inspections','Invoices','Cash Flow','Profitability','Analytics'
+    'Inspections','Invoices','Cash Flow','Profitability','Analytics','Contractors'
   ];
 
   @override
@@ -84,6 +84,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
           summary = await api.getProjectProfitability(projectId!);
           break;
         case 9: summary = await api.getErpAnalytics(); break;
+        case 10: items = await api.listContractors(); break;
       }
       if (!mounted) return;
       setState(() { loading = false; });
@@ -174,6 +175,11 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
           if (f == null) return;
           await api.scheduleSiteInspection(p,{'title':f['title'],'inspectionType':f['inspectionType'],'scheduledOn':f['scheduledOn (YYYY-MM-DD)'],'inspectorId':f['inspectorId (optional)']});
           break;
+        case 10:
+          final f = await _form('Register contractor',['companyName','contactPerson (optional)','phone (optional)','email (optional)','trade (optional)','address (optional)']);
+          if (f == null) return;
+          await api.createContractor({'companyName':f['companyName'],'contactPerson':f['contactPerson (optional)'],'phone':f['phone (optional)'],'email':f['email (optional)'],'trade':f['trade (optional)'],'address':f['address (optional)']});
+          break;
         case 6:
           final f = await _form('Record supplier invoice',['invoiceNumber','invoiceDate (YYYY-MM-DD)','dueDate (YYYY-MM-DD optional)','amount','vendorId (optional)']);
           if (f == null) return;
@@ -215,6 +221,16 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
         case 5:
           await appState.api.updateSiteInspection(id,{'status':action});
           break;
+        case 10:
+          if (action == 'ASSIGN') {
+            if (projectId == null) throw Exception('Select a project first.');
+            final f = await _form('Assign contractor to project',['workScope','contractReference (optional)','agreedAmount','startDate (YYYY-MM-DD optional)','endDate (YYYY-MM-DD optional)','notes (optional)']);
+            if (f == null) return;
+            await appState.api.assignContractorToProject(projectId!, {'contractorId':id,'workScope':f['workScope'],'contractReference':f['contractReference (optional)'],'agreedAmount':f['agreedAmount'].isEmpty?'0':f['agreedAmount'],'startDate':f['startDate (YYYY-MM-DD optional)'],'endDate':f['endDate (YYYY-MM-DD optional)'],'notes':f['notes (optional)']});
+          } else {
+            await appState.api.updateContractorStatus(id, action);
+          }
+          break;
         case 6:
           final f = await _form('Record invoice payment',['paymentAmount']);
           if (f == null) return;
@@ -233,6 +249,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
     3 => [UserRole.siteEngineer,UserRole.storePurchaseOfficer,UserRole.superAdmin,UserRole.managingDirector].contains(appState.currentUser?.role),
     4 || 5 => [UserRole.siteEngineer,UserRole.projectManager,UserRole.managingDirector,UserRole.superAdmin].contains(appState.currentUser?.role),
     6 => [UserRole.financeOfficer,UserRole.managingDirector,UserRole.superAdmin].contains(appState.currentUser?.role),
+    10 => [UserRole.projectManager,UserRole.managingDirector,UserRole.superAdmin].contains(appState.currentUser?.role),
     _ => false,
   };
 
@@ -253,7 +270,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
   }
 
   Widget _list() {
-    if (tabs.index >= 7) return ListView(padding: const EdgeInsets.all(12),children: _summaryCards());
+    if ([7,8,9].contains(tabs.index)) return ListView(padding: const EdgeInsets.all(12),children: _summaryCards());
     if (items.isEmpty) return const Center(child: Text('No records found.'));
     return ListView.builder(padding: const EdgeInsets.all(12),itemCount: items.length,itemBuilder: (context,index) {
       final item=items[index];
@@ -282,6 +299,8 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
     if(tabs.index==1 && status=='ORDERED' && canManagePurchase) actions=['RECEIVED'];
     if(tabs.index==2 && status=='ACTIVE' && canManagePurchase) actions=['INACTIVE','BLOCKED'];
     if(tabs.index==2 && status=='INACTIVE' && canManagePurchase) actions=['ACTIVE'];
+    if(tabs.index==10 && status=='ACTIVE') actions=['ASSIGN','INACTIVE','BLOCKED'];
+    if(tabs.index==10 && status=='INACTIVE') actions=['ACTIVE'];
     if(tabs.index==5 && ['SCHEDULED','IN_PROGRESS'].contains(status) && canManageSite) actions=['IN_PROGRESS','PASSED','FAILED','FOLLOW_UP'];
     if(tabs.index==4 && canManageSite) actions=['MAINTENANCE'];
     if(tabs.index==6 && !['PAID','CANCELLED'].contains(status) && canManageFinance) actions=['PAY'];
