@@ -69,6 +69,9 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 
 - [ ] Budget versus actual cost.
 - [ ] Completion forecasting based on milestones and progress.
+- Extended the completion forecast response with explainable delay-risk indicators derived from overdue milestones, overdue/incomplete stages, forecast-versus-baseline variance and active recorded project risks (likelihood × impact). Each indicator includes a code, plain-language explanation and severity; the response also provides a capped 0–100 aggregate score and LOW/MEDIUM/HIGH/INSUFFICIENT_DATA classification. These are transparent rule-based indicators, not an ML prediction or a guarantee of delay.
+- Updated the Project Completion Forecast screen to display the risk level, score, and each contributing reason alongside existing schedule metrics. The endpoint retains project-view permission and project-access checks; no schema migration is needed. Runtime and automated tests remain deferred as requested.
+
 - [ ] Explainable delay risk indicators (not unsupported predictive claims).
 - [ ] Contractor and subcontractor management.
 - [ ] Project document version history.
