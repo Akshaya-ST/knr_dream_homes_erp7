@@ -24,6 +24,12 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 
 ## Phase 10 — HR and employee management
 ### Phase 10 implementation log
+- Added employee document expiry dates to the existing document records, including a database column and index. HR can record or update expiry dates and see VALID, EXPIRING_SOON, EXPIRED or NOT_SET status.
+- Added an HR document overview showing expired, expiring-within-30-days and missing-expiry counts. The document upload flow can capture an expiry date; HR can also correct it later.
+- Extended the daily automated reminder service to notify HR and the relevant employee about documents expiring within 30 days or already expired. Existing reminder deduplication is reused.
+- Added the HR-authorized expiry update endpoint and Flutter API connection. Existing documents remain supported with a null expiry date until HR records one.
+- Runtime/database and automated tests remain deferred as requested. Apply migration V20261230_20 before using expiry features; verify scheduler execution and notification delivery during later testing.
+
 - Added annual leave balances for CASUAL, SICK and EARNED leave, configurable by HR per active employee and calendar year. Employees can view entitled, used and remaining days.
 - Approved paid leave deducts inclusive calendar days from the configured balance; approvals are rejected when the balance is missing or insufficient. UNPAID and OTHER leave do not deduct paid-leave balances. Cross-calendar-year paid leave requests must be split into separate requests.
 - Added a transaction ledger linked to each approved leave request, with the deduction amount, resulting balance, reviewer and timestamp. HR can review year-filtered balances and transactions.
