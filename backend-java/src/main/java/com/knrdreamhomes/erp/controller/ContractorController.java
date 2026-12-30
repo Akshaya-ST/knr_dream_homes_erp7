@@ -53,7 +53,7 @@ public class ContractorController {
     rbac.requirePermission(SecurityUtils.role(auth), "projects", "edit");
     Contractor item = contractors.findById(id).orElseThrow(() -> new java.util.NoSuchElementException("Contractor not found."));
     String status = body.get("status");
-    if (!List.of("ACTIVE", "INACTIVE", "BLOCKED").contains(status)) throw new IllegalArgumentException("Invalid contractor status.");
+    if (status == null || !List.of("ACTIVE", "INACTIVE", "BLOCKED").contains(status)) throw new IllegalArgumentException("Invalid contractor status.");
     item.setStatus(status); return contractors.save(item);
   }
 
@@ -69,17 +69,20 @@ public class ContractorController {
       @RequestBody ProjectContractorAssignment input, Authentication auth) {
     rbac.requirePermission(SecurityUtils.role(auth), "projects", "edit");
     projects.requireProjectAccess(projectId, SecurityUtils.userId(auth), SecurityUtils.role(auth));
-    if (input.getContractorId() == null || !contractors.existsById(input.getContractorId()))
-      throw new IllegalArgumentException("Select an existing contractor.");
+    if (input.getContractorId() == null) throw new IllegalArgumentException("Select an existing contractor.");
+    Contractor selected = contractors.findById(input.getContractorId())
+        .orElseThrow(() -> new IllegalArgumentException("Select an existing contractor."));
+    if (!"ACTIVE".equals(selected.getStatus())) throw new IllegalArgumentException("Only active contractors can be assigned.");
     if (input.getWorkScope() == null || input.getWorkScope().isBlank() || input.getWorkScope().length() > 500)
       throw new IllegalArgumentException("Work scope is required and must be 500 characters or fewer.");
     if (input.getAgreedAmount() != null && input.getAgreedAmount().compareTo(BigDecimal.ZERO) < 0)
       throw new IllegalArgumentException("Agreed amount cannot be negative.");
     if (input.getStartDate() != null && input.getEndDate() != null && input.getEndDate().isBefore(input.getStartDate()))
       throw new IllegalArgumentException("End date cannot be before start date.");
-    if (assignments.existsByProjectIdAndContractorIdAndStatusNot(projectId, input.getContractorId(), "CANCELLED"))
+    if (assignments.existsByProjectIdAndContractorIdAndStatusIn(projectId, input.getContractorId(), List.of("PLANNED", "ACTIVE", "ON_HOLD")) )
       throw new IllegalArgumentException("This contractor already has an active assignment on the project.");
     input.setId(null); input.setProjectId(projectId); input.setAssignedBy(SecurityUtils.userId(auth));
+    if (input.getAgreedAmount() == null) input.setAgreedAmount(BigDecimal.ZERO);
     input.setStatus("PLANNED");
     return ResponseEntity.status(HttpStatus.CREATED).body(assignments.save(input));
   }
@@ -93,7 +96,7 @@ public class ContractorController {
         .filter(a -> projectId.equals(a.getProjectId()))
         .orElseThrow(() -> new java.util.NoSuchElementException("Project contractor assignment not found."));
     String status = body.get("status");
-    if (!List.of("PLANNED", "ACTIVE", "COMPLETED", "ON_HOLD", "CANCELLED").contains(status))
+    if (status == null || !List.of("PLANNED", "ACTIVE", "COMPLETED", "ON_HOLD", "CANCELLED").contains(status))
       throw new IllegalArgumentException("Invalid assignment status.");
     item.setStatus(status); return assignments.save(item);
   }
