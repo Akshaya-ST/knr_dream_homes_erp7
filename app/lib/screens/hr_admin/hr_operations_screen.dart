@@ -532,7 +532,7 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
         title: Text('${p['employeeName']} • ${p['payPeriod']}'),
         subtitle: Text('Net pay: ₹${p['netPay']}  |  Status: ${p['status']}\nBasic: ₹${p['basicPay']}  •  Allowances: ₹${p['allowances']}  •  Deductions: ₹${p['deductions']}'),
         isThreeLine: true,
-        trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+        trailing: Wrap(children: [
           IconButton(tooltip: 'View payslip', icon: const Icon(Icons.receipt_long_outlined),
             onPressed: () => _showPayslip(p)),
           if (canManage && p['status'] == 'DRAFT')
