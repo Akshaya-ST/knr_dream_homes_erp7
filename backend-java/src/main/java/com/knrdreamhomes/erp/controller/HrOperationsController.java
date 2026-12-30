@@ -108,6 +108,22 @@ public class HrOperationsController {
    .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment().filename(d.getFileName()).build().toString())
    .header(HttpHeaders.CACHE_CONTROL,"no-store").body(resource);
  }
+
+ @PatchMapping("/documents/{id}/expiry")
+ public EmployeeDocument updateDocumentExpiry(@PathVariable Long id,
+   @RequestBody Map<String,Object> body,Authentication auth){
+  hrEdit(auth);
+  EmployeeDocument d=documents.findById(id).orElseThrow(()->new NoSuchElementException("Document not found."));
+  Object raw=body.get("expiryDate");
+  if(raw==null||raw.toString().isBlank()) d.setExpiryDate(null);
+  else {
+   LocalDate expiry=date(raw,"document expiry");
+   if(expiry.isBefore(d.getUploadedAt().toLocalDate()))
+    throw new IllegalArgumentException("Expiry date cannot be earlier than the upload date.");
+   d.setExpiryDate(expiry);
+  }
+  return documents.save(d);
+ }
  @PatchMapping("/documents/{id}/review")
  public EmployeeDocument reviewDocument(@PathVariable Long id,@RequestBody Map<String,Object>b,Authentication auth){
   hrEdit(auth);EmployeeDocument d=documents.findById(id).orElseThrow(()->new NoSuchElementException("Document not found."));
