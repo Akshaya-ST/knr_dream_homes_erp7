@@ -24,6 +24,12 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 
 ## Phase 10 — HR and employee management
 ### Phase 10 implementation log
+- Added annual leave balances for CASUAL, SICK and EARNED leave, configurable by HR per active employee and calendar year. Employees can view entitled, used and remaining days.
+- Approved paid leave deducts inclusive calendar days from the configured balance; approvals are rejected when the balance is missing or insufficient. UNPAID and OTHER leave do not deduct paid-leave balances. Cross-calendar-year paid leave requests must be split into separate requests.
+- Added a transaction ledger linked to each approved leave request, with the deduction amount, resulting balance, reviewer and timestamp. HR can review year-filtered balances and transactions.
+- Added employee leave-balance/history UI and an HR annual entitlement management tab. Company leave policy values are not hard-coded; HR must enter the approved allowance.
+- Runtime/database and automated tests remain deferred as requested. Apply migration V20261230_19 before using these endpoints; verify leave policy day-count rules and role permissions during later testing.
+
 - Added Attendance Regularization Requests: employees can submit date-specific check-in/check-out corrections with a reason and view their own request history; duplicate pending requests for the same employee/date are blocked.
 - Added a PostgreSQL migration, JPA entity/repository, employee-self-scoped submission/list endpoints, and HR approval/rejection endpoints. Backend authorization checks HR approval permission before decisions.
 - HR approval applies the requested times to the existing attendance record (creating one when needed), preserves an audit note, and records reviewer, decision, remarks and timestamps. Employee and HR Flutter screens are connected through the API client.
