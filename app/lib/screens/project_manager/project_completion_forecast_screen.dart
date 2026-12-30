@@ -102,6 +102,37 @@ class _ProjectCompletionForecastScreenState
                 _detail('Overdue milestones', '${row['overdueMilestones'] ?? 0}'),
                 _detail('Completed milestones', '${row['completedMilestones'] ?? 0} / ${row['milestoneCount'] ?? 0}'),
                 _detail('Forecast method', row['forecastMethod']?.toString() ?? 'Unavailable'),
+                const Divider(height: 22),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text('Delay risk: ${row['delayRiskLevel'] ?? 'INSUFFICIENT_DATA'}',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text('Score: ${row['delayRiskScore'] ?? 0}/100'),
+                ]),
+                const SizedBox(height: 5),
+                LinearProgressIndicator(
+                  value: (((row['delayRiskScore'] as num?)?.toDouble() ?? 0) / 100).clamp(0.0, 1.0),
+                  backgroundColor: Colors.grey.shade200,
+                ),
+                const SizedBox(height: 8),
+                if ((row['delayRiskIndicators'] as List<dynamic>? ?? []).isEmpty)
+                  const Text('No delay indicators were identified from the available project records.',
+                    style: TextStyle(fontSize: 12)),
+                ...((row['delayRiskIndicators'] as List<dynamic>? ?? []).map((item) {
+                  final indicator = item is Map ? item : <String, dynamic>{};
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Icon(Icons.warning_amber_rounded, size: 18),
+                      const SizedBox(width: 7),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(indicator['title']?.toString() ?? 'Risk indicator',
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(indicator['explanation']?.toString() ?? '',
+                          style: Theme.of(context).textTheme.bodySmall),
+                      ])),
+                    ]),
+                  );
+                })),
                 const SizedBox(height: 8),
                 Text(row['caveat']?.toString() ?? '',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey[700])),
