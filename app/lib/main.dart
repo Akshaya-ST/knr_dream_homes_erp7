@@ -5,7 +5,9 @@ import 'data/app_state.dart';
 import 'screens/intro/introduction_screen.dart';
 import 'screens/main_shell.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await appState.loadThemePreference();
   runApp(const KnrApp());
 }
 
@@ -18,10 +20,18 @@ class KnrApp extends StatelessWidget {
       title: 'KNR Dream Homes ERP',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      builder: (context, child) => ValueListenableBuilder<ThemeMode>(
+        valueListenable: appState.themeModeNotifier,
+        builder: (context, themeMode, _) => Theme(
+          data: themeMode == ThemeMode.dark ? buildDarkTheme() : buildTheme(),
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
       home: ListenableBuilder(
         listenable: appState,
-        builder: (context, _) =>
-            appState.loggedIn ? const MainShell() : const IntroductionScreen(),
+        builder: (context, _) => appState.loggedIn
+            ? const MainShell()
+            : const IntroductionScreen(),
       ),
     );
   }

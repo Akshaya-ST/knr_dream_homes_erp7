@@ -8,7 +8,6 @@ class UsersAccessDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(title: 'Users & Access Control', showBack: true),
       body: DashboardBody(title: 'USERS & ACCESS CONTROL'),
     );

@@ -8,7 +8,6 @@ class MdActiveEmployeesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(title: 'MD • Active Employees', showBack: true),
       body: DashboardBody(title: 'ACTIVE EMPLOYEES'),
     );

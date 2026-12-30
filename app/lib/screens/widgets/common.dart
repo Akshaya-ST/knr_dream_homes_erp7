@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'search_popup_window.dart';
 import '../../core/theme.dart';
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../md/md_users_screen.dart';
@@ -38,9 +39,10 @@ class KnrHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AppBar(
-      backgroundColor: KnrColors.primary,
+      backgroundColor: isDark ? const Color(0xFF0A2746) : KnrColors.primary,
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: false,
@@ -88,6 +90,7 @@ class KnrHeader extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ),
+        const KnrThemeToggleButton(),
         if (showLoginButton)
           Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -127,13 +130,14 @@ class DashboardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Center(
       child: Text(
         title,
-        style: const TextStyle(
+        style: theme.textTheme.titleLarge?.copyWith(
           fontSize: 22,
           fontWeight: FontWeight.w700,
-          color: Colors.black87,
           letterSpacing: 1.2,
         ),
       ),
@@ -159,8 +163,10 @@ class DashboardSquareButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Material(
-      color: Colors.white,
+      color: theme.cardColor,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -171,7 +177,7 @@ class DashboardSquareButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: const Color(0xFFDDE5F0),
+              color: theme.dividerColor,
             ),
           ),
           child: Column(
@@ -179,17 +185,16 @@ class DashboardSquareButton extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                color: const Color(0xFF0F4E91),
+                color: theme.colorScheme.primary,
                 size: 30,
               ),
               const SizedBox(height: 8),
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Colors.black87,
                 ),
               ),
             ],
@@ -230,7 +235,6 @@ class RoleProfileScaffold extends StatelessWidget {
                 user.role == UserRole.projectManager);
 
         return Scaffold(
-          backgroundColor: KnrColors.background,
           appBar: KnrHeader(
             title: roleTitle,
             showBack: true,
@@ -464,7 +468,6 @@ class _RoleNotificationsScaffoldState extends State<RoleNotificationsScaffold> {
         final notifications = appState.notificationsFor(widget.role);
 
         return Scaffold(
-          backgroundColor: Colors.white,
           appBar: KnrHeader(
             title: '${widget.roleTitle} Notifications',
             showBack: true,
@@ -583,7 +586,7 @@ class _PrioritySquare extends StatelessWidget {
               width: 135,
               height: 135,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).cardColor,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: color.withValues(alpha: 0.35),
@@ -651,7 +654,6 @@ class _PriorityNotificationList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(
         title: '$roleTitle • $title',
         showBack: true,
@@ -932,10 +934,10 @@ class _DashboardImageCarouselState extends State<DashboardImageCarousel> {
             height: widget.height,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: KnrColors.border,
+                color: Theme.of(context).dividerColor,
               ),
             ),
             clipBehavior: Clip.antiAlias,
@@ -1008,7 +1010,7 @@ class _ArrowButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.85),
+      color: Theme.of(context).cardColor.withValues(alpha: 0.85),
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),

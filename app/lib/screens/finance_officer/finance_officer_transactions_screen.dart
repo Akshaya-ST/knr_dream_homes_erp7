@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 
 class FinanceOfficerTransactionsScreen extends StatefulWidget {
@@ -220,7 +221,10 @@ class _FinanceOfficerTransactionsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Finance Transactions')),
+      appBar: AppBar(
+        title: const Text('Finance Transactions'),
+        actions: const [KnrThemeToggleButton()],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddTransactionDialog,
         icon: const Icon(Icons.add),

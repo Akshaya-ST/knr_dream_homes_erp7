@@ -1,5 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 
@@ -236,6 +238,7 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('HR Operations'), actions: [
       IconButton(onPressed: loading ? null : _load, icon: const Icon(Icons.refresh)),
+      const KnrThemeToggleButton(),
     ], bottom: TabBar(controller: tabs, tabs: const [
       Tab(text: 'Shifts', icon: Icon(Icons.schedule)),
       Tab(text: 'Payroll', icon: Icon(Icons.payments_outlined)),

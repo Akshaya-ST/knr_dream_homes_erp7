@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 
@@ -416,7 +417,9 @@ class _SiteEngineerQualityScreenState extends State<SiteEngineerQualityScreen>
               Tab(text: 'Incidents'),
               Tab(text: 'Snags'),
               Tab(text: 'Handover')
-            ])),
+            ]),
+            actions: const [KnrThemeToggleButton()],
+        ),
         body: ListenableBuilder(
             listenable: appState,
             builder: (context, _) {

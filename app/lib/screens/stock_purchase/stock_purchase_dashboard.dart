@@ -26,7 +26,6 @@ class StockPurchaseDashboard extends StatelessWidget {
         final btnWidth = (MediaQuery.of(context).size.width - 44) / 2;
 
         return Scaffold(
-          backgroundColor: Colors.white,
           appBar: const KnrHeader(
             title: 'Stock / Purchase Dashboard',
             showBack: false,

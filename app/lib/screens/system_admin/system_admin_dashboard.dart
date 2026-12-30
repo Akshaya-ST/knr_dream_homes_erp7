@@ -12,7 +12,6 @@ class SystemAdminDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const KnrHeader(
         title: 'System Admin Dashboard',
         showBack: false,

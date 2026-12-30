@@ -16,7 +16,6 @@ class ProjectManagerLogsScreen extends StatelessWidget {
         final logs = appState.pmManagedLogs;
 
         return Scaffold(
-          backgroundColor: Colors.white,
           appBar: const KnrHeader(
             title: 'Project Manager • Logs',
             showBack: true,

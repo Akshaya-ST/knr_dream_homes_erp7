@@ -219,7 +219,33 @@ class _ProjectTimelineScreenState extends State<ProjectTimelineScreen> {
     ]);
   }
 
-  Widget _metric(String label,String value)=>Container(padding:const EdgeInsets.symmetric(horizontal:14,vertical:10),decoration:BoxDecoration(color:KnrColors.background,borderRadius:BorderRadius.circular(10),border:Border.all(color:KnrColors.border)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:KnrColors.primaryDark)),Text(label,style:const TextStyle(fontSize:11))]));
+  Widget _metric(String label, String value) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Theme.of(context).dividerColor),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+            ),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 11,
+                  ),
+            ),
+          ],
+        ),
+      );
 
   Widget _milestoneCard(Map<String,dynamic> m){
     final done=m['status']=='COMPLETED';final progress=((m['progress'] as num?)?.toInt()??0);
