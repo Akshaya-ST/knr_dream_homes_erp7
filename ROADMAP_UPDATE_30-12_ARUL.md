@@ -61,6 +61,12 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 - [ ] Payroll calculations, review/approval and payslip generation.
 
 ## Phase 11 — Advanced project management
+### Phase 11 implementation log
+- Added an authenticated project completion forecast endpoint using project start/target dates, stage progress and milestone progress. Stage progress is weighted by planned quantities when available; otherwise the endpoint uses the recorded stage average, with milestone average as a fallback when no stages exist.
+- Added an indicative finish-date estimate using the observed progress rate, with a transparent baseline-date fallback when progress history is insufficient. The response includes the calculation method, progress source, baseline and forecast dates, projected variance, overdue/completed milestone counts and a conservative confidence label.
+- Added a Project Manager dashboard screen to review forecasts across accessible projects, including loading, refresh, partial-failure and no-data states. The backend enforces project-view permission and existing project assignment access before returning forecast information.
+- Forecasts are heuristic planning signals, not guaranteed delivery predictions; the API explicitly documents that future resource, weather, approval and supply changes are not modelled. Runtime and automated tests remain deferred as requested.
+
 - [ ] Budget versus actual cost.
 - [ ] Completion forecasting based on milestones and progress.
 - [ ] Explainable delay risk indicators (not unsupported predictive claims).
