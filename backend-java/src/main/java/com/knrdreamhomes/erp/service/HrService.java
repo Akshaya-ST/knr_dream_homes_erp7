@@ -3,10 +3,14 @@ package com.knrdreamhomes.erp.service;
 import com.knrdreamhomes.erp.model.AttendanceRecord;
 import com.knrdreamhomes.erp.model.AttendanceRegularizationRequest;
 import com.knrdreamhomes.erp.model.LeaveRequest;
+import com.knrdreamhomes.erp.model.LeaveBalance;
+import com.knrdreamhomes.erp.model.LeaveBalanceTransaction;
 import com.knrdreamhomes.erp.model.User;
 import com.knrdreamhomes.erp.repository.AttendanceRecordRepository;
 import com.knrdreamhomes.erp.repository.AttendanceRegularizationRepository;
 import com.knrdreamhomes.erp.repository.LeaveRequestRepository;
+import com.knrdreamhomes.erp.repository.LeaveBalanceRepository;
+import com.knrdreamhomes.erp.repository.LeaveBalanceTransactionRepository;
 import com.knrdreamhomes.erp.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,14 +33,19 @@ public class HrService {
   private final AttendanceRecordRepository attendance;
   private final AttendanceRegularizationRepository regularizations;
   private final LeaveRequestRepository leaves;
+  private final LeaveBalanceRepository leaveBalances;
+  private final LeaveBalanceTransactionRepository leaveTransactions;
   private final UserRepository users;
   private final NotificationService notifications;
 
   public HrService(AttendanceRecordRepository attendance, AttendanceRegularizationRepository regularizations,
-      LeaveRequestRepository leaves, UserRepository users, NotificationService notifications) {
+      LeaveRequestRepository leaves, LeaveBalanceRepository leaveBalances,
+      LeaveBalanceTransactionRepository leaveTransactions, UserRepository users, NotificationService notifications) {
     this.attendance = attendance;
     this.regularizations = regularizations;
     this.leaves = leaves;
+    this.leaveBalances = leaveBalances;
+    this.leaveTransactions = leaveTransactions;
     this.users = users;
     this.notifications = notifications;
   }
@@ -197,6 +206,82 @@ public class HrService {
     return saved;
   }
 
+
+  private static final Set<String> BALANCED_LEAVE_TYPES = Set.of("CASUAL", "SICK", "EARNED");
+
+  public List<LeaveBalance> listLeaveBalances(String requesterId, boolean hrView, int year) {
+    return hrView ? leaveBalances.findByLeaveYearOrderByUserIdAscLeaveTypeAsc(year)
+        : leaveBalances.findByUserIdAndLeaveYearOrderByLeaveTypeAsc(requesterId, year);
+  }
+
+  public List<LeaveBalanceTransaction> listLeaveBalanceTransactions(
+      String requesterId, boolean hrView, int year) {
+    if (hrView) {
+      return leaveTransactions.findAll().stream()
+          .filter(tx -> tx.getLeaveYear() == year)
+          .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt())).toList();
+    }
+    return leaveTransactions.findByUserIdAndLeaveYearOrderByCreatedAtDesc(requesterId, year);
+  }
+
+  @Transactional
+  public LeaveBalance saveLeaveEntitlement(String userId, int year, String type,
+      int entitledDays, String updatedBy) {
+    User employee = users.findById(userId)
+        .orElseThrow(() -> new NoSuchElementException("Employee not found"));
+    if ("client".equals(employee.getRole()) || !employee.isActive())
+      throw new IllegalArgumentException("Leave balances can only be assigned to active employees");
+    String normalizedType = normalize(type);
+    if (!BALANCED_LEAVE_TYPES.contains(normalizedType))
+      throw new IllegalArgumentException("Only CASUAL, SICK and EARNED leave have managed balances");
+    if (year < 2000 || year > 2100 || entitledDays < 0 || entitledDays > 365)
+      throw new IllegalArgumentException("Provide a valid year and entitlement between 0 and 365 days");
+    LeaveBalance balance = leaveBalances.findByUserIdAndLeaveYearAndLeaveType(userId, year, normalizedType)
+        .orElseGet(LeaveBalance::new);
+    if (entitledDays < balance.getUsedDays())
+      throw new IllegalArgumentException("Entitlement cannot be lower than days already used");
+    balance.setUserId(userId);
+    balance.setLeaveYear(year);
+    balance.setLeaveType(normalizedType);
+    balance.setEntitledDays(entitledDays);
+    balance.setUpdatedBy(updatedBy);
+    balance.setUpdatedAt(LocalDateTime.now());
+    return leaveBalances.save(balance);
+  }
+
+  private void deductApprovedLeave(LeaveRequest leave, String reviewerId) {
+    if (!BALANCED_LEAVE_TYPES.contains(leave.getLeaveType())) return;
+    int year = leave.getFromDate().getYear();
+    if (leave.getToDate().getYear() != year)
+      throw new IllegalArgumentException("A paid leave request cannot cross calendar years; split it into separate requests");
+    int days = (int) (java.time.temporal.ChronoUnit.DAYS.between(
+        leave.getFromDate(), leave.getToDate()) + 1);
+    LeaveBalance balance = leaveBalances.findByUserIdAndLeaveYearAndLeaveType(
+        leave.getUserId(), year, leave.getLeaveType())
+        .orElseThrow(() -> new IllegalArgumentException(
+            "HR has not configured the " + leave.getLeaveType() + " leave balance for " + year));
+    if (balance.getRemainingDays() < days)
+      throw new IllegalArgumentException("Insufficient " + leave.getLeaveType()
+          + " leave balance. Available: " + balance.getRemainingDays() + " days; requested: " + days);
+    balance.setUsedDays(balance.getUsedDays() + days);
+    balance.setUpdatedBy(reviewerId);
+    balance.setUpdatedAt(LocalDateTime.now());
+    leaveBalances.save(balance);
+
+    LeaveBalanceTransaction transaction = new LeaveBalanceTransaction();
+    transaction.setUserId(leave.getUserId());
+    transaction.setLeaveRequestId(leave.getId());
+    transaction.setLeaveYear(year);
+    transaction.setLeaveType(leave.getLeaveType());
+    transaction.setDaysChanged(-days);
+    transaction.setBalanceAfter(balance.getRemainingDays());
+    transaction.setDescription("Approved leave " + leave.getId() + " (" +
+        leave.getFromDate() + " to " + leave.getToDate() + ")");
+    transaction.setCreatedBy(reviewerId);
+    transaction.setCreatedAt(LocalDateTime.now());
+    leaveTransactions.save(transaction);
+  }
+
   public List<LeaveRequest> listLeaveRequests(String requesterId, boolean hrView) {
     return hrView ? leaves.findAllByOrderByAppliedAtDesc()
         : leaves.findByUserIdOrderByAppliedAtDesc(requesterId);
@@ -248,6 +333,7 @@ public class HrService {
       throw new IllegalArgumentException("Decision must be APPROVED or REJECTED");
     if ("REJECTED".equals(status) && (reason == null || reason.isBlank()))
       throw new IllegalArgumentException("A reason is required when rejecting a leave request");
+    if ("APPROVED".equals(status)) deductApprovedLeave(leave, reviewerId);
     leave.setStatus(status);
     leave.setReviewerId(reviewerId);
     leave.setReviewReason(reason == null ? "" : reason.trim());
