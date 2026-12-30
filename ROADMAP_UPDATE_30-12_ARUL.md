@@ -24,6 +24,12 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 
 ## Phase 10 — HR and employee management
 ### Phase 10 implementation log
+- Added employee salary structures with monthly basic pay, default allowances and deductions, effective date, and update audit fields. HR can create or update a structure for an active employee.
+- Added payroll generation from the saved salary structure for a selected YYYY-MM pay period. The endpoint validates effective dates, amounts and duplicate employee/pay-period records, and creates a DRAFT payroll for approval. Optional monthly allowances and deductions can be overridden during generation.
+- Added employee-authorized payslip data endpoint; employees can view only their own payslips while HR users with HR-view permission can view all. The Flutter payroll screen now includes salary structure setup, payroll generation and payslip detail views.
+- Existing manual payroll entry remains available. Payroll approval and paid status workflow is retained, with paid payroll protected from cancellation.
+- Migration V20261230_21 creates employee salary structure storage. Tests and live database validation remain deferred as requested; apply the migration before using salary structure and generated payroll features. Payslip is currently an in-app structured view, not a downloadable PDF.
+
 - Added employee document expiry dates to the existing document records, including a database column and index. HR can record or update expiry dates and see VALID, EXPIRING_SOON, EXPIRED or NOT_SET status.
 - Added an HR document overview showing expired, expiring-within-30-days and missing-expiry counts. The document upload flow can capture an expiry date; HR can also correct it later.
 - Extended the daily automated reminder service to notify HR and the relevant employee about documents expiring within 30 days or already expired. Existing reminder deduplication is reused.
