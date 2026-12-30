@@ -82,7 +82,14 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 - Added secure version-history retrieval and version upload endpoints. New versions retain the same document group, increment from the current version and mark the previous version as historical; project access and existing RBAC checks remain enforced.
 - Updated the project document API client and client project detail screen with version-history viewing, historical-version downloads and upload-new-version actions for authorized project roles. The main document list displays current versions only.
 - Apply database migration V20261230_23 before using version history. Runtime, database migration and automated tests have not been run as testing is deferred.
-- [ ] Project document version history.
+- [x] Project document version history.
+- Added version-specific document approval requests with PENDING, APPROVED and REJECTED states. Each request captures the document ID and version number, submitter and submission timestamp, reviewer and review timestamp, and review remarks.
+- Added a guarded approval service that only accepts the current document version, prevents duplicate pending requests, blocks review of stale requests after a newer version is uploaded, and requires remarks for rejection. Review decisions are one-time transitions; approval history remains available for the document.
+- Added authenticated approval-history, submit and review endpoints. Submission is limited to project managers, site engineers and managing directors with the existing site-create permission; review is limited to project managers and managing directors with project-edit permission. Existing project access checks are applied on all endpoints.
+- Added Flutter API methods and project document UI actions for approval history, submission and review. Reviewers can approve or reject pending requests and enter remarks; rejection requires a reason.
+- Apply migration V20261230_24 before using the workflow. Runtime, database migration and automated tests remain deferred as requested.
+- [x] Project document version history.
+- [x] Project document approval workflow.
 - [ ] Project handover checklist and sign-off.
 
 ## Phase 12 — Construction operations
