@@ -24,6 +24,11 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 
 ## Phase 10 — HR and employee management
 ### Phase 10 implementation log
+- Added Attendance Regularization Requests: employees can submit date-specific check-in/check-out corrections with a reason and view their own request history; duplicate pending requests for the same employee/date are blocked.
+- Added a PostgreSQL migration, JPA entity/repository, employee-self-scoped submission/list endpoints, and HR approval/rejection endpoints. Backend authorization checks HR approval permission before decisions.
+- HR approval applies the requested times to the existing attendance record (creating one when needed), preserves an audit note, and records reviewer, decision, remarks and timestamps. Employee and HR Flutter screens are connected through the API client.
+- Runtime/database and automated tests are deferred as requested; keep the Phase 10 checklist open until migration, authorization and UI flows are verified.
+
 - Added the first employee onboarding workflow slice: an HR-only checklist for identity, address and education verification, bank details, policy acknowledgement, orientation and equipment issue.
 - Added the onboarding persistence model, repository and PostgreSQL migration. Each employee has one onboarding record, with progress derived from the seven checklist items and an auditable created/updated-by trail.
 - Added secured HR API endpoints to list onboarding records and save/update an employee's onboarding details. HR edit permission is enforced on the server; client accounts are excluded.
