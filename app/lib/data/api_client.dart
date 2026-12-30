@@ -213,6 +213,12 @@ class ApiClient {
           ?.cast<Map<String, dynamic>>() ??
       [];
 
+  Future<List<Map<String, dynamic>>> listProjectDocumentVersions(
+      String projectId, int documentId) async =>
+      (await _request('GET',
+              '/projects/$projectId/documents/$documentId/versions',
+              authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+
   Future<List<Map<String, dynamic>>> listProjectActivity(String id) async =>
       (await _request('GET', '/projects/$id/activity',
               authenticated: true))['items']
@@ -256,6 +262,7 @@ class ApiClient {
     required String fileName,
     required String category,
     String? stageTag,
+    int? previousDocumentId,
   }) async {
     final token = await readToken();
     if (token == null || token.isEmpty) {
@@ -269,6 +276,9 @@ class ApiClient {
     request.fields['category'] = category;
     if (stageTag != null && stageTag.trim().isNotEmpty) {
       request.fields['stageTag'] = stageTag.trim();
+    }
+    if (previousDocumentId != null) {
+      request.fields['previousDocumentId'] = previousDocumentId.toString();
     }
     request.files
         .add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
