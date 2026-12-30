@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:pdf/widgets.dart' as pw;
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 
@@ -245,9 +246,88 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
             if (slip['remarks'].toString().isNotEmpty) Text('Remarks: ${slip['remarks']}'),
           ],
         ))),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          FilledButton.icon(
+            onPressed: () => _downloadPayslip(slip),
+            icon: const Icon(Icons.download_outlined),
+            label: const Text('Download PDF'),
+          ),
+        ],
       ));
     } catch (e) { _message(e.toString()); }
+  }
+
+  Future<void> _downloadPayslip(Map<String, dynamic> slip) async {
+    try {
+      final document = pw.Document();
+      final rows = <List<String>>[
+        ['Basic pay', 'INR ${slip['basicPay']}'],
+        ['Allowances', 'INR ${slip['allowances']}'],
+        ['Gross pay', 'INR ${slip['grossPay']}'],
+        ['Deductions', 'INR ${slip['deductions']}'],
+        ['Net pay', 'INR ${slip['netPay']}'],
+      ];
+      document.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(40),
+        build: (context) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text('KNR DREAM HOMES',
+                style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+            pw.SizedBox(height: 6),
+            pw.Text('EMPLOYEE PAYSLIP',
+                style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+            pw.Divider(),
+            pw.Text('Pay period: ${slip['payPeriod']}'),
+            pw.SizedBox(height: 8),
+            pw.Text('Employee: ${slip['employeeName']}'),
+            pw.Text('Employee ID: ${slip['employeeId']}'),
+            pw.SizedBox(height: 18),
+            pw.Table(
+              border: pw.TableBorder.all(width: 0.5),
+              columnWidths: {
+                0: const pw.FlexColumnWidth(2),
+                1: const pw.FlexColumnWidth(1),
+              },
+              children: [
+                pw.TableRow(
+                  decoration: const pw.BoxDecoration(color: PdfColors.grey300),
+                  children: [
+                    pw.Padding(padding: const pw.EdgeInsets.all(8), child: pw.Text('Description')),
+                    pw.Padding(padding: const pw.EdgeInsets.all(8), child: pw.Text('Amount')),
+                  ],
+                ),
+                ...rows.map((row) => pw.TableRow(children: [
+                  pw.Padding(padding: const pw.EdgeInsets.all(8), child: pw.Text(row[0])),
+                  pw.Padding(padding: const pw.EdgeInsets.all(8), child: pw.Text(row[1])),
+                ])),
+              ],
+            ),
+            pw.SizedBox(height: 16),
+            pw.Text('Payment status: ${slip['status']}'),
+            if (slip['paymentDate'].toString().isNotEmpty)
+              pw.Text('Payment date: ${slip['paymentDate']}'),
+            if (slip['remarks'].toString().isNotEmpty)
+              pw.Text('Remarks: ${slip['remarks']}'),
+            pw.Spacer(),
+            pw.Divider(),
+            pw.Text('This is a computer-generated payslip.',
+                style: const pw.TextStyle(fontSize: 9)),
+          ],
+        ),
+      ));
+      final bytes = await document.save();
+      final period = slip['payPeriod'].toString().replaceAll('-', '_');
+      final saved = await FilePicker.platform.saveFile(
+        fileName: 'KNR_Payslip_$period.pdf',
+        bytes: bytes,
+      );
+      if (saved != null) _message('Payslip PDF saved.');
+    } catch (e) {
+      _message('Could not create payslip PDF: $e');
+    }
   }
 
   Widget _payslipLine(String label, dynamic amount, {bool strong = false}) =>
