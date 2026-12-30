@@ -216,11 +216,7 @@ public class HrService {
 
   public List<LeaveBalanceTransaction> listLeaveBalanceTransactions(
       String requesterId, boolean hrView, int year) {
-    if (hrView) {
-      return leaveTransactions.findAll().stream()
-          .filter(tx -> tx.getLeaveYear() == year)
-          .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt())).toList();
-    }
+    if (hrView) return leaveTransactions.findByLeaveYearOrderByCreatedAtDesc(year);
     return leaveTransactions.findByUserIdAndLeaveYearOrderByCreatedAtDesc(requesterId, year);
   }
 
