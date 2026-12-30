@@ -616,6 +616,17 @@ class ApiClient {
       _request('PATCH', '/hr/attendance/regularization/$id/decision',
           body: {'status': status, 'remarks': remarks}, authenticated: true);
 
+  Future<List<Map<String, dynamic>>> listLeaveBalances({int? year}) async =>
+      (await _request('GET', '/hr/leave-balances',
+              query: year == null ? null : {'year': '$year'},
+              authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<List<Map<String, dynamic>>> listLeaveBalanceTransactions({int? year}) async =>
+      (await _request('GET', '/hr/leave-balances/transactions',
+              query: year == null ? null : {'year': '$year'},
+              authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> saveLeaveBalance(Map<String, dynamic> data) =>
+      _request('PATCH', '/hr/leave-balances', body: data, authenticated: true);
+
   Future<List<Map<String, dynamic>>> listLeaveRequests() async =>
       (await _request('GET', '/hr/leave-requests',
               authenticated: true))['items']
