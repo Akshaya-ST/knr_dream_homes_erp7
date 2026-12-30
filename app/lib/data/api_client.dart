@@ -606,6 +606,16 @@ class ApiClient {
               authenticated: true))['items']
           ?.cast<Map<String, dynamic>>() ??
       [];
+  Future<List<Map<String, dynamic>>> listAttendanceRegularizationRequests() async =>
+      (await _request('GET', '/hr/attendance/regularization',
+              authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> submitAttendanceRegularization(Map<String, dynamic> data) =>
+      _request('POST', '/hr/attendance/regularization', body: data, authenticated: true);
+  Future<Map<String, dynamic>> decideAttendanceRegularization(
+          String id, String status, String remarks) =>
+      _request('PATCH', '/hr/attendance/regularization/$id/decision',
+          body: {'status': status, 'remarks': remarks}, authenticated: true);
+
   Future<List<Map<String, dynamic>>> listLeaveRequests() async =>
       (await _request('GET', '/hr/leave-requests',
               authenticated: true))['items']
