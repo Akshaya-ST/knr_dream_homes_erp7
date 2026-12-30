@@ -274,7 +274,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
     if (items.isEmpty) return const Center(child: Text('No records found.'));
     return ListView.builder(padding: const EdgeInsets.all(12),itemCount: items.length,itemBuilder: (context,index) {
       final item=items[index];
-      final title = item['title'] ?? item['item_name'] ?? item['name'] ?? item['asset_name'] ?? item['material_name'] ?? item['invoice_number'] ?? item['course_title'] ?? 'Record #${item['id']}';
+      final title = item['title'] ?? item['item_name'] ?? item['name'] ?? item['companyName'] ?? item['asset_name'] ?? item['material_name'] ?? item['invoice_number'] ?? item['course_title'] ?? 'Record #${item['id']}';
       final status = item['status'] ?? item['condition_status'] ?? '';
       final details = item.entries.where((e) => !['id','title','item_name','name','asset_name','material_name','invoice_number','course_title','status','created_at'].contains(e.key) && e.value != null).take(4).map((e) => '${e.key}: ${e.value}').join(' • ');
       return Card(child: ListTile(
