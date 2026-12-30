@@ -15,7 +15,7 @@ public class ProjectDocument {
   @Column(name = "stage_tag") private String stageTag;
   @Column(name = "uploaded_by") private String uploadedBy;
   @Column(name = "uploaded_at") private LocalDateTime uploadedAt = LocalDateTime.now();
-  @Column(name = "document_group_id", length = 36) private String documentGroupId;
+  @Column(name = "document_group_id", length = 64) private String documentGroupId;
   @Column(name = "version_number", nullable = false) private Integer versionNumber = 1;
   @Column(name = "current_version", nullable = false) private Boolean currentVersion = true;
 
