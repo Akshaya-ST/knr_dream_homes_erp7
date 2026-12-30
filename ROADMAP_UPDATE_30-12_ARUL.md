@@ -73,7 +73,11 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 - Updated the Project Completion Forecast screen to display the risk level, score, and each contributing reason alongside existing schedule metrics. The endpoint retains project-view permission and project-access checks; no schema migration is needed. Runtime and automated tests remain deferred as requested.
 
 - [ ] Explainable delay risk indicators (not unsupported predictive claims).
-- [ ] Contractor and subcontractor management.
+- Added a contractor directory for construction contractors and specialist subcontractors, separate from the existing material-supplier and supplier-invoice workflow. Contractor records include company/contact details, trade, address and ACTIVE/INACTIVE/BLOCKED status.
+- Added project-level contractor assignments with work scope, contract reference, agreed amount, planned start/end dates, notes and PLANNED/ACTIVE/ON_HOLD/COMPLETED/CANCELLED lifecycle. Duplicate active assignments are blocked; only active contractors can be assigned.
+- Added PostgreSQL migration V20261230_22, JPA entities/repositories, authenticated endpoints for contractor directory and project assignments, and backend permission/project-access checks.
+- Connected the Flutter API client and added a Contractors tab to ERP Operations. Authorized project managers and directors can register contractors, assign them to the selected project and change contractor availability. Apply migration V20261230_22 before using this feature. Runtime/database and automated tests remain deferred as requested.
+- [x] Contractor and subcontractor management.
 - [ ] Project document version history.
 - [ ] Project handover checklist and sign-off.
 
