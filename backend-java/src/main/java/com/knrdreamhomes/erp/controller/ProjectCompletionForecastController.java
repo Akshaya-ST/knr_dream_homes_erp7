@@ -140,7 +140,7 @@ public class ProjectCompletionForecastController {
       indicatorScore += Math.min(30, (int) overdueMilestones * 10);
       indicators.add(indicator("OVERDUE_MILESTONES", "Overdue milestones",
           overdueMilestones + " milestone(s) have passed their target date without completion.",
-          "HIGH".equalsIgnoreCase(overdueMilestones >= 3 ? "HIGH" : "MEDIUM")));
+          overdueMilestones >= 3));
     }
     if (overdueStages > 0) {
       indicatorScore += Math.min(25, (int) overdueStages * 8);
