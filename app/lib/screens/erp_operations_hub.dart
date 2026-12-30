@@ -322,7 +322,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
     if(tabs.index==2 && status=='INACTIVE' && canManagePurchase) actions=['ACTIVE'];
     if(tabs.index==10 && canManageContractors && status=='ACTIVE') {
       final assignmentStatus=(item['projectAssignmentStatus'] ?? '').toString();
-      if (assignmentStatus.isEmpty || ['COMPLETED','CANCELLED'].contains(assignmentStatus)) actions.add('ASSIGN');
+      if (projectId != null && (assignmentStatus.isEmpty || ['COMPLETED','CANCELLED'].contains(assignmentStatus))) actions.add('ASSIGN');
       if (['PLANNED','ACTIVE','ON_HOLD'].contains(assignmentStatus)) {
         actions.addAll(['ASSIGNMENT_ACTIVE','ASSIGNMENT_ON_HOLD','ASSIGNMENT_COMPLETED','ASSIGNMENT_CANCELLED']);
       }
