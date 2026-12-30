@@ -18,6 +18,8 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
   bool submitting = false;
   String? error;
   List<Map<String, dynamic>> requests = [];
+  List<Map<String, dynamic>> leaveBalances = [];
+  List<Map<String, dynamic>> balanceTransactions = [];
   List<Map<String, dynamic>> attendanceRows = [];
   DateTime attendanceMonth =
       DateTime(DateTime.now().year, DateTime.now().month);
@@ -42,6 +44,8 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
     });
     try {
       final rows = await appState.api.listLeaveRequests();
+      final balances = await appState.api.listLeaveBalances();
+      final transactions = await appState.api.listLeaveBalanceTransactions();
       final userId = appState.currentUser?.id;
       List<Map<String, dynamic>> ownAttendance = [];
       String? ownAttendanceError;
@@ -57,6 +61,8 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
       setState(() {
         requests =
             rows.where((r) => r['userId']?.toString() == userId).toList();
+        leaveBalances = balances;
+        balanceTransactions = transactions;
         attendanceRows = ownAttendance;
         attendanceError = ownAttendanceError;
         loading = false;
@@ -166,6 +172,33 @@ class _EmployeeLeaveScreenState extends State<EmployeeLeaveScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
+            Text('My leave balance', style: Theme.of(context).textTheme.titleLarge),
+            if (leaveBalances.isEmpty && !loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('Your annual leave balances have not yet been configured by HR.'),
+              ),
+            for (final balance in leaveBalances)
+              Card(child: ListTile(
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                title: Text('${balance['leaveType'] ?? 'Leave'}'),
+                subtitle: Text('Entitled: ${balance['entitledDays'] ?? 0} • Used: ${balance['usedDays'] ?? 0}'),
+                trailing: Text('${balance['remainingDays'] ?? ((int.tryParse('${balance['entitledDays']}') ?? 0) - (int.tryParse('${balance['usedDays']}') ?? 0))} left',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+              )),
+            if (balanceTransactions.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('Recent balance transactions', style: Theme.of(context).textTheme.titleMedium),
+              for (final tx in balanceTransactions.take(5))
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.history),
+                  title: Text('${tx['leaveType'] ?? ''} • ${tx['daysChanged'] ?? 0} days'),
+                  subtitle: Text('${tx['description'] ?? ''}'),
+                  trailing: Text('${tx['balanceAfter'] ?? ''} left'),
+                ),
+            ],
+            const Divider(height: 32),
             Text('Apply for leave',
                 style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
