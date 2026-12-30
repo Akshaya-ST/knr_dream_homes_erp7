@@ -224,7 +224,7 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
         request['id'] as int, decision, remarksController.text.trim());
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Document $decision.toLowerCase()'.replaceAll('_', ' '))));
+        SnackBar(content: Text('Document ${decision.toLowerCase()}.')));
       await _showApprovalHistory(doc);
     } catch (e) {
       if (!mounted) return;
