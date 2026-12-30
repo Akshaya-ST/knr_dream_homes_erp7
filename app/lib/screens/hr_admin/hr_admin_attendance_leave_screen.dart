@@ -31,11 +31,15 @@ class _HrAdminAttendanceLeaveScreenState
   final Map<String, String> selectedStatuses = {};
   final Set<String> savingUsers = {};
   final Set<String> reviewingLeaves = {};
+  bool regularizationLoading = false;
+  String? regularizationError;
+  List<Map<String, dynamic>> regularizationRows = [];
+  final Set<String> reviewingRegularizations = {};
 
   @override
   void initState() {
     super.initState();
-    tabs = TabController(length: 3, vsync: this);
+    tabs = TabController(length: 4, vsync: this);
 
     // Defer initial state changes and appState notifications until after the
     // first frame. This avoids notifying listeners while the route is still
@@ -44,6 +48,7 @@ class _HrAdminAttendanceLeaveScreenState
       if (!mounted) return;
       _loadAttendance();
       _loadLeaves();
+      _loadRegularizations();
       _loadReport();
       _loadEmployees();
     });
@@ -145,6 +150,76 @@ class _HrAdminAttendanceLeaveScreenState
         leaveLoading = false;
         leaveError = e.toString();
       });
+    }
+  }
+
+  Future<void> _loadRegularizations() async {
+    setState(() { regularizationLoading = true; regularizationError = null; });
+    try {
+      final rows = await appState.api.listAttendanceRegularizationRequests();
+      if (!mounted) return;
+      setState(() { regularizationRows = rows; regularizationLoading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { regularizationError = e.toString(); regularizationLoading = false; });
+    }
+  }
+
+  Future<void> _reviewRegularization(Map<String, dynamic> item, String decision) async {
+    final id = item['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    final remarks = TextEditingController();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(decision == 'APPROVED' ? 'Approve correction?' : 'Reject correction?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${_employeeName(item['userId']?.toString())} • ${item['attendanceDate'] ?? ''}'),
+            Text('Reason: ${item['reason'] ?? ''}'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: remarks, minLines: 2, maxLines: 3,
+              decoration: InputDecoration(
+                labelText: decision == 'REJECTED' ? 'Rejection reason (required)' : 'HR remarks (optional)',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (decision == 'REJECTED' && remarks.text.trim().isEmpty) return;
+              Navigator.pop(ctx, true);
+            },
+            child: Text(decision == 'APPROVED' ? 'Approve' : 'Reject'),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true) { remarks.dispose(); return; }
+    setState(() => reviewingRegularizations.add(id));
+    try {
+      await appState.api.decideAttendanceRegularization(id, decision, remarks.text.trim());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Attendance correction ${decision.toLowerCase()}.')),
+      );
+      await _loadRegularizations();
+      if (decision == 'APPROVED') await _loadAttendance();
+      await _loadReport();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not review attendance correction: $e')),
+      );
+    } finally {
+      remarks.dispose();
+      if (mounted) setState(() => reviewingRegularizations.remove(id));
     }
   }
 
@@ -271,6 +346,7 @@ class _HrAdminAttendanceLeaveScreenState
                 icon: Icon(Icons.event_available_outlined),
                 text: 'Leave Requests'),
             Tab(icon: Icon(Icons.assessment_outlined), text: 'Monthly Report'),
+            Tab(icon: Icon(Icons.fact_check_outlined), text: 'Corrections'),
           ],
         ),
         actions: [
@@ -281,8 +357,10 @@ class _HrAdminAttendanceLeaveScreenState
                 _loadAttendance();
               } else if (tabs.index == 1)
                 _loadLeaves();
-              else
+              else if (tabs.index == 2)
                 _loadReport();
+              else
+                _loadRegularizations();
             },
             icon: const Icon(Icons.refresh),
           ),
@@ -301,6 +379,7 @@ class _HrAdminAttendanceLeaveScreenState
                 SizedBox(width: availableWidth, child: _attendanceTab()),
                 SizedBox(width: availableWidth, child: _leaveTab()),
                 SizedBox(width: availableWidth, child: _reportTab()),
+                SizedBox(width: availableWidth, child: _regularizationTab()),
               ],
             ),
           );
@@ -526,6 +605,77 @@ class _HrAdminAttendanceLeaveScreenState
         label: Text('$label: $count'),
         avatar: const Icon(Icons.circle, size: 10),
       );
+
+
+  Widget _regularizationTab() {
+    final pending = regularizationRows
+        .where((r) => r['status']?.toString() == 'PENDING').toList();
+    return RefreshIndicator(
+      onRefresh: _loadRegularizations,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text('Pending correction requests: ${pending.length}',
+              style: Theme.of(context).textTheme.titleMedium),
+          if (regularizationLoading) const LinearProgressIndicator(),
+          if (regularizationError != null)
+            ListTile(
+              title: Text(regularizationError!),
+              trailing: TextButton(
+                onPressed: _loadRegularizations,
+                child: const Text('Retry'),
+              ),
+            ),
+          if (regularizationRows.isEmpty && !regularizationLoading)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('No attendance correction requests found.'),
+            ),
+          for (final item in regularizationRows)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_employeeName(item['userId']?.toString()),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text('${item['attendanceDate'] ?? ''} • ${item['status'] ?? 'PENDING'}'),
+                    Text('Requested check-in: ${item['requestedCheckIn'] ?? 'Unchanged'}'),
+                    Text('Requested check-out: ${item['requestedCheckOut'] ?? 'Unchanged'}'),
+                    const SizedBox(height: 4),
+                    Text('Reason: ${item['reason'] ?? ''}'),
+                    if ((item['reviewerRemarks'] ?? '').toString().isNotEmpty)
+                      Text('HR remarks: ${item['reviewerRemarks']}'),
+                    if (item['status']?.toString() == 'PENDING') ...[
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: reviewingRegularizations.contains(item['id']?.toString())
+                                ? null : () => _reviewRegularization(item, 'REJECTED'),
+                            child: const Text('Reject'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: reviewingRegularizations.contains(item['id']?.toString())
+                                ? null : () => _reviewRegularization(item, 'APPROVED'),
+                            child: const Text('Approve'),
+                          ),
+                        ),
+                      ]),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _leaveTab() {
     final pending =
