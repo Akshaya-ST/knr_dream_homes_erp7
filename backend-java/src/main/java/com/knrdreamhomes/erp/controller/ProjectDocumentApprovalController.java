@@ -61,7 +61,7 @@ public class ProjectDocumentApprovalController {
     }
     rbac.requirePermission(role, "projects", "edit");
     projects.requireProjectAccess(projectId, SecurityUtils.userId(auth), role);
-    return service.review(projectId, approvalId, body.get("decision"),
+    return service.review(projectId, documentId, approvalId, body.get("decision"),
         body.get("remarks"), SecurityUtils.userId(auth));
   }
 }
