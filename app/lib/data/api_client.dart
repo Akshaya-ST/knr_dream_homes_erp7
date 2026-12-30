@@ -816,8 +816,7 @@ class ApiClient {
   }
   Future<Map<String, dynamic>> updateEmployeeDocumentExpiry(int id, DateTime? expiryDate) =>
       _request('PATCH', '/hr/documents/$id/expiry', authenticated: true,
-          body: {'expiryDate': expiryDate == null
-              ? null : expiryDate.toIso8601String().substring(0, 10)});
+          body: {'expiryDate': expiryDate?.toIso8601String().substring(0, 10)});
 
   Future<Map<String, dynamic>> reviewEmployeeDocument(
           int id, String status, String remarks) =>
