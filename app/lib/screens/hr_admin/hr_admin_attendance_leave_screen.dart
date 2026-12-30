@@ -35,11 +35,20 @@ class _HrAdminAttendanceLeaveScreenState
   String? regularizationError;
   List<Map<String, dynamic>> regularizationRows = [];
   final Set<String> reviewingRegularizations = {};
+  List<Map<String, dynamic>> leaveBalances = [];
+  List<Map<String, dynamic>> leaveBalanceTransactions = [];
+  bool leaveBalanceLoading = false;
+  String? leaveBalanceError;
+  String? balanceEmployeeId;
+  String balanceType = 'CASUAL';
+  final balanceYear = DateTime.now().year;
+  final balanceDays = TextEditingController();
+  bool savingBalance = false;
 
   @override
   void initState() {
     super.initState();
-    tabs = TabController(length: 4, vsync: this);
+    tabs = TabController(length: 5, vsync: this);
 
     // Defer initial state changes and appState notifications until after the
     // first frame. This avoids notifying listeners while the route is still
@@ -49,6 +58,7 @@ class _HrAdminAttendanceLeaveScreenState
       _loadAttendance();
       _loadLeaves();
       _loadRegularizations();
+      _loadLeaveBalances();
       _loadReport();
       _loadEmployees();
     });
@@ -62,6 +72,7 @@ class _HrAdminAttendanceLeaveScreenState
   @override
   void dispose() {
     tabs.dispose();
+    balanceDays.dispose();
     super.dispose();
   }
 
@@ -150,6 +161,56 @@ class _HrAdminAttendanceLeaveScreenState
         leaveLoading = false;
         leaveError = e.toString();
       });
+    }
+  }
+
+  Future<void> _loadLeaveBalances() async {
+    setState(() { leaveBalanceLoading = true; leaveBalanceError = null; });
+    try {
+      final balances = await appState.api.listLeaveBalances(year: balanceYear);
+      final transactions = await appState.api.listLeaveBalanceTransactions(year: balanceYear);
+      if (!mounted) return;
+      setState(() {
+        leaveBalances = balances;
+        leaveBalanceTransactions = transactions;
+        leaveBalanceLoading = false;
+        balanceEmployeeId ??= appState.users.isEmpty ? null : appState.users.first.id;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { leaveBalanceError = e.toString(); leaveBalanceLoading = false; });
+    }
+  }
+
+  Future<void> _saveLeaveBalance() async {
+    final days = int.tryParse(balanceDays.text.trim());
+    if (balanceEmployeeId == null || days == null || days < 0 || days > 365) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Select an employee and enter 0–365 entitlement days.')),
+      );
+      return;
+    }
+    setState(() => savingBalance = true);
+    try {
+      await appState.api.saveLeaveBalance({
+        'userId': balanceEmployeeId,
+        'year': balanceYear,
+        'leaveType': balanceType,
+        'entitledDays': days,
+      });
+      balanceDays.clear();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Annual leave entitlement saved.')),
+      );
+      await _loadLeaveBalances();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save leave balance: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => savingBalance = false);
     }
   }
 
@@ -347,6 +408,7 @@ class _HrAdminAttendanceLeaveScreenState
                 text: 'Leave Requests'),
             Tab(icon: Icon(Icons.assessment_outlined), text: 'Monthly Report'),
             Tab(icon: Icon(Icons.fact_check_outlined), text: 'Corrections'),
+            Tab(icon: Icon(Icons.account_balance_wallet_outlined), text: 'Leave Balances'),
           ],
         ),
         actions: [
@@ -359,8 +421,10 @@ class _HrAdminAttendanceLeaveScreenState
                 _loadLeaves();
               else if (tabs.index == 2)
                 _loadReport();
-              else
+              else if (tabs.index == 3)
                 _loadRegularizations();
+              else
+                _loadLeaveBalances();
             },
             icon: const Icon(Icons.refresh),
           ),
@@ -380,6 +444,7 @@ class _HrAdminAttendanceLeaveScreenState
                 SizedBox(width: availableWidth, child: _leaveTab()),
                 SizedBox(width: availableWidth, child: _reportTab()),
                 SizedBox(width: availableWidth, child: _regularizationTab()),
+                SizedBox(width: availableWidth, child: _leaveBalanceTab()),
               ],
             ),
           );
@@ -671,6 +736,94 @@ class _HrAdminAttendanceLeaveScreenState
                   ],
                 ),
               ),
+            ),
+        ],
+      ),
+    );
+  }
+
+
+  Widget _leaveBalanceTab() {
+    final employees = appState.users
+        .where((u) => u.role != UserRole.client && u.active)
+        .toList()
+      ..sort((a, b) => a.fullName.compareTo(b.fullName));
+    return RefreshIndicator(
+      onRefresh: _loadLeaveBalances,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text('Configure annual entitlement • $balanceYear',
+              style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            value: employees.any((u) => u.id == balanceEmployeeId)
+                ? balanceEmployeeId : null,
+            decoration: const InputDecoration(labelText: 'Employee', border: OutlineInputBorder()),
+            items: employees.map((u) => DropdownMenuItem(value: u.id, child: Text(u.fullName))).toList(),
+            onChanged: savingBalance ? null : (v) => setState(() => balanceEmployeeId = v),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: balanceType,
+            decoration: const InputDecoration(labelText: 'Leave type', border: OutlineInputBorder()),
+            items: const [
+              DropdownMenuItem(value: 'CASUAL', child: Text('Casual leave')),
+              DropdownMenuItem(value: 'SICK', child: Text('Sick leave')),
+              DropdownMenuItem(value: 'EARNED', child: Text('Earned leave')),
+            ],
+            onChanged: savingBalance ? null : (v) => setState(() => balanceType = v ?? 'CASUAL'),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: balanceDays,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Annual entitled days',
+              hintText: 'Enter the approved company policy allowance',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: savingBalance ? null : _saveLeaveBalance,
+            icon: savingBalance
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.save_outlined),
+            label: const Text('Save entitlement'),
+          ),
+          const SizedBox(height: 24),
+          Text('Configured balances', style: Theme.of(context).textTheme.titleLarge),
+          if (leaveBalanceLoading) const LinearProgressIndicator(),
+          if (leaveBalanceError != null)
+            ListTile(title: Text(leaveBalanceError!),
+              trailing: TextButton(onPressed: _loadLeaveBalances, child: const Text('Retry'))),
+          if (leaveBalances.isEmpty && !leaveBalanceLoading)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text('No leave entitlements configured for this year.'),
+            ),
+          for (final balance in leaveBalances)
+            Card(child: ListTile(
+              title: Text('${_employeeName(balance['userId']?.toString())} • ${balance['leaveType'] ?? ''}'),
+              subtitle: Text('Entitled: ${balance['entitledDays'] ?? 0} • Used: ${balance['usedDays'] ?? 0}'),
+              trailing: Text('${balance['remainingDays'] ?? 0} remaining'),
+            )),
+          const Divider(height: 32),
+          Text('Balance transaction history', style: Theme.of(context).textTheme.titleLarge),
+          if (leaveBalanceTransactions.isEmpty && !leaveBalanceLoading)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text('No leave balance deductions recorded yet.'),
+            ),
+          for (final tx in leaveBalanceTransactions)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.history),
+              title: Text('${_employeeName(tx['userId']?.toString())} • ${tx['leaveType'] ?? ''} • ${tx['daysChanged'] ?? 0} days'),
+              subtitle: Text('${tx['description'] ?? ''}'),
+              trailing: Text('${tx['balanceAfter'] ?? 0} left'),
             ),
         ],
       ),
