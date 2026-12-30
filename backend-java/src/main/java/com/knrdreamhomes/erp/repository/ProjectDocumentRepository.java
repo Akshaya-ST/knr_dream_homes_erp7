@@ -7,6 +7,7 @@ import java.util.Optional;
 
 public interface ProjectDocumentRepository extends JpaRepository<ProjectDocument, Integer> {
   List<ProjectDocument> findByProjectIdOrderByUploadedAtDesc(String projectId);
+  List<ProjectDocument> findByProjectIdAndCurrentVersionTrueOrderByUploadedAtDesc(String projectId);
   List<ProjectDocument> findByProjectIdAndDocumentGroupIdOrderByVersionNumberDesc(String projectId, String documentGroupId);
   Optional<ProjectDocument> findFirstByProjectIdAndDocumentGroupIdAndCurrentVersionTrue(String projectId, String documentGroupId);
 }
