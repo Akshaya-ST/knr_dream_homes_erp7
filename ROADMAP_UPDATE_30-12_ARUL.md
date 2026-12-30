@@ -78,6 +78,10 @@ This work is delivered in tested, reviewable batches. Existing workflows and rol
 - Added PostgreSQL migration V20261230_22, JPA entities/repositories, authenticated endpoints for contractor directory and project assignments, and backend permission/project-access checks.
 - Connected the Flutter API client and added a Contractors tab to ERP Operations. Authorized project managers and directors can register contractors, assign them to the selected project and change contractor availability. Apply migration V20261230_22 before using this feature. Runtime/database and automated tests remain deferred as requested.
 - [x] Contractor and subcontractor management.
+- Added document version metadata to project documents: document group, version number and current-version flag. Existing records are backfilled as independent version-1 documents by migration V20261230_23.
+- Added secure version-history retrieval and version upload endpoints. New versions retain the same document group, increment from the current version and mark the previous version as historical; project access and existing RBAC checks remain enforced.
+- Updated the project document API client and client project detail screen with version-history viewing, historical-version downloads and upload-new-version actions for authorized project roles. The main document list displays current versions only.
+- Apply database migration V20261230_23 before using version history. Runtime, database migration and automated tests have not been run as testing is deferred.
 - [ ] Project document version history.
 - [ ] Project handover checklist and sign-off.
 
