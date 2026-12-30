@@ -21,15 +21,16 @@ import org.springframework.web.multipart.MultipartFile;
 public class HrOperationsController {
  private final EmployeeShiftRepository shifts;
  private final EmployeePayrollRepository payroll;
+ private final EmployeeSalaryStructureRepository salaryStructures;
  private final EmployeeDocumentRepository documents;
  private final EmployeeOnboardingRepository onboarding;
  private final UserRepository users;
  private final RbacService rbac;
  private final ProjectDocumentStorageService storage;
  public HrOperationsController(EmployeeShiftRepository shifts,EmployeePayrollRepository payroll,
-   EmployeeDocumentRepository documents,EmployeeOnboardingRepository onboarding,UserRepository users,RbacService rbac,
+   EmployeeSalaryStructureRepository salaryStructures, EmployeeDocumentRepository documents,EmployeeOnboardingRepository onboarding,UserRepository users,RbacService rbac,
    ProjectDocumentStorageService storage){
-  this.shifts=shifts;this.payroll=payroll;this.documents=documents;this.onboarding=onboarding;this.users=users;this.rbac=rbac;this.storage=storage;
+  this.shifts=shifts;this.payroll=payroll;this.salaryStructures=salaryStructures;this.documents=documents;this.onboarding=onboarding;this.users=users;this.rbac=rbac;this.storage=storage;
  }
  private String actor(Authentication a){return SecurityUtils.userId(a);}
  private String role(Authentication a){return SecurityUtils.role(a);}
@@ -59,6 +60,71 @@ public class HrOperationsController {
  @DeleteMapping("/shifts/{id}")
  public ResponseEntity<Void> deleteShift(@PathVariable Long id,Authentication auth){hrEdit(auth);shifts.delete(shifts.findById(id).orElseThrow(()->new NoSuchElementException("Shift not found.")));return ResponseEntity.noContent().build();}
 
+
+ @GetMapping("/salary-structures")
+ public Map<String,Object> listSalaryStructures(Authentication auth){
+  hrView(auth);
+  return Map.of("items",salaryStructures.findAllByOrderByEmployeeNameAsc());
+ }
+ @PutMapping("/salary-structures/{userId}")
+ public EmployeeSalaryStructure saveSalaryStructure(@PathVariable String userId,
+   @RequestBody Map<String,Object> b,Authentication auth){
+  hrEdit(auth);User employee=user(userId);
+  if(!employee.isActive()||"client".equals(employee.getRole()))
+   throw new IllegalArgumentException("Salary structures require an active employee account.");
+  BigDecimal basic=money(b.get("basicPay"),"Basic pay");
+  BigDecimal allowances=money(b.get("allowances"),"Allowances");
+  BigDecimal deductions=money(b.get("deductions"),"Deductions");
+  if(deductions.compareTo(basic.add(allowances))>0)
+   throw new IllegalArgumentException("Default deductions cannot exceed gross salary.");
+  EmployeeSalaryStructure row=salaryStructures.findByUserId(userId).orElseGet(EmployeeSalaryStructure::new);
+  row.setUserId(userId);row.setEmployeeName(employee.getFullName());
+  row.setBasicPay(basic);row.setAllowances(allowances);row.setDeductions(deductions);
+  row.setEffectiveFrom(date(b.get("effectiveFrom"),"salary effective"));
+  row.setUpdatedBy(actor(auth));row.setUpdatedAt(java.time.LocalDateTime.now());
+  return salaryStructures.save(row);
+ }
+ @PostMapping("/payroll/generate")
+ public ResponseEntity<EmployeePayroll> generatePayroll(@RequestBody Map<String,Object> b,Authentication auth){
+  hrEdit(auth);
+  String uid=Objects.toString(b.get("userId"),"").trim();
+  User employee=user(uid);
+  if(!employee.isActive()||"client".equals(employee.getRole()))
+   throw new IllegalArgumentException("Payroll can only be generated for active employees.");
+  String period=Objects.toString(b.get("payPeriod"),"");
+  if(!period.matches("\\d{4}-(0[1-9]|1[0-2])"))
+   throw new IllegalArgumentException("Pay period must use YYYY-MM format.");
+  if(payroll.findByUserIdAndPayPeriod(uid,period).isPresent())
+   throw new IllegalArgumentException("Payroll already exists for this employee and period.");
+  EmployeeSalaryStructure structure=salaryStructures.findByUserId(uid)
+      .orElseThrow(()->new IllegalArgumentException("Configure a salary structure before generating payroll."));
+  LocalDate monthEnd=java.time.YearMonth.parse(period).atEndOfMonth();
+  if(structure.getEffectiveFrom().isAfter(monthEnd))
+   throw new IllegalArgumentException("Salary structure is not effective for this pay period.");
+  BigDecimal basic=structure.getBasicPay();
+  BigDecimal allowances=b.containsKey("allowances")?money(b.get("allowances"),"Allowances"):structure.getAllowances();
+  BigDecimal deductions=b.containsKey("deductions")?money(b.get("deductions"),"Deductions"):structure.getDeductions();
+  BigDecimal net=basic.add(allowances).subtract(deductions);
+  if(net.signum()<0)throw new IllegalArgumentException("Deductions cannot exceed gross pay.");
+  EmployeePayroll row=new EmployeePayroll();row.setUserId(uid);row.setEmployeeName(employee.getFullName());
+  row.setPayPeriod(period);row.setBasicPay(basic);row.setAllowances(allowances);
+  row.setDeductions(deductions);row.setNetPay(net);row.setStatus("DRAFT");
+  row.setRemarks(Objects.toString(b.get("remarks"),"Generated from salary structure."));
+  row.setCreatedBy(actor(auth));
+  return ResponseEntity.status(HttpStatus.CREATED).body(payroll.save(row));
+ }
+ @GetMapping("/payroll/{id}/payslip")
+ public Map<String,Object> payslip(@PathVariable Long id,Authentication auth){
+  EmployeePayroll row=payroll.findById(id).orElseThrow(()->new NoSuchElementException("Payroll record not found."));
+  if(!row.getUserId().equals(actor(auth)))hrView(auth);
+  return Map.of("company","KNR Dream Homes","employeeName",row.getEmployeeName(),
+    "employeeId",row.getUserId(),"payPeriod",row.getPayPeriod(),
+    "basicPay",row.getBasicPay(),"allowances",row.getAllowances(),
+    "deductions",row.getDeductions(),"grossPay",row.getBasicPay().add(row.getAllowances()),
+    "netPay",row.getNetPay(),"status",row.getStatus(),
+    "paymentDate",row.getPaymentDate()==null?"":row.getPaymentDate().toString(),
+    "remarks",row.getRemarks()==null?"":row.getRemarks());
+ }
  @GetMapping("/payroll")
  public Map<String,Object> listPayroll(Authentication auth){List<EmployeePayroll> rows=isHr(auth)?payroll.findAllByOrderByPayPeriodDesc():payroll.findByUserIdOrderByPayPeriodDesc(actor(auth));return Map.of("items",rows);}
  @PostMapping("/payroll")
