@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 
 
@@ -290,7 +291,10 @@ class _ProjectGovernanceScreenState extends State<ProjectGovernanceScreen> {
             Tab(icon: Icon(Icons.groups_2_outlined), text: 'Resources'),
             Tab(icon: Icon(Icons.warning_amber_outlined), text: 'Risk Register'),
           ]),
-          actions: [IconButton(tooltip: 'Refresh', onPressed: _load, icon: const Icon(Icons.refresh))],
+          actions: [
+            IconButton(tooltip: 'Refresh', onPressed: _load, icon: const Icon(Icons.refresh)),
+            const KnrThemeToggleButton(),
+          ],
         ),
         body: _loading
           ? const Center(child: CircularProgressIndicator())

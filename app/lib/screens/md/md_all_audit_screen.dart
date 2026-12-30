@@ -17,7 +17,6 @@ class MdAllAuditScreen extends StatelessWidget {
         final logs = appState.allAuditLogs;
 
         return Scaffold(
-          backgroundColor: Colors.white,
           appBar: const KnrHeader(
             title: 'MD • All Employees Audit Logs',
             showBack: true,

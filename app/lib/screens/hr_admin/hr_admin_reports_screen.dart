@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 
@@ -115,6 +116,7 @@ class _HrAdminReportsScreenState extends State<HrAdminReportsScreen> {
                 onPressed: loading ? null : _load,
                 icon: const Icon(Icons.refresh),
               ),
+              const KnrThemeToggleButton(),
             ],
           ),
           body: RefreshIndicator(

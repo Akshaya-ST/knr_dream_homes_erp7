@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
@@ -28,7 +27,6 @@ class _ProjectManagerUsersScreenState extends State<ProjectManagerUsersScreen> {
         final roles = appState.currentCreatableRoles;
 
         return Scaffold(
-          backgroundColor: KnrColors.background,
           appBar: const KnrHeader(
             title: 'Project Manager • Users & Access Control',
             showBack: true,

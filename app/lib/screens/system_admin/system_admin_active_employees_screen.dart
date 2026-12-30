@@ -8,7 +8,6 @@ class SystemAdminActiveEmployeesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(
         title: 'System Admin • Active Employees',
         showBack: true,

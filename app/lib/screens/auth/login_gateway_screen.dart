@@ -10,8 +10,9 @@ class LoginGatewayScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F8FC),
       appBar: const KnrHeader(title: 'Select Login Type'),
       body: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -46,31 +47,34 @@ class LoginGatewayScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'KNR DREAM HOMES',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: theme.textTheme.titleLarge?.copyWith(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: KnrColors.primaryDark,
+              color: theme.colorScheme.primary,
               letterSpacing: 1.0,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Complete Home Solutions Under One Roof',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: KnrColors.muted),
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 12,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 32),
 
-          const Text(
+          Text(
             'CONTINUE AS',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: theme.textTheme.labelLarge?.copyWith(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: KnrColors.primary,
+              color: theme.colorScheme.primary,
               letterSpacing: 1.2,
             ),
           ),
@@ -113,19 +117,22 @@ class LoginGatewayScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: theme.cardColor,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: KnrColors.border),
+              border: Border.all(color: theme.dividerColor),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Icon(Icons.security_outlined,
-                    color: KnrColors.primary, size: 20),
-                SizedBox(width: 10),
+                    color: theme.colorScheme.primary, size: 20),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Accounts are provisioned by higher authority. Email OTP verification is required once every 12 hours.',
-                    style: TextStyle(fontSize: 11, color: KnrColors.muted),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 11,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -156,8 +163,10 @@ class _RoleLoginCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Material(
-      color: Colors.white,
+      color: theme.cardColor,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -167,7 +176,7 @@ class _RoleLoginCard extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: KnrColors.border, width: 1.2),
+            border: Border.all(color: theme.dividerColor, width: 1.2),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.04),
@@ -196,25 +205,27 @@ class _RoleLoginCard extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
+                          style: theme.textTheme.titleMedium?.copyWith(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: KnrColors.text,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           subtitle,
-                          style: const TextStyle(
+                          style: theme.textTheme.bodySmall?.copyWith(
                             fontSize: 12,
-                            color: KnrColors.muted,
+                            color: theme.colorScheme.onSurfaceVariant,
                             height: 1.35,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right, color: KnrColors.muted),
+                  Icon(
+                    Icons.chevron_right,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -223,6 +234,7 @@ class _RoleLoginCard extends StatelessWidget {
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: accentColor,
+                    foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(44),
                   ),
                   onPressed: onTap,

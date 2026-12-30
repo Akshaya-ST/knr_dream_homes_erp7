@@ -141,7 +141,6 @@ class _ProjectManagerAllocateProjectScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const KnrHeader(
         title: 'Project Manager • Allocate Project',
         showBack: true,

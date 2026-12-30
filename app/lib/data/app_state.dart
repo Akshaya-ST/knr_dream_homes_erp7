@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import 'api_client.dart';
@@ -15,6 +16,25 @@ class AppState extends ChangeNotifier {
   // ---- Session ------------------------------------------------------------
   bool loggedIn = false;
   AppUser? currentUser;
+  final ValueNotifier<ThemeMode> themeModeNotifier =
+      ValueNotifier(ThemeMode.light);
+
+  ThemeMode get themeMode => themeModeNotifier.value;
+
+  Future<void> loadThemePreference() async {
+    final preferences = await SharedPreferences.getInstance();
+    themeModeNotifier.value = preferences.getBool('isDarkMode') == true
+        ? ThemeMode.dark
+        : ThemeMode.light;
+  }
+
+  Future<void> toggleThemeMode() async {
+    themeModeNotifier.value =
+        themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool('isDarkMode', themeMode == ThemeMode.dark);
+  }
 
   AppUser? _pendingOtpUser;
   bool get awaitingOtp => _pendingOtpUser != null;

@@ -229,7 +229,6 @@ class _ProjectManagerTasksScreenState extends State<ProjectManagerTasksScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const KnrHeader(
         title: 'Project Manager • Tasks',
         showBack: true,

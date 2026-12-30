@@ -104,16 +104,18 @@ class _SearchPopupWindowState extends State<SearchPopupWindow> {
   Widget build(BuildContext context) {
     final results = _search(_query);
     final screenHeight = MediaQuery.of(context).size.height;
+    final theme = Theme.of(context);
 
     return Material(
       color: Colors.transparent,
       child: Container(
         height: screenHeight * 0.85,
         width: double.infinity,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
-          boxShadow: [
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          borderRadius:
+              const BorderRadius.vertical(bottom: Radius.circular(20)),
+          boxShadow: const [
             BoxShadow(
               color: Colors.black26,
               blurRadius: 16,
@@ -127,20 +129,23 @@ class _SearchPopupWindowState extends State<SearchPopupWindow> {
             children: [
               // Top bar with back button + title
               Container(
-                color: KnrColors.primary,
+                color: theme.appBarTheme.backgroundColor ?? KnrColors.primary,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                 child: Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      icon: Icon(
+                        Icons.arrow_back,
+                        color: theme.appBarTheme.foregroundColor ?? Colors.white,
+                      ),
                       tooltip: 'Back',
                       onPressed: () => Navigator.of(context).pop(),
                     ),
-                    const Text(
+                    Text(
                       'Search Projects, Employees & Clients',
-                      style: TextStyle(
-                        color: Colors.white,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.appBarTheme.foregroundColor ?? Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),

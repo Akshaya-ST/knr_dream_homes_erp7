@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme.dart';
 import '../../data/app_state.dart';
 import '../../models/models.dart';
 import '../widgets/common.dart';
@@ -27,7 +26,6 @@ class _MdUsersScreenState extends State<MdUsersScreen> {
         final roles = appState.currentCreatableRoles;
 
         return Scaffold(
-          backgroundColor: KnrColors.background,
           appBar: const KnrHeader(
             title: 'MD • Users & Access Control',
             showBack: true,

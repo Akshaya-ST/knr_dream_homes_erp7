@@ -247,7 +247,6 @@ class _ProjectManagerAssignWorkScreenState
     final user = _matchedUser;
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const KnrHeader(
         title: 'Project Manager • Assign Work',
         showBack: true,
@@ -289,9 +288,9 @@ class _ProjectManagerAssignWorkScreenState
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: KnrColors.background,
+                color: Theme.of(context).cardColor,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: KnrColors.border),
+                border: Border.all(color: Theme.of(context).dividerColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

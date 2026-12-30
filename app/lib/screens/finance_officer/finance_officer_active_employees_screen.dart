@@ -8,7 +8,6 @@ class FinanceOfficerActiveEmployeesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(
         title: 'Finance Officer • Active Employees',
         showBack: true,

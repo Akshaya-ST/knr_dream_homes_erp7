@@ -14,7 +14,6 @@ class EmployeeDashboard extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = ((MediaQuery.of(context).size.width - 44) / 2).clamp(0.0, 320.0);
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const KnrHeader(
         title: 'Employee Dashboard',
         showBack: false,

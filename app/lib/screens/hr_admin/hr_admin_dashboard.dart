@@ -27,7 +27,6 @@ class HrAdminDashboard extends StatelessWidget {
       builder: (context, _) {
         final unread = appState.unreadTasksFor(UserRole.hrAdmin);
         return Scaffold(
-          backgroundColor: Colors.white,
           appBar: const KnrHeader(
             title: 'HR Admin Dashboard',
             showBack: false,

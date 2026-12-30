@@ -93,7 +93,6 @@ class _ProjectManagerUpdateDetailsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const KnrHeader(
         title: 'Project Manager • Update Details',
         showBack: true,
@@ -310,7 +309,6 @@ class _ProjectFolderScreenState extends State<_ProjectFolderScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(
         title: 'Project Stages • $_projectId',
         showBack: true,

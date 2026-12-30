@@ -8,7 +8,6 @@ class StockPurchaseProjectsAssignedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Colors.white,
       appBar: KnrHeader(
         title: 'Stock / Purchase • Projects Assigned',
         showBack: true,

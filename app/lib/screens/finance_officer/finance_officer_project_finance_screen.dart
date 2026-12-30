@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme_toggle_button.dart';
 import '../../data/app_state.dart';
 
 class FinanceOfficerProjectFinanceScreen extends StatefulWidget {
@@ -328,7 +329,10 @@ class _FinanceOfficerProjectFinanceScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.readOnly ? 'Project Budget & Forecast' : 'Project Finance')),
+      appBar: AppBar(
+        title: Text(widget.readOnly ? 'Project Budget & Forecast' : 'Project Finance'),
+        actions: const [KnrThemeToggleButton()],
+      ),
       body: ListenableBuilder(
         listenable: appState,
         builder: (context, _) {
