@@ -241,7 +241,7 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
     final picked = await showDatePicker(
       context: context,
       initialDate: current ?? DateTime.now().add(const Duration(days: 365)),
-      firstDate: DateTime.now(),
+      firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
     if (picked == null) return;
@@ -325,6 +325,17 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
 
   Widget _documentList() => RefreshIndicator(onRefresh: _load, child: ListView(
     padding: const EdgeInsets.all(12), children: [
+      if (canManage) Card(child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Wrap(spacing: 14, runSpacing: 8, children: [
+          Text('Expired: ${documents.where((d) => d['expiryStatus'] == 'EXPIRED').length}',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('Expiring in 30 days: ${documents.where((d) => d['expiryStatus'] == 'EXPIRING_SOON').length}',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('Expiry not set: ${documents.where((d) => d['expiryStatus'] == 'NOT_SET').length}',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+        ]),
+      )),
       if (documents.isEmpty) const ListTile(title: Text('No employee documents uploaded.')),
       ...documents.map((d) => Card(child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.description_outlined)),
