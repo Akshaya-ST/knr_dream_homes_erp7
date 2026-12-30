@@ -20,3 +20,6 @@ CREATE INDEX IF NOT EXISTS idx_project_document_approvals_history
     ON project_document_approvals(project_id, document_id, submitted_at DESC);
 CREATE INDEX IF NOT EXISTS idx_project_document_approvals_pending
     ON project_document_approvals(project_id, status) WHERE status = 'PENDING';
+-- Enforce one outstanding request per document version even under concurrent submissions.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_project_document_approval_pending
+    ON project_document_approvals(project_id, document_id) WHERE status = 'PENDING';
