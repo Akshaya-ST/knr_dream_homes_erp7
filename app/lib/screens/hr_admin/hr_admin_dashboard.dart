@@ -6,6 +6,7 @@ import '../widgets/common.dart';
 import '../erp_operations_hub.dart';
 import 'hr_admin_active_employees_screen.dart';
 import 'hr_admin_employees_screen.dart';
+import 'hr_employee_onboarding_screen.dart';
 import 'hr_admin_notifications_screen.dart';
 import 'hr_admin_profile_screen.dart';
 import 'hr_admin_reports_screen.dart';
@@ -87,6 +88,20 @@ class HrAdminDashboard extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             builder: (_) => const HrAdminEmployeesScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: btnWidth,
+                      height: 140,
+                      child: DashboardSquareButton(
+                        icon: Icons.how_to_reg_outlined,
+                        label: 'Employee Onboarding',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const HrEmployeeOnboardingScreen(),
                           ),
                         ),
                       ),
