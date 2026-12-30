@@ -178,6 +178,7 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
     if (!mounted || employees.isEmpty) { _message('No active employees are available.'); return; }
     String userId = employees.first.id;
     String type = 'Identity Proof';
+    DateTime? expiryDate;
     final result = await showDialog<Map<String, String>>(context: context, builder: (ctx) {
       return StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
         title: const Text('Upload employee document'),
@@ -186,6 +187,20 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
             decoration: const InputDecoration(labelText: 'Employee'),
             items: employees.map((u) => DropdownMenuItem(value: u.id, child: Text(u.fullName))).toList(),
             onChanged: (v) => setDialog(() => userId = v ?? userId)),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(expiryDate == null ? 'Expiry date: Not set' : 'Expiry date: ${expiryDate!.toIso8601String().substring(0,10)}'),
+            trailing: const Icon(Icons.event),
+            onTap: () async {
+              final picked = await showDatePicker(
+                context: ctx,
+                initialDate: expiryDate ?? DateTime.now().add(const Duration(days: 365)),
+                firstDate: DateTime.now(),
+                lastDate: DateTime(2100),
+              );
+              if (picked != null) setDialog(() => expiryDate = picked);
+            },
+          ),
           DropdownButtonFormField<String>(value: type,
             decoration: const InputDecoration(labelText: 'Document type'),
             items: const ['Identity Proof','Address Proof','Education Certificate','Employment Contract','Other']
@@ -194,7 +209,7 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, {'userId':userId,'type':type}), child: const Text('Choose file')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, {'userId':userId,'type':type,'expiryDate':expiryDate?.toIso8601String().substring(0,10) ?? ''}), child: const Text('Choose file')),
         ],
       ));
     });
@@ -205,6 +220,11 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
     try {
       await appState.api.uploadEmployeeDocument(bytes: picked.files.single.bytes!,
         fileName: picked.files.single.name, documentType: result['type']!, userId: result['userId']);
+      if (result['expiryDate']?.isNotEmpty == true) {
+        final rows = await appState.api.listEmployeeDocuments(userId: result['userId']);
+        final uploaded = rows.firstWhere((d) => d['fileName'] == picked.files.single.name);
+        await appState.api.updateEmployeeDocumentExpiry(uploaded['id'] as int, DateTime.parse(result['expiryDate']!));
+      }
       _message('Document uploaded for review.');
       await _load();
     } catch (e) { _message(e.toString()); }
@@ -215,6 +235,22 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
       final bytes = await appState.api.downloadEmployeeDocument(d['id'] as int);
       await FilePicker.platform.saveFile(fileName: d['fileName']?.toString() ?? 'employee-document',
           bytes: bytes);
+    } catch (e) { _message(e.toString()); }
+  }
+
+  Future<void> _setDocumentExpiry(Map<String,dynamic> d) async {
+    final current = d['expiryDate'] == null ? null : DateTime.tryParse(d['expiryDate'].toString());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current ?? DateTime.now().add(const Duration(days: 365)),
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    try {
+      await appState.api.updateEmployeeDocumentExpiry(d['id'] as int, picked);
+      _message('Document expiry date updated.');
+      await _load();
     } catch (e) { _message(e.toString()); }
   }
 
@@ -295,8 +331,11 @@ class _HrOperationsScreenState extends State<HrOperationsScreen>
       ...documents.map((d) => Card(child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.description_outlined)),
         title: Text('${d['employeeName']} • ${d['documentType']}'),
-        subtitle: Text('${d['fileName']}  |  ${d['status']}'),
+        subtitle: Text('${d['fileName']}  |  ${d['status']}\nExpiry: ${d['expiryDate'] ?? 'Not recorded'} • ${d['expiryStatus'] ?? 'NOT_SET'}'),
         trailing: Wrap(children: [
+          if (canManage)
+            IconButton(tooltip: 'Set expiry date', icon: const Icon(Icons.event_available_outlined),
+              onPressed: () => _setDocumentExpiry(d)),
           IconButton(tooltip: 'Download', icon: const Icon(Icons.download_outlined),
             onPressed: () => _downloadDocument(d)),
           if (canManage && d['status'] == 'PENDING')
