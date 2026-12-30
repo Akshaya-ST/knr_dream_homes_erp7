@@ -6,5 +6,5 @@ import java.util.List;
 
 public interface ProjectContractorAssignmentRepository extends JpaRepository<ProjectContractorAssignment, Long> {
   List<ProjectContractorAssignment> findByProjectIdOrderByCreatedAtDesc(String projectId);
-  boolean existsByProjectIdAndContractorIdAndStatusNot(String projectId, Long contractorId, String status);
+  boolean existsByProjectIdAndContractorIdAndStatusIn(String projectId, Long contractorId, List<String> statuses);
 }
