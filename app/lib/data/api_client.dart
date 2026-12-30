@@ -296,6 +296,17 @@ class ApiClient {
     return decoded;
   }
 
+  Future<List<Map<String, dynamic>>> listProjectDocumentApprovals(String projectId, int documentId) async =>
+      (await _request('GET', '/projects/$projectId/documents/$documentId/approvals',
+          authenticated: true))['items']?.cast<Map<String, dynamic>>() ?? [];
+  Future<Map<String, dynamic>> submitProjectDocumentForApproval(String projectId, int documentId) =>
+      _request('POST', '/projects/$projectId/documents/$documentId/approvals',
+          authenticated: true);
+  Future<Map<String, dynamic>> reviewProjectDocumentApproval(
+          String projectId, int documentId, int approvalId, String decision, String remarks) =>
+      _request('PATCH', '/projects/$projectId/documents/$documentId/approvals/$approvalId',
+          authenticated: true, body: {'decision': decision, 'remarks': remarks});
+
   Future<List<Map<String, dynamic>>> listProjectStages(String id) async =>
       (await _request('GET', '/projects/$id/stages',
               authenticated: true))['items']
