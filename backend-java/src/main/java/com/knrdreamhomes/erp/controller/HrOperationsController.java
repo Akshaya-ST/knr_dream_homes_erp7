@@ -117,13 +117,15 @@ public class HrOperationsController {
  public Map<String,Object> payslip(@PathVariable Long id,Authentication auth){
   EmployeePayroll row=payroll.findById(id).orElseThrow(()->new NoSuchElementException("Payroll record not found."));
   if(!row.getUserId().equals(actor(auth)))hrView(auth);
-  return Map.of("company","KNR Dream Homes","employeeName",row.getEmployeeName(),
-    "employeeId",row.getUserId(),"payPeriod",row.getPayPeriod(),
-    "basicPay",row.getBasicPay(),"allowances",row.getAllowances(),
-    "deductions",row.getDeductions(),"grossPay",row.getBasicPay().add(row.getAllowances()),
-    "netPay",row.getNetPay(),"status",row.getStatus(),
-    "paymentDate",row.getPaymentDate()==null?"":row.getPaymentDate().toString(),
-    "remarks",row.getRemarks()==null?"":row.getRemarks());
+  Map<String,Object> slip=new LinkedHashMap<>();
+  slip.put("company","KNR Dream Homes");slip.put("employeeName",row.getEmployeeName());
+  slip.put("employeeId",row.getUserId());slip.put("payPeriod",row.getPayPeriod());
+  slip.put("basicPay",row.getBasicPay());slip.put("allowances",row.getAllowances());
+  slip.put("deductions",row.getDeductions());slip.put("grossPay",row.getBasicPay().add(row.getAllowances()));
+  slip.put("netPay",row.getNetPay());slip.put("status",row.getStatus());
+  slip.put("paymentDate",row.getPaymentDate()==null?"":row.getPaymentDate().toString());
+  slip.put("remarks",row.getRemarks()==null?"":row.getRemarks());
+  return slip;
  }
  @GetMapping("/payroll")
  public Map<String,Object> listPayroll(Authentication auth){List<EmployeePayroll> rows=isHr(auth)?payroll.findAllByOrderByPayPeriodDesc():payroll.findByUserIdOrderByPayPeriodDesc(actor(auth));return Map.of("items",rows);}
@@ -141,6 +143,7 @@ public class HrOperationsController {
   hrEdit(auth);EmployeePayroll p=payroll.findById(id).orElseThrow(()->new NoSuchElementException("Payroll record not found."));
   String status=Objects.toString(b.get("status"),"").toUpperCase(Locale.ROOT);if(!List.of("APPROVED","PAID","CANCELLED").contains(status))throw new IllegalArgumentException("Status must be APPROVED, PAID or CANCELLED.");
   if("PAID".equals(status)&&!"APPROVED".equals(p.getStatus()))throw new IllegalArgumentException("Only approved payroll can be marked paid.");
+  if("CANCELLED".equals(status)&&"PAID".equals(p.getStatus()))throw new IllegalArgumentException("Paid payroll cannot be cancelled.");
   if("APPROVED".equals(status)&&!"DRAFT".equals(p.getStatus()))throw new IllegalArgumentException("Only draft payroll can be approved.");
   p.setStatus(status);if("PAID".equals(status))p.setPaymentDate(LocalDate.now());return payroll.save(p);
  }
