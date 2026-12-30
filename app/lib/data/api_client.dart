@@ -833,6 +833,23 @@ class ApiClient {
       _request('PATCH', '/erp/vendors/$id/status',
           authenticated: true, body: {'status': status});
 
+  Future<List<Map<String, dynamic>>> listContractors() => _erpList('/contractors');
+  Future<Map<String, dynamic>> createContractor(Map<String, dynamic> data) =>
+      _request('POST', '/contractors', authenticated: true, body: data);
+  Future<Map<String, dynamic>> updateContractorStatus(int id, String status) =>
+      _request('PATCH', '/contractors/$id/status',
+          authenticated: true, body: {'status': status});
+  Future<List<Map<String, dynamic>>> listProjectContractors(String projectId) =>
+      _erpList('/projects/$projectId/contractors');
+  Future<Map<String, dynamic>> assignContractorToProject(
+          String projectId, Map<String, dynamic> data) =>
+      _request('POST', '/projects/$projectId/contractors',
+          authenticated: true, body: data);
+  Future<Map<String, dynamic>> updateProjectContractorStatus(
+          String projectId, int assignmentId, String status) =>
+      _request('PATCH', '/projects/$projectId/contractors/$assignmentId/status',
+          authenticated: true, body: {'status': status});
+
   Future<List<Map<String, dynamic>>> listPurchaseRequests({String? projectId}) =>
       _erpList('/erp/purchase-requests',
           query: projectId == null ? null : {'projectId': projectId});
