@@ -165,6 +165,125 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
     }
   }
 
+  Future<void> _submitDocumentApproval(Map<String, dynamic> doc) async {
+    try {
+      await appState.api.submitProjectDocumentForApproval(
+        widget.project['id'].toString(), doc['id'] as int);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Document submitted for approval.')));
+      await _showApprovalHistory(doc);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to submit document: $e')));
+    }
+  }
+
+  Future<void> _reviewDocumentApproval(
+      Map<String, dynamic> doc, Map<String, dynamic> request) async {
+    final remarksController = TextEditingController();
+    String decision = 'APPROVED';
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Review document'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(
+              value: decision,
+              decoration: const InputDecoration(labelText: 'Decision'),
+              items: const [
+                DropdownMenuItem(value: 'APPROVED', child: Text('Approve')),
+                DropdownMenuItem(value: 'REJECTED', child: Text('Reject')),
+              ],
+              onChanged: (value) => setDialogState(() => decision = value ?? 'APPROVED'),
+            ),
+            TextField(
+              controller: remarksController,
+              maxLines: 3,
+              maxLength: 2000,
+              decoration: const InputDecoration(labelText: 'Remarks (required for rejection)'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              if (decision == 'REJECTED' && remarksController.text.trim().isEmpty) return;
+              Navigator.pop(dialogContext, true);
+            }, child: const Text('Submit review')),
+          ],
+        ),
+      ),
+    );
+    if (result != true) return;
+    try {
+      await appState.api.reviewProjectDocumentApproval(
+        widget.project['id'].toString(), doc['id'] as int,
+        request['id'] as int, decision, remarksController.text.trim());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Document $decision.toLowerCase()'.replaceAll('_', ' '))));
+      await _showApprovalHistory(doc);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Review failed: $e')));
+    } finally {
+      remarksController.dispose();
+    }
+  }
+
+  Future<void> _showApprovalHistory(Map<String, dynamic> doc) async {
+    try {
+      final history = await appState.api.listProjectDocumentApprovals(
+        widget.project['id'].toString(), doc['id'] as int);
+      if (!mounted) return;
+      final role = appState.currentUser?.role;
+      final canReview = const {UserRole.projectManager, UserRole.managingDirector}.contains(role);
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Document approval history'),
+          content: SizedBox(
+            width: 480,
+            child: history.isEmpty
+                ? const Text('No approval requests have been submitted.')
+                : ListView(shrinkWrap: true, children: history.map((request) {
+                    final status = request['status']?.toString() ?? 'PENDING';
+                    return ListTile(
+                      leading: Icon(status == 'APPROVED' ? Icons.verified_outlined
+                          : status == 'REJECTED' ? Icons.cancel_outlined : Icons.pending_outlined),
+                      title: Text('Version ${request['versionNumber'] ?? '-'} • $status'),
+                      subtitle: Text([
+                        'Submitted: ${request['submittedAt'] ?? '-'}',
+                        if (request['reviewedAt'] != null) 'Reviewed: ${request['reviewedAt']}',
+                        if ((request['remarks']?.toString() ?? '').isNotEmpty) 'Remarks: ${request['remarks']}',
+                      ].join('\n')),
+                      trailing: canReview && status == 'PENDING'
+                          ? IconButton(
+                              tooltip: 'Review request',
+                              icon: const Icon(Icons.rate_review_outlined),
+                              onPressed: () {
+                                Navigator.pop(dialogContext);
+                                _reviewDocumentApproval(doc, request);
+                              })
+                          : null,
+                    );
+                  }).toList()),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'))],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to load approval history: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final project = widget.project;
@@ -258,6 +377,21 @@ class _ClientProjectDetailScreenState extends State<ClientProjectDetailScreen> {
                         icon: const Icon(Icons.history),
                         onPressed: doc['id'] is int ? () => _showVersionHistory(doc) : null,
                       ),
+                      IconButton(
+                        tooltip: 'Approval history',
+                        icon: const Icon(Icons.fact_check_outlined),
+                        onPressed: doc['id'] is int ? () => _showApprovalHistory(doc) : null,
+                      ),
+                      if (const {
+                        UserRole.projectManager,
+                        UserRole.siteEngineer,
+                        UserRole.managingDirector
+                      }.contains(appState.currentUser?.role))
+                        IconButton(
+                          tooltip: 'Submit for approval',
+                          icon: const Icon(Icons.outgoing_mail),
+                          onPressed: () => _submitDocumentApproval(doc),
+                        ),
                       if (const {
                         UserRole.projectManager,
                         UserRole.siteEngineer,
