@@ -246,7 +246,7 @@ class _ErpOperationsHubState extends State<ErpOperationsHub>
             if (projectId == null) throw Exception('Select a project first.');
             final f = await _form('Assign contractor to project',['workScope','contractReference (optional)','agreedAmount','startDate (YYYY-MM-DD optional)','endDate (YYYY-MM-DD optional)','notes (optional)']);
             if (f == null) return;
-            await appState.api.assignContractorToProject(projectId!, {'contractorId':id,'workScope':f['workScope'],'contractReference':f['contractReference (optional)'],'agreedAmount':(f['agreedAmount'] ?? '').isEmpty?'0':f['agreedAmount'],'startDate':f['startDate (YYYY-MM-DD optional)'],'endDate':f['endDate (YYYY-MM-DD optional)'],'notes':f['notes (optional)']});
+            await appState.api.assignContractorToProject(projectId!, {'contractorId':id,'workScope':f['workScope'],'contractReference':f['contractReference (optional)'],'agreedAmount':((f['agreedAmount'] as String?) ?? '').trim().isEmpty ? '0' : (f['agreedAmount'] as String).trim(),'startDate':f['startDate (YYYY-MM-DD optional)'],'endDate':f['endDate (YYYY-MM-DD optional)'],'notes':f['notes (optional)']});
           } else {
             await appState.api.updateContractorStatus(id, action);
           }
