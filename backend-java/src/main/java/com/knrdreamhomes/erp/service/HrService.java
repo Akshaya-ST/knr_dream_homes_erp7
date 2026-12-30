@@ -1,9 +1,11 @@
 package com.knrdreamhomes.erp.service;
 
 import com.knrdreamhomes.erp.model.AttendanceRecord;
+import com.knrdreamhomes.erp.model.AttendanceRegularizationRequest;
 import com.knrdreamhomes.erp.model.LeaveRequest;
 import com.knrdreamhomes.erp.model.User;
 import com.knrdreamhomes.erp.repository.AttendanceRecordRepository;
+import com.knrdreamhomes.erp.repository.AttendanceRegularizationRepository;
 import com.knrdreamhomes.erp.repository.LeaveRequestRepository;
 import com.knrdreamhomes.erp.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -25,13 +27,15 @@ public class HrService {
       Set.of("CASUAL", "SICK", "EARNED", "UNPAID", "OTHER");
 
   private final AttendanceRecordRepository attendance;
+  private final AttendanceRegularizationRepository regularizations;
   private final LeaveRequestRepository leaves;
   private final UserRepository users;
   private final NotificationService notifications;
 
-  public HrService(AttendanceRecordRepository attendance, LeaveRequestRepository leaves,
-      UserRepository users, NotificationService notifications) {
+  public HrService(AttendanceRecordRepository attendance, AttendanceRegularizationRepository regularizations,
+      LeaveRequestRepository leaves, UserRepository users, NotificationService notifications) {
     this.attendance = attendance;
+    this.regularizations = regularizations;
     this.leaves = leaves;
     this.users = users;
     this.notifications = notifications;
@@ -87,6 +91,108 @@ public class HrService {
     AttendanceRecord saved = attendance.save(record);
     notifications.notifyUser(employee.getId(), "Attendance updated",
         "Your attendance for " + request.getAttendanceDate() + " was marked " + status + ".",
+        "hr", "normal");
+    return saved;
+  }
+
+
+  public List<AttendanceRegularizationRequest> listRegularizations(String requesterId, boolean hrView) {
+    return hrView ? regularizations.findAllByOrderByCreatedAtDesc()
+        : regularizations.findByUserIdOrderByCreatedAtDesc(requesterId);
+  }
+
+  @Transactional
+  public AttendanceRegularizationRequest requestRegularization(
+      AttendanceRegularizationRequest input, String userId) {
+    User employee = users.findById(userId)
+        .orElseThrow(() -> new NoSuchElementException("Employee not found"));
+    if ("client".equals(employee.getRole()) || !employee.isActive())
+      throw new SecurityException("Only active employees can request attendance corrections");
+    if (input.getAttendanceDate() == null)
+      throw new IllegalArgumentException("Attendance date is required");
+    if (input.getAttendanceDate().isAfter(LocalDate.now()))
+      throw new IllegalArgumentException("Attendance cannot be corrected for a future date");
+    if (input.getRequestedCheckIn() == null && input.getRequestedCheckOut() == null)
+      throw new IllegalArgumentException("Provide a requested check-in or check-out time");
+    if (input.getRequestedCheckIn() != null
+        && !input.getRequestedCheckIn().toLocalDate().equals(input.getAttendanceDate()))
+      throw new IllegalArgumentException("Check-in must be on the attendance date");
+    if (input.getRequestedCheckOut() != null
+        && !input.getRequestedCheckOut().toLocalDate().equals(input.getAttendanceDate()))
+      throw new IllegalArgumentException("Check-out must be on the attendance date");
+    if (input.getRequestedCheckIn() != null && input.getRequestedCheckOut() != null
+        && input.getRequestedCheckOut().isBefore(input.getRequestedCheckIn()))
+      throw new IllegalArgumentException("Check-out cannot be earlier than check-in");
+    if (input.getReason() == null || input.getReason().isBlank() || input.getReason().trim().length() > 1000)
+      throw new IllegalArgumentException("A reason of up to 1000 characters is required");
+    if (regularizations.existsByUserIdAndAttendanceDateAndStatus(userId, input.getAttendanceDate(), "PENDING"))
+      throw new IllegalArgumentException("A pending request already exists for this date");
+
+    AttendanceRegularizationRequest request = new AttendanceRegularizationRequest();
+    request.setId("AR-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase());
+    request.setUserId(userId);
+    request.setAttendanceDate(input.getAttendanceDate());
+    request.setRequestedCheckIn(input.getRequestedCheckIn());
+    request.setRequestedCheckOut(input.getRequestedCheckOut());
+    request.setReason(input.getReason().trim());
+    request.setStatus("PENDING");
+    request.setCreatedAt(LocalDateTime.now());
+    request.setUpdatedAt(LocalDateTime.now());
+    AttendanceRegularizationRequest saved = regularizations.save(request);
+    notifications.notifyRole("hrAdmin", "Attendance correction requested",
+        employee.getFullName() + " requested an attendance correction for " + input.getAttendanceDate() + ".",
+        "hr", "normal");
+    return saved;
+  }
+
+  @Transactional
+  public AttendanceRegularizationRequest decideRegularization(
+      String id, String decision, String remarks, String reviewerId) {
+    AttendanceRegularizationRequest request = regularizations.findById(id)
+        .orElseThrow(() -> new NoSuchElementException("Attendance request not found"));
+    if (!"PENDING".equals(request.getStatus()))
+      throw new IllegalArgumentException("Only pending attendance requests can be reviewed");
+    String status = normalize(decision);
+    if (!Set.of("APPROVED", "REJECTED").contains(status))
+      throw new IllegalArgumentException("Decision must be APPROVED or REJECTED");
+    if (remarks != null && remarks.trim().length() > 1000)
+      throw new IllegalArgumentException("Reviewer remarks must be 1000 characters or fewer");
+    if ("REJECTED".equals(status) && (remarks == null || remarks.isBlank()))
+      throw new IllegalArgumentException("A reason is required when rejecting a request");
+
+    if ("APPROVED".equals(status)) {
+      AttendanceRecord record = attendance
+          .findByUserIdAndAttendanceDate(request.getUserId(), request.getAttendanceDate())
+          .orElseGet(AttendanceRecord::new);
+      if (record.getId() == null) {
+        record.setId("ATT-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase());
+        record.setUserId(request.getUserId());
+        record.setAttendanceDate(request.getAttendanceDate());
+        record.setStatus("PRESENT");
+        record.setCreatedAt(LocalDateTime.now());
+      }
+      if (request.getRequestedCheckIn() != null) record.setCheckIn(request.getRequestedCheckIn());
+      if (request.getRequestedCheckOut() != null) record.setCheckOut(request.getRequestedCheckOut());
+      if (record.getCheckIn() != null && record.getCheckOut() != null
+          && record.getCheckOut().isBefore(record.getCheckIn()))
+        throw new IllegalArgumentException("Approved times would make check-out earlier than check-in");
+      record.setStatus("PRESENT");
+      String audit = "Attendance regularization " + request.getId() + " approved by " + reviewerId;
+      String existing = record.getRemarks() == null ? "" : record.getRemarks().trim();
+      record.setRemarks(existing.isEmpty() ? audit : existing + " | " + audit);
+      record.setMarkedBy(reviewerId);
+      record.setUpdatedAt(LocalDateTime.now());
+      attendance.save(record);
+    }
+    request.setStatus(status);
+    request.setReviewerId(reviewerId);
+    request.setReviewerRemarks(remarks == null ? "" : remarks.trim());
+    request.setReviewedAt(LocalDateTime.now());
+    request.setUpdatedAt(LocalDateTime.now());
+    AttendanceRegularizationRequest saved = regularizations.save(request);
+    notifications.notifyUser(request.getUserId(), "Attendance request " + status.toLowerCase(Locale.ROOT),
+        "Your attendance correction request for " + request.getAttendanceDate() + " was "
+            + status.toLowerCase(Locale.ROOT) + ".",
         "hr", "normal");
     return saved;
   }
